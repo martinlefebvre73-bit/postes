@@ -74,6 +74,36 @@
   }
 
   /* Indicateur Firebase identique à bench (23).html */
+  .header-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .week-picker-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .week-picker-box input[type="date"] {
+    background: #ffffff;
+    color: #0f172a;
+    border: none;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
   .firebase-indicator {
     display: inline-flex;
     align-items: center;
@@ -1014,9 +1044,15 @@
       <span class="app-badge">POSTES CANADA — ACHEMINEURS</span>
       <span style="font-size:12px; color:#cbd5e1;">Dépôt Aéroport (6155 route de l'Aéroport)</span>
     </div>
-    <div class="firebase-indicator">
-      <span id="indicatorDot" class="indicator-dot"></span>
-      <span id="indicatorText">Connexion...</span>
+    <div class="header-meta-row">
+      <div class="week-picker-box" title="Choisissez n'importe quelle date : la semaine se cale automatiquement sur le lundi">
+        <span>📅 Semaine du (Lundi) :</span>
+        <input type="date" id="headerWeekStartInput" onchange="changerDateDebutSemaine(this.value)">
+      </div>
+      <div class="firebase-indicator">
+        <span id="indicatorDot" class="indicator-dot"></span>
+        <span id="indicatorText">Connexion...</span>
+      </div>
     </div>
   </div>
   <div class="toolbar-right">
@@ -1807,7 +1843,52 @@ function updateTotalsOnly() {
   if (elAvg) elAvg.textContent = `${Math.round(grandTotal / 11)} cont. (${(grandTemps / 11).toFixed(1)} min)`;
 }
 
+function syncHeaderWeekPicker() {
+  const inp = document.getElementById('headerWeekStartInput');
+  if (!inp) return;
+  const monStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
+    ? appState.days['Lundi'].date
+    : (appState.weekStartDate || '2026-11-02');
+  inp.value = monStr;
+}
+
+async function changerDateDebutSemaine(pickedDateStr) {
+  if (!pickedDateStr) return;
+  const parts = pickedDateStr.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  const dayOfWeek = d.getDay(); // 0 = Dim, 1 = Lun ... 6 = Sam
+  const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
+  d.setDate(d.getDate() + diffToMonday);
+
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mondayIso = `${yyyy}-${mm}-${dd}`;
+
+  // Mettre à jour immédiatement la case d'en-tête sur le lundi calculé
+  const inp = document.getElementById('headerWeekStartInput');
+  if (inp) inp.value = mondayIso;
+
+  // Si Firestore est disponible, charger la semaine correspondante (ou préparer une semaine vierge calée sur ce lundi)
+  if (typeof window.chargerSemaineDepuisFirestore === 'function') {
+    await window.chargerSemaineDepuisFirestore(mondayIso, false);
+  } else {
+    appState.weekStartDate = mondayIso;
+    DAYS.forEach((dayName, idx) => {
+      const dt = new Date(yyyy, d.getMonth(), d.getDate() + idx);
+      const y2 = dt.getFullYear();
+      const m2 = String(dt.getMonth() + 1).padStart(2, '0');
+      const d2 = String(dt.getDate()).padStart(2, '0');
+      appState.days[dayName].date = `${y2}-${m2}-${d2}`;
+    });
+    saveState();
+    renderCurrentTab();
+  }
+}
+window.changerDateDebutSemaine = changerDateDebutSemaine;
+
 function renderCurrentTab() {
+  syncHeaderWeekPicker();
   const container = document.getElementById('mainContainer');
   if (appState.activeTab === 'Volume') {
     document.body.classList.add('volume-mode');
