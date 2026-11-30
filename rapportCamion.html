@@ -33,17 +33,18 @@
                 width: 100% !important;
             }
             .grille-routes-print {
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
-                gap: 8px;
-                margin-top: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                margin-top: 14px;
+                max-width: 260px;
             }
             .item-route-print {
                 border: 1px solid #000000;
-                padding: 6px 10px;
-                text-align: center;
+                padding: 5px 12px;
+                text-align: left;
                 font-weight: bold;
-                font-size: 14pt;
+                font-size: 12pt;
                 color: #000000 !important;
                 background-color: #ffffff !important;
             }
@@ -322,6 +323,13 @@
 
         let dernierRapportGenere = null;
 
+        // Tri numérique croissant des numéros de route
+        function trierRoutesCroissant(listeRoutes) {
+            return [...listeRoutes].sort((a, b) =>
+                String(a).localeCompare(String(b), 'fr', { numeric: true, sensitivity: 'base' })
+            );
+        }
+
         // Nettoyage du PIN : supprime les lettres, retire le dernier chiffre, et enlève les zéros au début
         function nettoyerPin(rawPin) {
             if (!rawPin) return '';
@@ -433,11 +441,13 @@
                     }
                 });
 
+                const routesSansCamionTriees = trierRoutesCroissant(routesSansCamion);
+
                 dernierRapportGenere = {
                     date: new Date().toLocaleString(),
                     timestamp: new Date(),
                     rapport1: listeRapport1,
-                    rapport2: routesSansCamion
+                    rapport2: routesSansCamionTriees
                 };
 
                 const aujourdHui = new Date().toISOString().split('T')[0];
@@ -466,16 +476,17 @@
             });
             document.getElementById('countRapport1').innerText = `${data.rapport1.length} entrées`;
 
+            const routesTriees = trierRoutesCroissant(data.rapport2 || []);
             const tbody2 = document.getElementById('tbodyRapport2');
             tbody2.innerHTML = '';
-            data.rapport2.forEach(route => {
+            routesTriees.forEach(route => {
                 tbody2.innerHTML += `
                     <tr class="hover:bg-luxuryBlack/50 transition">
                         <td class="px-6 py-3 whitespace-nowrap font-medium text-red-400">${route}</td>
                     </tr>
                 `;
             });
-            document.getElementById('countRapport2').innerText = `${data.rapport2.length} routes`;
+            document.getElementById('countRapport2').innerText = `${routesTriees.length} routes`;
 
             document.getElementById('resultsSection').classList.remove('hidden');
         }
@@ -611,7 +622,7 @@
                     date: dateEnregistrementFinal,
                     timestamp: timestampFinal,
                     rapport1: dernierRapportGenere.rapport1,
-                    rapport2: dernierRapportGenere.rapport2
+                    rapport2: trierRoutesCroissant(dernierRapportGenere.rapport2)
                 });
                 alert(`Les 2 rapports ont été enregistrés avec succès pour la date du ${dateInputVal || 'courante'} dans Firebase !`);
             } catch (e) {
@@ -640,8 +651,9 @@
                     return;
                 }
 
+                const routesTriees = trierRoutesCroissant(rapportCible.rapport2);
                 const zonePrint = document.getElementById('zoneImpressionRapport2');
-                const routesHtml = rapportCible.rapport2
+                const routesHtml = routesTriees
                     .map(route => `<div class="item-route-print">${route}</div>`)
                     .join('');
 
@@ -653,7 +665,7 @@
                         </div>
                         <div style="text-align: right; font-size: 10pt; color: #000;">
                             <div><strong>Date :</strong> ${rapportCible.date || new Date().toLocaleDateString('fr-CA')}</div>
-                            <div><strong>Total :</strong> ${rapportCible.rapport2.length} route(s)</div>
+                            <div><strong>Total :</strong> ${routesTriees.length} route(s)</div>
                         </div>
                     </div>
                     <div class="grille-routes-print">
