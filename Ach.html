@@ -817,7 +817,7 @@
 
   // Détermine l'identifiant du document semaine dans Firestore à partir d'une date YYYY-MM-DD (lundi de la semaine)
   function getMondayIsoFromDate(dateStr) {
-      if (!dateStr) return window.appState.weekStartDate || '2026-11-02';
+      if (!dateStr) return window.appState.weekStartDate || window.getCurrentWeekMondayIso();
       const parts = dateStr.split('-').map(Number);
       const d = new Date(parts[0], parts[1] - 1, parts[2]);
       const dayOfWeek = d.getDay(); // 0 = Dim, 1 = Lun ... 6 = Sam
@@ -830,7 +830,7 @@
   }
 
   function getDocIdForCurrentState() {
-      const mondayDate = window.appState.days['Lundi']?.date || window.appState.weekStartDate || '2026-11-02';
+      const mondayDate = window.appState.days['Lundi']?.date || window.appState.weekStartDate || window.getCurrentWeekMondayIso();
       return getMondayIsoFromDate(mondayDate);
   }
 
@@ -1022,7 +1022,7 @@
           setFirebaseStatusUI('connected', 'Connecté (Mode Invité)');
       }
 
-      const initialDate = window.appState.days[window.appState.activeTab]?.date || window.appState.weekStartDate || '2026-11-02';
+      const initialDate = window.getCurrentWeekMondayIso();
       try {
           await Promise.race([
               window.chargerSemaineDepuisFirestore(initialDate, false),
@@ -1285,8 +1285,19 @@ const RIGHT_ACH_CONFIG = [
   }
 ];
 
+function getCurrentWeekMondayIso() {
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0 = Dim, 1 = Lun ... 6 = Sam
+  const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+  const yyyy = mon.getFullYear();
+  const mm = String(mon.getMonth() + 1).padStart(2, '0');
+  const dd = String(mon.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-const STORAGE_KEY = 'achemineurs_master_v3';
+const STORAGE_KEY = 'achemineurs_master_v4';
 
 const ITEMS_PAR_CONTENANT = 35;
 
@@ -1311,17 +1322,22 @@ function computeRouteDailyTemps(day, routeNum) {
   return (items * ref.m_min) / ref.m_col;
 }
 
-// État initial de l'application
+// État initial de l'application (calé par défaut sur le lundi de la semaine en cours)
 function createDefaultState() {
+  const currentMondayIso = getCurrentWeekMondayIso();
+  const parts = currentMondayIso.split('-').map(Number);
   const state = {
     activeTab: 'Lundi',
-    weekStartDate: '2026-11-02',
+    weekStartDate: currentMondayIso,
     days: {}
   };
 
   DAYS.forEach((day, idx) => {
-    const dt = new Date(2026, 10, 2 + idx);
-    const iso = dt.toISOString().split('T')[0];
+    const dt = new Date(parts[0], parts[1] - 1, parts[2] + idx);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    const iso = `${yyyy}-${mm}-${dd}`;
     const achMeta = {};
     [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
       achMeta[a.id] = {
@@ -1848,7 +1864,7 @@ function syncHeaderWeekPicker() {
   if (!inp) return;
   const monStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
     ? appState.days['Lundi'].date
-    : (appState.weekStartDate || '2026-11-02');
+    : (appState.weekStartDate || getCurrentWeekMondayIso());
   inp.value = monStr;
 }
 
@@ -2095,6 +2111,7 @@ saveState = function() {
 };
 
 // Exposer sur window pour le script module Firebase
+window.getCurrentWeekMondayIso = getCurrentWeekMondayIso;
 window.appState = appState;
 window.createDefaultStateForMonday = createDefaultStateForMonday;
 window.saveLocalOnly = saveLocalOnly;
@@ -2105,7 +2122,7 @@ window.renderCurrentTab = renderCurrentTab;
 function creerSemaineSuivante() {
   const currentMondayStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
     ? appState.days['Lundi'].date
-    : (appState.weekStartDate || '2026-11-02');
+    : (appState.weekStartDate || getCurrentWeekMondayIso());
 
   const parts = currentMondayStr.split('-').map(Number);
   const currentMon = new Date(parts[0], parts[1] - 1, parts[2]);
@@ -2124,7 +2141,8 @@ function creerSemaineSuivante() {
   const keepTab = appState.activeTab || 'Lundi';
   appState = createDefaultStateForMonday(nextMondayIso);
   appState.activeTab = keepTab;
-  window.appState = appState;
+  window.getCurrentWeekMondayIso = getCurrentWeekMondayIso;
+window.appState = appState;
 
   saveState();
   renderTabs();
