@@ -848,9 +848,9 @@
       return getMondayIsoFromDate(mondayDate);
   }
 
-  // Sauvegarde dans Firestore (collection 'achemineurs_combine')
-  window.sauvegarderDansFirestore = async function(isAuto = false) {
-      const btn = document.getElementById('btnSaveFirestore');
+  // Sauvegarde dans Firestore sous l'identifiant de la date du lundi (collection 'achemineurs_combine')
+  window.sauvegarderDansFirestore = async function(isAuto = false, showPopup = false) {
+      const btn = document.getElementById('btnMiseAJour');
       if (btn && !isAuto) btn.disabled = true;
 
       const docId = getDocIdForCurrentState();
@@ -866,16 +866,31 @@
       try {
           await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
           const heure = new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          setStatusMessage(`✅ Semaine du ${docId} enregistrée dans Firestore ('${COLLECTION_NAME}') à ${heure}.`);
+          const msg = `✅ Sauvegarde confirmée dans Firestore ('${COLLECTION_NAME}') sous la date du lundi : ${docId} (${heure}).`;
+          setStatusMessage(msg);
           setFirebaseStatusUI('connected', 'Connecté à Firebase');
+          if (showPopup) {
+              alert(`Sauvegarde confirmée !
+
+Semaine enregistrée sous le nom : ${docId}
+Heure : ${heure}`);
+          }
       } catch (err) {
           console.error("Erreur lors de l'enregistrement dans Firestore:", err);
           setStatusMessage(`❌ Erreur lors de l'enregistrement dans Firestore : ${err.message}`, true);
           setFirebaseStatusUI('offline', 'Erreur de sauvegarde');
-          if (!isAuto) alert("Erreur lors de l'enregistrement dans Firebase : " + err.message);
+          if (!isAuto || showPopup) alert("Erreur lors de l'enregistrement dans Firebase : " + err.message);
       } finally {
           if (btn && !isAuto) btn.disabled = false;
       }
+  };
+
+  window.confirmerMiseAJour = async function() {
+      if (autoSaveTimer) {
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = null;
+      }
+      await window.sauvegarderDansFirestore(false, true);
   };
 
   // Déclenchement automatique discret après modification (800ms)
@@ -907,6 +922,7 @@
                   });
               }
               freshState.weekStartDate = mondayId;
+              freshState.displayedWeekDate = mondayId;
 
               // Déterminer quel onglet jour correspond à la date demandée
               if (switchToDayTab) {
@@ -931,6 +947,8 @@
           } else {
               // Aucune sauvegarde existante pour cette semaine : initialiser une semaine vierge calée sur ce lundi
               const freshState = window.createDefaultStateForMonday(mondayId);
+              freshState.weekStartDate = mondayId;
+              freshState.displayedWeekDate = mondayId;
               if (switchToDayTab) {
                   const matchedDay = Object.keys(freshState.days).find(dName => freshState.days[dName].date === dateCible);
                   if (matchedDay) freshState.activeTab = matchedDay;
@@ -1070,13 +1088,8 @@
     </div>
   </div>
   <div class="toolbar-right">
-    <button id="btnSaveFirestore" class="btn btn-success" onclick="sauvegarderDansFirestore(false)">☁️ Sauvegarder Firestore</button>
-    <button class="btn btn-sky" onclick="openRecupererModal()">🔄 Récupérer / Afficher par date</button>
     <button class="btn btn-primary" onclick="creerSemaineSuivante()">📅 Nouvelle semaine</button>
-    <button class="btn btn-warn" onclick="clearDayVolumes()">🧹 Effacer volumes du jour</button>
-    <button class="btn" onclick="exportBackup()">💾 Export JSON</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()">📂 Import JSON</button>
-    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    <button id="btnMiseAJour" class="btn btn-success" onclick="confirmerMiseAJour()">🔄 Mise à jour</button>
     <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
   </div>
 </div>
@@ -1343,6 +1356,7 @@ function createDefaultState() {
   const state = {
     activeTab: 'Lundi',
     weekStartDate: currentMondayIso,
+    displayedWeekDate: currentMondayIso,
     days: {}
   };
 
@@ -1873,13 +1887,20 @@ function updateTotalsOnly() {
   if (elAvg) elAvg.textContent = `${Math.round(grandTotal / 11)} cont. (${(grandTemps / 11).toFixed(1)} min)`;
 }
 
+function getDisplayedWeekDate() {
+  return appState.displayedWeekDate
+    || appState.weekStartDate
+    || (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
+    || getCurrentWeekMondayIso();
+}
+
 function syncHeaderWeekPicker() {
   const inp = document.getElementById('headerWeekStartInput');
   if (!inp) return;
-  const monStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
-    ? appState.days['Lundi'].date
-    : (appState.weekStartDate || getCurrentWeekMondayIso());
-  inp.value = monStr;
+  const weekDate = getDisplayedWeekDate();
+  appState.displayedWeekDate = weekDate;
+  appState.weekStartDate = weekDate;
+  inp.value = weekDate;
 }
 
 async function changerDateDebutSemaine(pickedDateStr) {
@@ -2070,6 +2091,7 @@ function createDefaultStateForMonday(mondayIso) {
   const state = {
     activeTab: 'Lundi',
     weekStartDate: mondayIso,
+    displayedWeekDate: mondayIso,
     days: {}
   };
 
@@ -2154,6 +2176,8 @@ function creerSemaineSuivante() {
 
   const keepTab = appState.activeTab || 'Lundi';
   appState = createDefaultStateForMonday(nextMondayIso);
+  appState.weekStartDate = nextMondayIso;
+  appState.displayedWeekDate = nextMondayIso;
   appState.activeTab = keepTab;
   window.getCurrentWeekMondayIso = getCurrentWeekMondayIso;
 window.appState = appState;
