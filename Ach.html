@@ -517,45 +517,59 @@
     font-size: 15px;
   }
 
-  /* Onglet VOLUME — Volet Sommaire figé en haut + Détail par Route défilable avec en-tête figé */
+  /* Onglet VOLUME — Scroll complet de la page + scroll personnalisé dédié pour la section Détail */
   body.volume-mode {
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    min-height: 100vh;
+    overflow-y: auto;
+    overflow-x: auto;
   }
   body.volume-mode .sheet-container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    margin: 8px auto 10px auto;
-    padding: 12px 18px;
+    margin: 12px auto 40px auto;
+    padding: 16px 20px;
     width: 100%;
+    overflow: visible;
   }
   .frozen-summary-zone {
-    flex-shrink: 0;
+    position: static;
     background: #ffffff;
     border-bottom: 2px solid #1e3a8a;
-    padding-bottom: 8px;
-    margin-bottom: 6px;
-    z-index: 30;
+    padding-top: 2px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
   }
   .detail-section-header {
-    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 2px 0 6px 0;
+    margin: 10px 0 6px 0;
   }
   .detail-scroll-wrap {
-    flex: 1;
-    min-height: 200px;
-    overflow-y: auto;
+    height: 68vh;
+    min-height: 360px;
+    overflow-y: scroll;
     overflow-x: auto;
-    border: 1px solid #94a3b8;
-    border-radius: 4px;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
     position: relative;
+    background: #ffffff;
+    scrollbar-width: thin;
+    scrollbar-color: #1e3a8a #e2e8f0;
+  }
+  .detail-scroll-wrap::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  .detail-scroll-wrap::-webkit-scrollbar-track {
+    background: #e2e8f0;
+    border-radius: 6px;
+  }
+  .detail-scroll-wrap::-webkit-scrollbar-thumb {
+    background-color: #1e3a8a;
+    border-radius: 6px;
+    border: 2px solid #e2e8f0;
+  }
+  .detail-scroll-wrap::-webkit-scrollbar-thumb:hover {
+    background-color: #2563eb;
   }
   .vol-sheet-wrap {
     overflow-x: auto;
