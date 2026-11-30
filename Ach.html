@@ -902,8 +902,8 @@ Heure : ${heure}`);
       }, 800);
   };
 
-  // Chargement depuis Firestore pour une date donnée
-  window.chargerSemaineDepuisFirestore = async function(dateCible, switchToDayTab = true) {
+  // Chargement depuis Firestore pour une date donnée (avec demande de création si inexistant)
+  window.chargerSemaineDepuisFirestore = async function(dateCible, switchToDayTab = true, askCreateIfMissing = true) {
       const mondayId = getMondayIsoFromDate(dateCible);
       setStatusMessage(`Chargement des données pour la date ${dateCible} (semaine du ${mondayId}) depuis '${COLLECTION_NAME}'...`);
 
@@ -924,47 +924,73 @@ Heure : ${heure}`);
               freshState.weekStartDate = mondayId;
               freshState.displayedWeekDate = mondayId;
 
-              // Déterminer quel onglet jour correspond à la date demandée
               if (switchToDayTab) {
                   const matchedDay = Object.keys(freshState.days).find(dName => freshState.days[dName].date === dateCible);
-                  if (matchedDay) {
-                      freshState.activeTab = matchedDay;
-                  } else {
-                      freshState.activeTab = window.appState.activeTab || 'Lundi';
-                  }
+                  freshState.activeTab = matchedDay || (window.appState.activeTab || 'Lundi');
               } else {
                   freshState.activeTab = window.appState.activeTab || 'Lundi';
               }
 
-              window.appState = freshState;
+              Object.keys(window.appState).forEach(k => delete window.appState[k]);
+              Object.assign(window.appState, freshState);
               window.saveLocalOnly();
               window.renderTabs();
               window.renderCurrentTab();
 
-              setStatusMessage(`✅ Données chargées depuis Firestore ('${COLLECTION_NAME}') pour le ${dateCible} (Semaine du ${mondayId}).`);
+              setStatusMessage(`✅ Données chargées depuis Firestore ('${COLLECTION_NAME}') pour la semaine du ${mondayId}.`);
               setFirebaseStatusUI('connected', 'Connecté à Firebase');
               return true;
           } else {
-              // Aucune sauvegarde existante pour cette semaine : initialiser une semaine vierge calée sur ce lundi
+              // Aucun fichier/document existant pour cette date / semaine
+              const msgMissing = `Il n'y a pas de fichier enregistré pour la date ${dateCible} (semaine du lundi ${mondayId}). Désirez-vous en créer un ?`;
+              setStatusMessage(`ℹ️ Aucun fichier trouvé pour la semaine du ${mondayId}.`, false);
+              setFirebaseStatusUI('connected', 'Connecté à Firebase');
+
+              if (askCreateIfMissing) {
+                  const veutCreer = confirm(msgMissing);
+                  if (!veutCreer) {
+                      // Conserver la semaine actuellement affichée et rétablir sa date dans la case date
+                      if (typeof window.syncHeaderWeekPicker === 'function') {
+                          window.syncHeaderWeekPicker();
+                      }
+                      setStatusMessage(`ℹ️ Création annulée. La semaine actuellement affichée est conservée.`);
+                      return false;
+                  }
+              }
+
               const freshState = window.createDefaultStateForMonday(mondayId);
               freshState.weekStartDate = mondayId;
               freshState.displayedWeekDate = mondayId;
               if (switchToDayTab) {
                   const matchedDay = Object.keys(freshState.days).find(dName => freshState.days[dName].date === dateCible);
                   if (matchedDay) freshState.activeTab = matchedDay;
+              } else {
+                  freshState.activeTab = window.appState.activeTab || 'Lundi';
               }
-              window.appState = freshState;
+              Object.keys(window.appState).forEach(k => delete window.appState[k]);
+              Object.assign(window.appState, freshState);
               window.saveLocalOnly();
               window.renderTabs();
               window.renderCurrentTab();
 
-              setStatusMessage(`ℹ️ Aucune sauvegarde trouvée dans Firestore pour la semaine du ${mondayId}. Nouvelle feuille vierge préparée.`);
-              return false;
+              // Enregistrer immédiatement le nouveau fichier de semaine dans Firestore sous la date du lundi
+              await setDoc(doc(db, COLLECTION_NAME, mondayId), {
+                  weekStartDate: mondayId,
+                  datesIncluded: Object.values(freshState.days).map(d => d.date),
+                  days: freshState.days,
+                  updatedAt: new Date().toISOString()
+              }, { merge: true });
+
+              setStatusMessage(`✅ Nouveau fichier créé et enregistré dans Firestore sous la semaine du ${mondayId}.`);
+              return true;
           }
       } catch (err) {
           console.error("Erreur de récupération Firebase:", err);
           setStatusMessage("❌ Erreur de chargement depuis Firebase : " + err.message, true);
           setFirebaseStatusUI('offline', 'Erreur / Hors ligne');
+          if (typeof window.syncHeaderWeekPicker === 'function') {
+              window.syncHeaderWeekPicker();
+          }
           return false;
       }
   };
@@ -1057,7 +1083,7 @@ Heure : ${heure}`);
       const initialDate = window.getCurrentWeekMondayIso();
       try {
           await Promise.race([
-              window.chargerSemaineDepuisFirestore(initialDate, false),
+              window.chargerSemaineDepuisFirestore(initialDate, false, true),
               new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout Firebase")), 15000))
           ]);
       } catch (err) {
@@ -1395,6 +1421,7 @@ function createDefaultState() {
 }
 
 let appState = loadState();
+window.appState = appState;
 
 function loadState() {
   try {
@@ -1888,19 +1915,23 @@ function updateTotalsOnly() {
 }
 
 function getDisplayedWeekDate() {
-  return appState.displayedWeekDate
-    || appState.weekStartDate
-    || (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
+  const st = window.appState || appState;
+  return st.displayedWeekDate
+    || st.weekStartDate
+    || (st.days && st.days['Lundi'] && st.days['Lundi'].date)
     || getCurrentWeekMondayIso();
 }
 
 function syncHeaderWeekPicker() {
+  const st = window.appState || appState;
   const inp = document.getElementById('headerWeekStartInput');
   if (!inp) return;
   const weekDate = getDisplayedWeekDate();
-  appState.displayedWeekDate = weekDate;
-  appState.weekStartDate = weekDate;
-  inp.value = weekDate;
+  st.displayedWeekDate = weekDate;
+  st.weekStartDate = weekDate;
+  if (inp.value !== weekDate) {
+    inp.value = weekDate;
+  }
 }
 
 async function changerDateDebutSemaine(pickedDateStr) {
@@ -1916,15 +1947,17 @@ async function changerDateDebutSemaine(pickedDateStr) {
   const dd = String(d.getDate()).padStart(2, '0');
   const mondayIso = `${yyyy}-${mm}-${dd}`;
 
-  // Mettre à jour immédiatement la case d'en-tête sur le lundi calculé
-  const inp = document.getElementById('headerWeekStartInput');
-  if (inp) inp.value = mondayIso;
-
-  // Si Firestore est disponible, charger la semaine correspondante (ou préparer une semaine vierge calée sur ce lundi)
   if (typeof window.chargerSemaineDepuisFirestore === 'function') {
-    await window.chargerSemaineDepuisFirestore(mondayIso, false);
+    await window.chargerSemaineDepuisFirestore(mondayIso, false, true);
+    syncHeaderWeekPicker();
   } else {
+    const msgMissing = `Il n'y a pas de fichier enregistré pour la date ${pickedDateStr} (semaine du lundi ${mondayIso}). Désirez-vous en créer un ?`;
+    if (!confirm(msgMissing)) {
+      syncHeaderWeekPicker();
+      return;
+    }
     appState.weekStartDate = mondayIso;
+    appState.displayedWeekDate = mondayIso;
     DAYS.forEach((dayName, idx) => {
       const dt = new Date(yyyy, d.getMonth(), d.getDate() + idx);
       const y2 = dt.getFullYear();
@@ -2148,6 +2181,7 @@ saveState = function() {
 
 // Exposer sur window pour le script module Firebase
 window.getCurrentWeekMondayIso = getCurrentWeekMondayIso;
+window.syncHeaderWeekPicker = syncHeaderWeekPicker;
 window.appState = appState;
 window.createDefaultStateForMonday = createDefaultStateForMonday;
 window.saveLocalOnly = saveLocalOnly;
@@ -2174,13 +2208,14 @@ function creerSemaineSuivante() {
 
   if (!confirm(`Créer la nouvelle semaine vierge à partir du lundi ${nextMondayIso} ?`)) return;
 
-  const keepTab = appState.activeTab || 'Lundi';
-  appState = createDefaultStateForMonday(nextMondayIso);
-  appState.weekStartDate = nextMondayIso;
-  appState.displayedWeekDate = nextMondayIso;
-  appState.activeTab = keepTab;
-  window.getCurrentWeekMondayIso = getCurrentWeekMondayIso;
-window.appState = appState;
+  const keepTab = window.appState.activeTab || 'Lundi';
+  const freshWeek = createDefaultStateForMonday(nextMondayIso);
+  freshWeek.weekStartDate = nextMondayIso;
+  freshWeek.displayedWeekDate = nextMondayIso;
+  freshWeek.activeTab = keepTab;
+  Object.keys(window.appState).forEach(k => delete window.appState[k]);
+  Object.assign(window.appState, freshWeek);
+  appState = window.appState;
 
   saveState();
   renderTabs();
