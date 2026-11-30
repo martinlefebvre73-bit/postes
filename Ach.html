@@ -487,27 +487,82 @@
     font-size: 15px;
   }
 
-  /* Onglet VOLUME */
+  /* Onglet VOLUME — Volet Sommaire figé en haut + Détail par Route défilable avec en-tête figé */
+  body.volume-mode {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body.volume-mode .sheet-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 8px auto 10px auto;
+    padding: 12px 18px;
+    width: 100%;
+  }
+  .frozen-summary-zone {
+    flex-shrink: 0;
+    background: #ffffff;
+    border-bottom: 2px solid #1e3a8a;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    z-index: 30;
+  }
+  .detail-section-header {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2px 0 6px 0;
+  }
+  .detail-scroll-wrap {
+    flex: 1;
+    min-height: 200px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    position: relative;
+  }
   .vol-sheet-wrap {
     overflow-x: auto;
   }
   .vol-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 12px;
   }
   .vol-table th, .vol-table td {
-    border: 1px solid #94a3b8;
+    border-right: 1px solid #94a3b8;
+    border-bottom: 1px solid #94a3b8;
     padding: 3px 5px;
     text-align: right;
+  }
+  .vol-table th:first-child, .vol-table td:first-child {
+    border-left: 1px solid #94a3b8;
+  }
+  .vol-table thead tr:first-child th {
+    border-top: 1px solid #94a3b8;
+    position: sticky;
+    top: 0;
+    z-index: 22;
+    height: 28px;
+  }
+  .vol-table thead tr:nth-child(2) th {
+    position: sticky;
+    top: 28px;
+    z-index: 21;
+    height: 25px;
   }
   .vol-table th {
     background: #1e3a8a;
     color: #fff;
     text-align: center;
-    position: sticky;
-    top: 0;
-    padding: 6px;
+    padding: 4px 6px;
   }
   .vol-table td:first-child, .vol-table th:first-child {
     text-align: center;
@@ -515,17 +570,27 @@
     background: #f8fafc;
     color: #000;
     width: 65px;
+    position: sticky;
+    left: 0;
+    z-index: 15;
+  }
+  .vol-table thead th:first-child {
+    z-index: 25;
+    background: #e2e8f0;
+  }
+  .vol-table tbody tr {
+    scroll-margin-top: 60px;
   }
   .vol-table tr:nth-child(even) { background: #f8fafc; }
   .vol-table tr:hover { background: #eff6ff; }
   .vol-cell-input {
-    width: 78px;
+    width: 56px;
     border: 1px solid #cbd5e1;
     background: #fff;
     text-align: right;
     font-family: inherit;
     font-size: 12px;
-    padding: 3px 5px;
+    padding: 3px 4px;
     border-radius: 3px;
     color: #0f172a;
   }
@@ -536,16 +601,24 @@
     box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
   }
   .temps-cell-input {
-    width: 78px;
-    border: 1px solid #cbd5e1;
+    width: 60px;
+    border: 1px solid #fde047;
     background: #fefce8;
     text-align: right;
     font-family: inherit;
     font-size: 12px;
-    font-weight: 600;
-    padding: 3px 5px;
+    font-weight: 700;
+    padding: 3px 4px;
     border-radius: 3px;
     color: #854d0e;
+  }
+  .th-sub-temps {
+    background: #1e40af !important;
+    color: #fef08a !important;
+    font-size: 11px;
+  }
+  .td-day-temps {
+    background: #fefce8;
   }
   .temps-cell-input:focus {
     border-color: #ca8a04;
@@ -555,19 +628,19 @@
   }
 
   .ach-summary-table {
-    margin-top: 20px;
+    margin-top: 4px;
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: 11.5px;
   }
   .ach-summary-table th {
     background: #0f172a;
     color: #fff;
-    padding: 6px;
+    padding: 3px 5px;
     border: 1px solid #475569;
   }
   .ach-summary-table td {
-    padding: 5px 8px;
+    padding: 2px 6px;
     border: 1px solid #94a3b8;
     text-align: right;
   }
@@ -627,7 +700,8 @@
 
   /* Règles d'impression fidèles à la feuille Excel */
   @media print {
-    body { background: #fff; font-size: 11px; }
+    body, body.volume-mode { background: #fff; font-size: 11px; height: auto !important; overflow: visible !important; display: block !important; }
+    body.volume-mode .sheet-container, .detail-scroll-wrap { overflow: visible !important; height: auto !important; display: block !important; }
     .toolbar, .firebase-status-bar, .sheet-tabs, .no-print, .ach-footer-total, .summary-strip, .ach-reset-btn, .modal { display: none !important; }
     .sheet-container {
       box-shadow: none;
@@ -741,7 +815,6 @@
       const payload = {
           weekStartDate: docId,
           datesIncluded: Object.values(window.appState.days).map(d => d.date),
-          routeTemps: window.appState.routeTemps,
           days: window.appState.days,
           updatedAt: new Date().toISOString()
       };
@@ -782,8 +855,13 @@
           if (docSnap.exists()) {
               const data = docSnap.data();
               const freshState = window.createDefaultStateForMonday(mondayId);
-              if (data.routeTemps) freshState.routeTemps = { ...freshState.routeTemps, ...data.routeTemps };
-              if (data.days) freshState.days = data.days;
+              if (data.days) {
+                  DAYS.forEach(dName => {
+                      if (data.days[dName]) {
+                          freshState.days[dName] = { ...freshState.days[dName], ...data.days[dName] };
+                      }
+                  });
+              }
               freshState.weekStartDate = mondayId;
 
               // Déterminer quel onglet jour correspond à la date demandée
@@ -944,6 +1022,7 @@
   <div class="toolbar-right">
     <button id="btnSaveFirestore" class="btn btn-success" onclick="sauvegarderDansFirestore(false)">☁️ Sauvegarder Firestore</button>
     <button class="btn btn-sky" onclick="openRecupererModal()">🔄 Récupérer / Afficher par date</button>
+    <button class="btn btn-primary" onclick="creerSemaineSuivante()">📅 Nouvelle semaine</button>
     <button class="btn btn-warn" onclick="clearDayVolumes()">🧹 Effacer volumes du jour</button>
     <button class="btn" onclick="exportBackup()">💾 Export JSON</button>
     <button class="btn" onclick="document.getElementById('importFile').click()">📂 Import JSON</button>
@@ -986,7 +1065,7 @@
 </div>
 
 <script>
-const ROUTES_MASTER = [{"row": 7, "route": 1, "m_col": 200.86, "m_min": 56.67}, {"row": 8, "route": 2, "m_col": 187.02, "m_min": 41.37}, {"row": 9, "route": 3, "m_col": 213.1, "m_min": 43.55}, {"row": 10, "route": 4, "m_col": 240.97, "m_min": 64.0}, {"row": 11, "route": 5, "m_col": 177.63, "m_min": 38.27}, {"row": 12, "route": 6, "m_col": 165.41, "m_min": 39.62}, {"row": 13, "route": 7, "m_col": 205.91, "m_min": 57.47}, {"row": 14, "route": 8, "m_col": 207.76, "m_min": 57.3}, {"row": 15, "route": 9, "m_col": 130.23, "m_min": 34.24}, {"row": 16, "route": 10, "m_col": 182.21, "m_min": 55.22}, {"row": 17, "route": 11, "m_col": 147.14, "m_min": 40.02}, {"row": 18, "route": 12, "m_col": 204.46, "m_min": 42.96}, {"row": 19, "route": 13, "m_col": 176.06, "m_min": 38.16}, {"row": 20, "route": 14, "m_col": 172.23, "m_min": 40.17}, {"row": 21, "route": 15, "m_col": 183.46, "m_min": 41.34}, {"row": 22, "route": 16, "m_col": 253.46, "m_min": 65.19}, {"row": 23, "route": 17, "m_col": 99.51, "m_min": 36.01}, {"row": 24, "route": 18, "m_col": 235.56, "m_min": 45.17}, {"row": 25, "route": 19, "m_col": 141.66, "m_min": 35.12}, {"row": 26, "route": 20, "m_col": 184.44, "m_min": 55.52}, {"row": 27, "route": 21, "m_col": 109.58, "m_min": 37.16}, {"row": 28, "route": 22, "m_col": 154.95, "m_min": 41.0}, {"row": 29, "route": 23, "m_col": 136.03, "m_min": 34.62}, {"row": 30, "route": 24, "m_col": 141.34, "m_min": 39.93}, {"row": 31, "route": 25, "m_col": 130.66, "m_min": 34.3}, {"row": 32, "route": 26, "m_col": 300.04, "m_min": 59.66}, {"row": 33, "route": 27, "m_col": 114.64, "m_min": 37.65}, {"row": 34, "route": 28, "m_col": 195.45, "m_min": 41.89}, {"row": 35, "route": 29, "m_col": 80.11, "m_min": 33.86}, {"row": 36, "route": 30, "m_col": 142.25, "m_min": 39.96}, {"row": 37, "route": 31, "m_col": 98.35, "m_min": 36.01}, {"row": 38, "route": 32, "m_col": 221.72, "m_min": 44.02}, {"row": 39, "route": 33, "m_col": 122.36, "m_min": 38.27}, {"row": 40, "route": 34, "m_col": 194.05, "m_min": 39.58}, {"row": 41, "route": 35, "m_col": 110.5, "m_min": 37.16}, {"row": 42, "route": 36, "m_col": 112.94, "m_min": 37.4}, {"row": 43, "route": 37, "m_col": 106.99, "m_min": 36.9}, {"row": 44, "route": 38, "m_col": 208.7, "m_min": 61.48}, {"row": 45, "route": 40, "m_col": 123.78, "m_min": 33.75}, {"row": 46, "route": 42, "m_col": 116.71, "m_min": 37.82}, {"row": 47, "route": 44, "m_col": 156.57, "m_min": 38.98}, {"row": 48, "route": 46, "m_col": 162.52, "m_min": 53.7}, {"row": 49, "route": 48, "m_col": 147.57, "m_min": 35.62}, {"row": 50, "route": 50, "m_col": 103.7, "m_min": 36.62}, {"row": 51, "route": 52, "m_col": 112.1, "m_min": 37.37}, {"row": 52, "route": 54, "m_col": 113.28, "m_min": 32.9}, {"row": 53, "route": 56, "m_col": 181.5, "m_min": 55.15}, {"row": 54, "route": 58, "m_col": 149.52, "m_min": 52.73}, {"row": 55, "route": 60, "m_col": 130.55, "m_min": 34.27}, {"row": 56, "route": 62, "m_col": 96.22, "m_min": 35.53}, {"row": 57, "route": 64, "m_col": 180.65, "m_min": 40.77}, {"row": 58, "route": 66, "m_col": 87.44, "m_min": 34.57}, {"row": 59, "route": 68, "m_col": 108.04, "m_min": 37.27}, {"row": 60, "route": 70, "m_col": 163.68, "m_min": 39.55}, {"row": 61, "route": 72, "m_col": 161.98, "m_min": 53.65}, {"row": 62, "route": 74, "m_col": 103.82, "m_min": 36.39}, {"row": 63, "route": 76, "m_col": 109.39, "m_min": 37.11}, {"row": 64, "route": 78, "m_col": 109.77, "m_min": 36.95}, {"row": 65, "route": 80, "m_col": 134.72, "m_min": 34.5}, {"row": 66, "route": 82, "m_col": 100.0, "m_min": 30.0}, {"row": 67, "route": 84, "m_col": 166.05, "m_min": 39.63}, {"row": 68, "route": 88, "m_col": 104.97, "m_min": 36.63}, {"row": 69, "route": 90, "m_col": 88.09, "m_min": 47.62}, {"row": 71, "route": 201, "m_col": 130.06, "m_min": 39.12}, {"row": 72, "route": 202, "m_col": 127.25, "m_min": 38.64}, {"row": 73, "route": 203, "m_col": 119.97, "m_min": 37.68}, {"row": 74, "route": 204, "m_col": 150.01, "m_min": 35.93}, {"row": 75, "route": 205, "m_col": 164.85, "m_min": 39.63}, {"row": 76, "route": 206, "m_col": 165.49, "m_min": 53.97}, {"row": 77, "route": 207, "m_col": 199.7, "m_min": 42.41}, {"row": 78, "route": 208, "m_col": 223.57, "m_min": 58.62}, {"row": 79, "route": 209, "m_col": 106.33, "m_min": 36.35}, {"row": 80, "route": 210, "m_col": 229.65, "m_min": 44.84}, {"row": 81, "route": 211, "m_col": 193.41, "m_min": 41.95}, {"row": 82, "route": 212, "m_col": 92.48, "m_min": 35.02}, {"row": 83, "route": 213, "m_col": 132.73, "m_min": 34.5}, {"row": 84, "route": 214, "m_col": 155.94, "m_min": 53.29}, {"row": 85, "route": 215, "m_col": 146.71, "m_min": 38.19}, {"row": 86, "route": 216, "m_col": 132.52, "m_min": 34.47}, {"row": 87, "route": 217, "m_col": 107.84, "m_min": 36.93}, {"row": 88, "route": 218, "m_col": 120.78, "m_min": 38.24}, {"row": 89, "route": 219, "m_col": 98.1, "m_min": 35.53}, {"row": 90, "route": 220, "m_col": 102.59, "m_min": 36.11}, {"row": 91, "route": 221, "m_col": 109.57, "m_min": 36.96}, {"row": 92, "route": 222, "m_col": 132.23, "m_min": 39.31}, {"row": 93, "route": 223, "m_col": 100.44, "m_min": 35.77}, {"row": 94, "route": 224, "m_col": 134.15, "m_min": 34.51}, {"row": 95, "route": 225, "m_col": 93.61, "m_min": 35.45}, {"row": 96, "route": 226, "m_col": 110.78, "m_min": 36.82}, {"row": 97, "route": 227, "m_col": 86.26, "m_min": 34.15}, {"row": 98, "route": 228, "m_col": 173.53, "m_min": 42.77}, {"row": 99, "route": 230, "m_col": 148.63, "m_min": 40.63}, {"row": 100, "route": 232, "m_col": 122.1, "m_min": 37.95}, {"row": 101, "route": 234, "m_col": 108.68, "m_min": 36.78}, {"row": 102, "route": 236, "m_col": 186.91, "m_min": 41.24}, {"row": 103, "route": 238, "m_col": 101.72, "m_min": 36.05}, {"row": 104, "route": 240, "m_col": 111.26, "m_min": 37.3}, {"row": 105, "route": 242, "m_col": 139.42, "m_min": 35.03}, {"row": 106, "route": 244, "m_col": 163.78, "m_min": 39.56}, {"row": 107, "route": 246, "m_col": 145.4, "m_min": 35.45}, {"row": 108, "route": 248, "m_col": 123.43, "m_min": 38.55}, {"row": 109, "route": 250, "m_col": 121.55, "m_min": 38.36}, {"row": 110, "route": 252, "m_col": 138.74, "m_min": 39.57}, {"row": 111, "route": 254, "m_col": 121.2, "m_min": 33.55}, {"row": 112, "route": 256, "m_col": 150.02, "m_min": 38.44}, {"row": 113, "route": 258, "m_col": 5.0, "m_min": 34.06}, {"row": 114, "route": 260, "m_col": 9.0, "m_min": 38.08}, {"row": 115, "route": 262, "m_col": 4.0, "m_min": 38.11}, {"row": 116, "route": 264, "m_col": 5.0, "m_min": 37.25}, {"row": 117, "route": 266, "m_col": 6.0, "m_min": 37.66}, {"row": 118, "route": 268, "m_col": 5.0, "m_min": 37.75}, {"row": 119, "route": 270, "m_col": 130.99, "m_min": 39.13}, {"row": 120, "route": 272, "m_col": 129.58, "m_min": 34.17}, {"row": 121, "route": 274, "m_col": 109.42, "m_min": 36.92}, {"row": 122, "route": 278, "m_col": 105.66, "m_min": 36.5}, {"row": 123, "route": 280, "m_col": 131.07, "m_min": 34.31}, {"row": 124, "route": 282, "m_col": 119.77, "m_min": 37.8}, {"row": 125, "route": 286, "m_col": 98.25, "m_min": 35.67}, {"row": 126, "route": 290, "m_col": 78.91, "m_min": 33.42}, {"row": 127, "route": 310, "m_col": null, "m_min": null}];
+const ROUTES_MASTER = [{"row": 7, "route": 1, "m_col": 200.85999881616, "m_min": 56.66685169846}, {"row": 8, "route": 2, "m_col": 187.01999891166002, "m_min": 41.372771580791444}, {"row": 9, "route": 3, "m_col": 213.10000165084008, "m_min": 43.546114289451786}, {"row": 10, "route": 4, "m_col": 240.96999915549995, "m_min": 63.99899169506418}, {"row": 11, "route": 5, "m_col": 177.62999841447999, "m_min": 38.2709223271577}, {"row": 12, "route": 6, "m_col": 165.41000072635998, "m_min": 39.62037727382993}, {"row": 13, "route": 7, "m_col": 205.91000024454, "m_min": 57.47079352268735}, {"row": 14, "route": 8, "m_col": 207.7599993168599, "m_min": 57.30292024408555}, {"row": 15, "route": 9, "m_col": 130.22999968001997, "m_min": 34.24490994913425}, {"row": 16, "route": 10, "m_col": 182.20999917862, "m_min": 55.219667956658334}, {"row": 17, "route": 11, "m_col": 147.14000008402002, "m_min": 40.019793983472454}, {"row": 18, "route": 12, "m_col": 204.45999951112006, "m_min": 42.95616857063181}, {"row": 19, "route": 13, "m_col": 176.06000090858, "m_min": 38.16056451987707}, {"row": 20, "route": 14, "m_col": 172.22999900430003, "m_min": 40.167401254251324}, {"row": 21, "route": 15, "m_col": 183.45999936074, "m_min": 41.344788355563615}, {"row": 22, "route": 16, "m_col": 253.45999971791997, "m_min": 65.18748963288526}, {"row": 23, "route": 17, "m_col": 99.51000001554002, "m_min": 36.00729003628559}, {"row": 24, "route": 18, "m_col": 235.56000012992007, "m_min": 45.16583123462012}, {"row": 25, "route": 19, "m_col": 141.66000044580002, "m_min": 35.11575412522579}, {"row": 26, "route": 20, "m_col": 184.43999825707996, "m_min": 55.51817483309687}, {"row": 27, "route": 21, "m_col": 109.57999949926, "m_min": 37.159275275959565}, {"row": 28, "route": 22, "m_col": 154.9499996731, "m_min": 41.00304542019058}, {"row": 29, "route": 23, "m_col": 136.02999909742002, "m_min": 34.62468591500475}, {"row": 30, "route": 24, "m_col": 141.33999938353998, "m_min": 39.93477482980175}, {"row": 31, "route": 25, "m_col": 130.65999969551999, "m_min": 34.30268574548436}, {"row": 32, "route": 26, "m_col": 300.03999963271997, "m_min": 59.66193133689173}, {"row": 33, "route": 27, "m_col": 114.63999949568, "m_min": 37.6527970320595}, {"row": 34, "route": 28, "m_col": 195.45000057886, "m_min": 41.88727353654751}, {"row": 35, "route": 29, "m_col": 80.10999961334, "m_min": 33.863281250017906}, {"row": 36, "route": 30, "m_col": 142.24999871838, "m_min": 39.95797318118652}, {"row": 37, "route": 31, "m_col": 98.34999946619998, "m_min": 36.008771768664}, {"row": 38, "route": 32, "m_col": 221.7199993877599, "m_min": 44.018579400286974}, {"row": 39, "route": 33, "m_col": 122.35999937861999, "m_min": 38.268215090311806}, {"row": 40, "route": 34, "m_col": 194.05000088876005, "m_min": 39.58133365945637}, {"row": 41, "route": 35, "m_col": 110.49999928769999, "m_min": 37.15899130533376}, {"row": 42, "route": 36, "m_col": 112.94000022083996, "m_min": 37.39825225249782}, {"row": 43, "route": 37, "m_col": 106.98999904061998, "m_min": 36.896093267442446}, {"row": 44, "route": 38, "m_col": 208.69999998938002, "m_min": 61.48287190040496}, {"row": 45, "route": 40, "m_col": 123.77999982058002, "m_min": 33.75434958489095}, {"row": 46, "route": 42, "m_col": 116.70999856953999, "m_min": 37.81734301141531}, {"row": 47, "route": 44, "m_col": 156.57000044149999, "m_min": 38.977452529142404}, {"row": 48, "route": 46, "m_col": 162.51999988443998, "m_min": 53.69925122559754}, {"row": 49, "route": 48, "m_col": 147.56999927796, "m_min": 35.6194796987744}, {"row": 50, "route": 50, "m_col": 103.69999942308, "m_min": 36.61647349842362}, {"row": 51, "route": 52, "m_col": 112.0999996387, "m_min": 37.36584338165116}, {"row": 52, "route": 54, "m_col": 113.27999978627999, "m_min": 32.896087151772264}, {"row": 53, "route": 56, "m_col": 181.50000001727997, "m_min": 55.1498216800092}, {"row": 54, "route": 58, "m_col": 149.52000053046, "m_min": 52.73294486667496}, {"row": 55, "route": 60, "m_col": 130.54999993132, "m_min": 34.271650735509006}, {"row": 56, "route": 62, "m_col": 96.21999918604001, "m_min": 35.53419491928254}, {"row": 57, "route": 64, "m_col": 180.64999721892002, "m_min": 40.77367273224854}, {"row": 58, "route": 66, "m_col": 87.43999940449999, "m_min": 34.56844429257917}, {"row": 59, "route": 68, "m_col": 108.03999957363999, "m_min": 37.27112873524097}, {"row": 60, "route": 70, "m_col": 163.67999986270002, "m_min": 39.55210716524576}, {"row": 61, "route": 72, "m_col": 161.98000003948002, "m_min": 53.65236773711715}, {"row": 62, "route": 74, "m_col": 103.81999944741999, "m_min": 36.3901226502007}, {"row": 63, "route": 76, "m_col": 109.38999884999997, "m_min": 37.109743126810024}, {"row": 64, "route": 78, "m_col": 109.76999918426002, "m_min": 36.95414574734638}, {"row": 65, "route": 80, "m_col": 134.71999888972, "m_min": 34.496434110451496}, {"row": 66, "route": 82, "m_col": 100.0, "m_min": 30.0}, {"row": 67, "route": 84, "m_col": 166.0500004979, "m_min": 39.63381530314641}, {"row": 68, "route": 88, "m_col": 104.96999931167996, "m_min": 36.629822972886295}, {"row": 69, "route": 90, "m_col": 88.08999977266001, "m_min": 47.623006074883115}, {"row": 71, "route": 201, "m_col": 130.06000141306, "m_min": 39.11603267496408}, {"row": 72, "route": 202, "m_col": 127.24999955921999, "m_min": 38.64416172946344}, {"row": 73, "route": 203, "m_col": 119.97000111359999, "m_min": 37.678185470838734}, {"row": 74, "route": 204, "m_col": 150.00999968693998, "m_min": 35.931273454606846}, {"row": 75, "route": 205, "m_col": 164.84999836578007, "m_min": 39.62552870178743}, {"row": 76, "route": 206, "m_col": 165.49000073010004, "m_min": 53.965945666365364}, {"row": 77, "route": 207, "m_col": 199.69999895786003, "m_min": 42.40967138330945}, {"row": 78, "route": 208, "m_col": 223.57000192137997, "m_min": 58.623463505439624}, {"row": 79, "route": 209, "m_col": 106.32999857667998, "m_min": 36.348433426417714}, {"row": 80, "route": 210, "m_col": 229.64999836313996, "m_min": 44.84375300685403}, {"row": 81, "route": 211, "m_col": 193.40999981918, "m_min": 41.94535636328024}, {"row": 82, "route": 212, "m_col": 92.47999880253998, "m_min": 35.01709165631415}, {"row": 83, "route": 213, "m_col": 132.73000039830004, "m_min": 34.49604655943902}, {"row": 84, "route": 214, "m_col": 155.93999970022, "m_min": 53.29377407637739}, {"row": 85, "route": 215, "m_col": 146.70999892952003, "m_min": 38.18988046257272}, {"row": 86, "route": 216, "m_col": 132.51999872666, "m_min": 34.47364295286886}, {"row": 87, "route": 217, "m_col": 107.83999915702, "m_min": 36.92899934859382}, {"row": 88, "route": 218, "m_col": 120.77999902546003, "m_min": 38.24354934205894}, {"row": 89, "route": 219, "m_col": 98.09999885292004, "m_min": 35.52889725795725}, {"row": 90, "route": 220, "m_col": 102.58999860700001, "m_min": 36.109488136049016}, {"row": 91, "route": 221, "m_col": 109.56999962788, "m_min": 36.9627959618407}, {"row": 92, "route": 222, "m_col": 132.22999810952, "m_min": 39.30891911901907}, {"row": 93, "route": 223, "m_col": 100.43999932912, "m_min": 35.7682157448791}, {"row": 94, "route": 224, "m_col": 134.14999879762004, "m_min": 34.505837024276595}, {"row": 95, "route": 225, "m_col": 93.60999894153998, "m_min": 35.45315966296658}, {"row": 96, "route": 226, "m_col": 110.7799992814, "m_min": 36.81802867939169}, {"row": 97, "route": 227, "m_col": 86.25999902369996, "m_min": 34.14766160806634}, {"row": 98, "route": 228, "m_col": 173.52999881315998, "m_min": 42.773650976376594}, {"row": 99, "route": 230, "m_col": 148.62999859823998, "m_min": 40.63008588635052}, {"row": 100, "route": 232, "m_col": 122.09999906288, "m_min": 37.95250959001593}, {"row": 101, "route": 234, "m_col": 108.67999939101999, "m_min": 36.78499336408815}, {"row": 102, "route": 236, "m_col": 186.91000094966, "m_min": 41.236550007758225}, {"row": 103, "route": 238, "m_col": 101.71999942287994, "m_min": 36.053921517912144}, {"row": 104, "route": 240, "m_col": 111.25999952438, "m_min": 37.3007373790688}, {"row": 105, "route": 242, "m_col": 139.42000069444003, "m_min": 35.02677350140026}, {"row": 106, "route": 244, "m_col": 163.77999972236, "m_min": 39.564320809415456}, {"row": 107, "route": 246, "m_col": 145.40000093233996, "m_min": 35.445702464771436}, {"row": 108, "route": 248, "m_col": 123.42999982228001, "m_min": 38.55494716521235}, {"row": 109, "route": 250, "m_col": 121.54999916559998, "m_min": 38.356337992958224}, {"row": 110, "route": 252, "m_col": 138.73999951593999, "m_min": 39.57107098664017}, {"row": 111, "route": 254, "m_col": 121.19999855020001, "m_min": 33.553740067850796}, {"row": 112, "route": 256, "m_col": 150.01999959306002, "m_min": 38.438924101237866}, {"row": 113, "route": 258, "m_col": 5.0, "m_min": 34.063190774642}, {"row": 114, "route": 260, "m_col": 9.0, "m_min": 38.07696985926896}, {"row": 115, "route": 262, "m_col": 4.0, "m_min": 38.11058253331925}, {"row": 116, "route": 264, "m_col": 5.0, "m_min": 37.24934393618198}, {"row": 117, "route": 266, "m_col": 6.0, "m_min": 37.65605258688784}, {"row": 118, "route": 268, "m_col": 5.0, "m_min": 37.74741927735337}, {"row": 119, "route": 270, "m_col": 130.99000034004, "m_min": 39.132851828366405}, {"row": 120, "route": 272, "m_col": 129.58000018408, "m_min": 34.168042087831}, {"row": 121, "route": 274, "m_col": 109.41999951481998, "m_min": 36.92253914329028}, {"row": 122, "route": 278, "m_col": 105.65999952077999, "m_min": 36.496276229311796}, {"row": 123, "route": 280, "m_col": 131.06999857514, "m_min": 34.30979374218949}, {"row": 124, "route": 282, "m_col": 119.76999836077998, "m_min": 37.80044736233941}, {"row": 125, "route": 286, "m_col": 98.24999970561997, "m_min": 35.66661527740842}, {"row": 126, "route": 290, "m_col": 78.90999922492, "m_min": 33.41529774019629}, {"row": 127, "route": 310, "m_col": null, "m_min": null}];
 
 // Définition exacte des 11 achemineurs et de leurs routes selon le fichier Excel
 const LEFT_ACH_CONFIG = [
@@ -1092,15 +1171,15 @@ const RIGHT_ACH_CONFIG = [
   {
     id: 'ach10', num: 10, name: 'Saini Supinder',
     rows: [
-      { rt: 209, hl: false, mark: '1000' },
+      { rt: 209, hl: false, mark: '' },
       { rt: 211, hl: true,  mark: '' },
-      { rt: 210, hl: false, mark: '1000' },
+      { rt: 210, hl: false, mark: '' },
       { rt: 228, hl: false, mark: '' },
       { rt: 230, hl: true,  mark: '' },
       { rt: 232, hl: false, mark: '' },
       { rt: 234, hl: false, mark: '' },
       { rt: 236, hl: true,  mark: '' },
-      { rt: 238, hl: false, mark: '*' },
+      { rt: 238, hl: false, mark: '' },
       { rt: 242, hl: false, mark: '' },
       { rt: 246, hl: true,  mark: '' }
     ]
@@ -1109,12 +1188,12 @@ const RIGHT_ACH_CONFIG = [
     id: 'ach3', num: 3, name: 'Maxime Monderie',
     hasEmptyTopRow: true,
     rows: [
-      { rt: 9,  hl: true,  mark: '1000' },
-      { rt: 11, hl: true,  mark: '1000' },
+      { rt: 9,  hl: true,  mark: '' },
+      { rt: 11, hl: true,  mark: '' },
       { rt: 31, hl: false, mark: '' },
       { rt: 33, hl: false, mark: '' },
       { rt: 35, hl: false, mark: '' },
-      { rt: 8,  hl: true,  mark: '1100' },
+      { rt: 8,  hl: true,  mark: '' },
       { rt: 16, hl: true,  mark: '' },
       { rt: 30, hl: false, mark: '' },
       { rt: 34, hl: true,  mark: '' },
@@ -1124,9 +1203,9 @@ const RIGHT_ACH_CONFIG = [
   {
     id: 'ach4', num: 4, name: 'Francis Dumont',
     rows: [
-      { rt: 13, hl: true,  mark: '1000' },
-      { rt: 15, hl: true,  mark: '1100' },
-      { rt: 28, hl: false, mark: '1100' },
+      { rt: 13, hl: true,  mark: '' },
+      { rt: 15, hl: true,  mark: '' },
+      { rt: 28, hl: false, mark: '' },
       { rt: 38, hl: false, mark: '' },
       { rt: 40, hl: true,  mark: '' },
       { rt: 42, hl: true,  mark: '' },
@@ -1139,12 +1218,12 @@ const RIGHT_ACH_CONFIG = [
   {
     id: 'ach5', num: 5, name: 'Catherine Monast',
     rows: [
-      { rt: 17, hl: true,  mark: '1000' },
-      { rt: 19, hl: false, mark: '1000' },
-      { rt: 36, hl: true,  mark: '1000' },
-      { rt: 54, hl: true,  mark: '1100' },
-      { rt: 56, hl: false, mark: '1100' },
-      { rt: 60, hl: false, mark: '1100' },
+      { rt: 17, hl: true,  mark: '' },
+      { rt: 19, hl: false, mark: '' },
+      { rt: 36, hl: true,  mark: '' },
+      { rt: 54, hl: true,  mark: '' },
+      { rt: 56, hl: false, mark: '' },
+      { rt: 60, hl: false, mark: '' },
       { rt: 64, hl: false, mark: '' },
       { rt: 66, hl: true,  mark: '' },
       { rt: 68, hl: true,  mark: '' },
@@ -1155,36 +1234,54 @@ const RIGHT_ACH_CONFIG = [
   {
     id: 'ach11', num: 11, name: 'Isabelle Vanasse',
     rows: [
-      { rt: 217, hl: false, mark: '1100' },
-      { rt: 219, hl: false, mark: '1100' },
+      { rt: 217, hl: false, mark: '' },
+      { rt: 219, hl: false, mark: '' },
       { rt: 208, hl: false, mark: '' },
       { rt: 252, hl: true,  mark: '' },
       { rt: 266, hl: false, mark: '' },
       { rt: 268, hl: false, mark: '' },
       { rt: 270, hl: true,  mark: '' },
       { rt: 274, hl: false, mark: '' },
-      { rt: 278, hl: false, mark: '1000' },
-      { rt: 282, hl: false, mark: '1000' },
-      { rt: 310, hl: false, mark: '1000' }
+      { rt: 278, hl: false, mark: '' },
+      { rt: 282, hl: false, mark: '' },
+      { rt: 310, hl: false, mark: '' }
     ]
   }
 ];
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-const STORAGE_KEY = 'achemineurs_master_v2';
+const STORAGE_KEY = 'achemineurs_master_v3';
+
+const ITEMS_PAR_CONTENANT = 35;
+
+// Index rapide des données maîtres par numéro de route (Col L = items, Col M = temps)
+const ROUTE_REF_MAP = {};
+ROUTES_MASTER.forEach(r => {
+  ROUTE_REF_MAP[r.route] = r;
+});
+
+// Calcule le temps quotidien d'une route selon le nombre de contenants entrés :
+// Temps = ((Contenants * 35) * Col_M) / Col_L
+function computeRouteDailyTemps(day, routeNum) {
+  const volContenants = getRouteVolume(day, routeNum);
+  if (volContenants === '' || isNaN(Number(volContenants)) || Number(volContenants) === 0) {
+    return 0;
+  }
+  const ref = ROUTE_REF_MAP[routeNum];
+  if (!ref || !ref.m_col || !ref.m_min || ref.m_col === 0) {
+    return 0;
+  }
+  const items = Number(volContenants) * ITEMS_PAR_CONTENANT;
+  return (items * ref.m_min) / ref.m_col;
+}
 
 // État initial de l'application
 function createDefaultState() {
   const state = {
     activeTab: 'Lundi',
     weekStartDate: '2026-11-02',
-    routeTemps: {}, // route -> temps (min) modifiable manuellement
     days: {}
   };
-
-  ROUTES_MASTER.forEach(r => {
-    state.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
-  });
 
   DAYS.forEach((day, idx) => {
     const dt = new Date(2026, 10, 2 + idx);
@@ -1205,7 +1302,7 @@ function createDefaultState() {
 
     state.days[day] = {
       date: iso,
-      volumes: {}, // route -> number
+      volumes: {}, // route -> nombre de contenants (35 items / contenant)
       achMeta: achMeta,
       extra1: { avantChoice: '', apresChoice: '', routes: Array(11).fill('') },
       extra2: { avantChoice: '', apresChoice: '', routes: ['238', ...Array(10).fill('')] },
@@ -1224,18 +1321,14 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (!parsed.routeTemps) {
-        parsed.routeTemps = {};
-        ROUTES_MASTER.forEach(r => {
-          parsed.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
-        });
-      }
       DAYS.forEach(d => {
-        [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
-          if (parsed.days[d] && parsed.days[d].achMeta[a.id] && parsed.days[d].achMeta[a.id].customName === undefined) {
-            parsed.days[d].achMeta[a.id].customName = a.name;
-          }
-        });
+        if (parsed.days && parsed.days[d]) {
+          [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
+            if (parsed.days[d].achMeta[a.id] && parsed.days[d].achMeta[a.id].customName === undefined) {
+              parsed.days[d].achMeta[a.id].customName = a.name;
+            }
+          });
+        }
       });
       return parsed;
     }
@@ -1262,20 +1355,20 @@ function setRouteVolume(day, routeNum, val, reRenderVolume = false) {
   }
   saveState();
   if (reRenderVolume) {
+    // Mettre à jour immédiatement la case Temps calculée pour cette route et ce jour
+    const tInput = document.getElementById(`rt-temps-${day}-${routeNum}`);
+    if (tInput) {
+      const tCalc = computeRouteDailyTemps(day, routeNum);
+      tInput.value = tCalc > 0 ? tCalc.toFixed(1) : '';
+    }
     updateVolumeSummaryOnly();
   } else {
     updateTotalsOnly();
   }
 }
 
-function setRouteTemps(routeNum, val) {
-  if (val === '' || val === null || isNaN(Number(val))) {
-    appState.routeTemps[routeNum] = '';
-  } else {
-    appState.routeTemps[routeNum] = Number(val);
-  }
-  saveState();
-  updateVolumeSummaryOnly();
+function getRouteTemps(day, routeNum) {
+  return computeRouteDailyTemps(day, routeNum);
 }
 
 function updateAchName(day, achId, newName) {
@@ -1574,72 +1667,89 @@ function renderVolumeSheet() {
   const allAchs = [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].sort((a, b) => a.num - b.num);
 
   let achSummaryRows = allAchs.map(ach => {
-    const tempsTotal = ach.rows.reduce((sum, r) => {
-      const tVal = appState.routeTemps[r.rt];
-      return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
-    }, 0);
+    const dayCols = DAYS.map(d => `
+      <td id="sum-${ach.id}-${d}"><b>0</b></td>
+      <td id="sum-temps-${ach.id}-${d}" class="td-day-temps" style="font-weight:700;color:#854d0e;">0.0</td>
+    `).join('');
     return `<tr>
       <td>Ach ${ach.num} — ${ach.name}</td>
-      <td>${ach.rows.length}</td>
-      ${DAYS.map(d => `<td id="sum-${ach.id}-${d}"><b>0</b></td>`).join('')}
-      <td id="sum-temps-${ach.id}" style="background:#fefce8;font-weight:700;color:#854d0e;">${tempsTotal.toFixed(1)} min</td>
+      <td style="text-align:center;">${ach.rows.length}</td>
+      ${dayCols}
     </tr>`;
   }).join('');
 
   let routeRows = ROUTES_MASTER.map(r => {
-    const inputs = DAYS.map(d => {
-      const val = getRouteVolume(d, r.route);
-      return `<td>
-        <input type="number" class="vol-cell-input" value="${val}" placeholder="0"
-          oninput="setRouteVolume('${d}', ${r.route}, this.value, true)">
-      </td>`;
+    const dayInputs = DAYS.map(d => {
+      const volVal = getRouteVolume(d, r.route);
+      const tempsCalc = computeRouteDailyTemps(d, r.route);
+      const tempsDisplay = tempsCalc > 0 ? tempsCalc.toFixed(1) : '';
+      const tip = (r.m_col && r.m_min)
+        ? `Réf. maître : ${r.m_min.toFixed(1)} min pour ${r.m_col.toFixed(1)} items (1 contenant = 35 items)`
+        : 'Aucune donnée maître pour cette route';
+      return `
+        <td>
+          <input type="number" class="vol-cell-input" value="${volVal}" placeholder="0"
+            title="Nombre de contenants (× 35 items)"
+            oninput="setRouteVolume('${d}', ${r.route}, this.value, true)">
+        </td>
+        <td class="td-day-temps" title="${tip}">
+          <input type="text" id="rt-temps-${d}-${r.route}" class="temps-cell-input" value="${tempsDisplay}" placeholder="0.0" readonly tabindex="-1">
+        </td>
+      `;
     }).join('');
-    const tempsVal = (appState.routeTemps[r.route] !== undefined && appState.routeTemps[r.route] !== '') ? appState.routeTemps[r.route] : '';
     return `<tr>
       <td>${r.route}</td>
-      ${inputs}
-      <td>
-        <input type="number" step="0.1" class="temps-cell-input" value="${tempsVal}" placeholder="0.0"
-          oninput="setRouteTemps(${r.route}, this.value)">
-      </td>
+      ${dayInputs}
     </tr>`;
   }).join('');
 
   return `
-    <div class="sheet-header">
-      <h1 class="sheet-title">Volumes Achemineurs (Données Maître)</h1>
-      <div style="font-size:13px; color:#475569;">Saisissez manuellement les volumes ou les temps dans les cases ci-dessous : tout se synchronise automatiquement avec Lundi à Vendredi.</div>
+    <div class="frozen-summary-zone">
+      <div class="sheet-header" style="margin-bottom:4px;">
+        <h1 class="sheet-title" style="font-size:18px;">Volumes Achemineurs — Sommaire par Achemineur</h1>
+        <div style="font-size:12px; color:#475569;">1 contenant = <b>35 items</b> • Temps quotidien (min) calculé selon col. M / col. L</div>
+      </div>
+
+      <div class="vol-sheet-wrap">
+        <table class="ach-summary-table">
+          <thead>
+            <tr>
+              <th rowspan="2">Achemineur</th>
+              <th rowspan="2">Nb Routes</th>
+              ${DAYS.map(d => `<th colspan="2">${d}</th>`).join('')}
+            </tr>
+            <tr>
+              ${DAYS.map(() => `<th>Cont.</th><th class="th-sub-temps">Temps</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${achSummaryRows}
+            <tr style="background:#e2e8f0;font-weight:700;">
+              <td>TOTAL GÉNÉRAL</td>
+              <td style="text-align:center;">120</td>
+              ${DAYS.map(d => `
+                <td id="grand-tot-${d}">0</td>
+                <td id="grand-tot-temps-${d}" class="td-day-temps" style="color:#854d0e;">0.0</td>
+              `).join('')}
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <h3 style="margin:10px 0 6px 0; color:#1e3a8a;">Sommaire par Achemineur</h3>
-    <table class="ach-summary-table">
-      <thead>
-        <tr>
-          <th>Achemineur</th>
-          <th>Nb Routes</th>
-          ${DAYS.map(d => `<th>${d}</th>`).join('')}
-          <th>Temps Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${achSummaryRows}
-        <tr style="background:#e2e8f0;font-weight:700;">
-          <td>TOTAL GÉNÉRAL</td>
-          <td>120</td>
-          ${DAYS.map(d => `<td id="grand-tot-${d}">0</td>`).join('')}
-          <td id="grand-tot-temps">0.0 min</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h3 style="margin:22px 0 6px 0; color:#1e3a8a;">Détail par Route (1 à 310)</h3>
-    <div class="vol-sheet-wrap">
+    <div class="detail-section-header">
+      <h3 style="margin:0; color:#1e3a8a; font-size:15px;">Détail par Route (1 à 310)</h3>
+      <span style="font-size:11px; color:#64748b;">Utilisez les flèches (↑ ↓ ← →) ou Entrée pour saisir rapidement</span>
+    </div>
+    <div class="detail-scroll-wrap">
       <table class="vol-table">
         <thead>
           <tr>
-            <th>Route</th>
-            ${DAYS.map(d => `<th>${d}</th>`).join('')}
-            <th>Temps</th>
+            <th rowspan="2">Route</th>
+            ${DAYS.map(d => `<th colspan="2">${d}</th>`).join('')}
+          </tr>
+          <tr>
+            ${DAYS.map(() => `<th>Cont.</th><th class="th-sub-temps">Temps</th>`).join('')}
           </tr>
         </thead>
         <tbody>${routeRows}</tbody>
@@ -1655,27 +1765,22 @@ function updateVolumeSummaryOnly() {
       const tot = ach.rows.reduce((sum, r) => sum + (Number(appState.days[d].volumes[r.rt]) || 0), 0);
       const cell = document.getElementById(`sum-${ach.id}-${d}`);
       if (cell) cell.innerHTML = `<b>${tot}</b>`;
+
+      const tempsTot = ach.rows.reduce((sum, r) => sum + computeRouteDailyTemps(d, r.rt), 0);
+      const tCell = document.getElementById(`sum-temps-${ach.id}-${d}`);
+      if (tCell) tCell.textContent = `${tempsTot.toFixed(1)}`;
     });
-    const tempsTot = ach.rows.reduce((sum, r) => {
-      const tVal = appState.routeTemps[r.rt];
-      return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
-    }, 0);
-    const tCell = document.getElementById(`sum-temps-${ach.id}`);
-    if (tCell) tCell.textContent = `${tempsTot.toFixed(1)} min`;
   });
 
   DAYS.forEach(d => {
     const gTot = Object.values(appState.days[d].volumes).reduce((a, b) => a + (Number(b) || 0), 0);
     const gCell = document.getElementById(`grand-tot-${d}`);
     if (gCell) gCell.textContent = gTot;
-  });
 
-  const allTemps = ROUTES_MASTER.reduce((sum, r) => {
-    const tVal = appState.routeTemps[r.route];
-    return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
-  }, 0);
-  const gtCell = document.getElementById('grand-tot-temps');
-  if (gtCell) gtCell.textContent = `${allTemps.toFixed(1)} min`;
+    const dayTemps = ROUTES_MASTER.reduce((sum, r) => sum + computeRouteDailyTemps(d, r.route), 0);
+    const gtCell = document.getElementById(`grand-tot-temps-${d}`);
+    if (gtCell) gtCell.textContent = `${dayTemps.toFixed(1)}`;
+  });
 }
 
 function updateTotalsOnly() {
@@ -1683,28 +1788,33 @@ function updateTotalsOnly() {
   if (!DAYS.includes(day)) return;
 
   let grandTotal = 0;
+  let grandTemps = 0;
   [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(ach => {
     const sum = ach.rows.reduce((acc, r) => acc + (Number(appState.days[day].volumes[r.rt]) || 0), 0);
+    const sumTemps = ach.rows.reduce((acc, r) => acc + computeRouteDailyTemps(day, r.rt), 0);
     grandTotal += sum;
+    grandTemps += sumTemps;
     const el = document.getElementById(`tot-${ach.id}`);
-    if (el) el.textContent = `Total colis : ${sum} (${ach.rows.length} routes)`;
+    if (el) el.textContent = `Total : ${sum} cont. (${sum * 35} items) • ${sumTemps.toFixed(1)} min`;
   });
 
   const activeCount = Object.values(appState.days[day].volumes).filter(v => Number(v) > 0).length;
   const elTot = document.getElementById('dayTotalColis');
   const elAct = document.getElementById('dayActiveRoutes');
   const elAvg = document.getElementById('dayAvgAch');
-  if (elTot) elTot.textContent = grandTotal;
+  if (elTot) elTot.textContent = `${grandTotal} cont. (${grandTotal * 35} items) • ${grandTemps.toFixed(1)} min`;
   if (elAct) elAct.textContent = activeCount;
-  if (elAvg) elAvg.textContent = Math.round(grandTotal / 11);
+  if (elAvg) elAvg.textContent = `${Math.round(grandTotal / 11)} cont. (${(grandTemps / 11).toFixed(1)} min)`;
 }
 
 function renderCurrentTab() {
   const container = document.getElementById('mainContainer');
   if (appState.activeTab === 'Volume') {
+    document.body.classList.add('volume-mode');
     container.innerHTML = renderVolumeSheet();
     updateVolumeSummaryOnly();
   } else {
+    document.body.classList.remove('volume-mode');
     container.innerHTML = renderDaySheet(appState.activeTab);
     updateTotalsOnly();
   }
@@ -1753,16 +1863,20 @@ document.addEventListener('keydown', function(e) {
     } else if (effectiveKey === 'ArrowUp' && rIdx > 0) {
       targetInput = rows[rIdx - 1].children[cIdx]?.querySelector('input');
     } else if (effectiveKey === 'ArrowRight') {
-      if (cIdx < cells.length - 1) {
-        targetInput = cells[cIdx + 1]?.querySelector('input');
-      } else if (rIdx < rows.length - 1) {
-        targetInput = rows[rIdx + 1].querySelector('input');
+      for (let i = cIdx + 1; i < cells.length; i++) {
+        const cand = cells[i]?.querySelector('input:not([readonly])');
+        if (cand) { targetInput = cand; break; }
+      }
+      if (!targetInput && rIdx < rows.length - 1) {
+        targetInput = rows[rIdx + 1].querySelector('input:not([readonly])');
       }
     } else if (effectiveKey === 'ArrowLeft') {
-      if (cIdx > 1) {
-        targetInput = cells[cIdx - 1]?.querySelector('input');
-      } else if (rIdx > 0) {
-        const prevInputs = rows[rIdx - 1].querySelectorAll('input');
+      for (let i = cIdx - 1; i >= 1; i--) {
+        const cand = cells[i]?.querySelector('input:not([readonly])');
+        if (cand) { targetInput = cand; break; }
+      }
+      if (!targetInput && rIdx > 0) {
+        const prevInputs = rows[rIdx - 1].querySelectorAll('input:not([readonly])');
         targetInput = prevInputs[prevInputs.length - 1];
       }
     }
@@ -1845,15 +1959,8 @@ function createDefaultStateForMonday(mondayIso) {
   const state = {
     activeTab: 'Lundi',
     weekStartDate: mondayIso,
-    routeTemps: (window.appState && window.appState.routeTemps) ? { ...window.appState.routeTemps } : {},
     days: {}
   };
-
-  if (Object.keys(state.routeTemps).length === 0) {
-    ROUTES_MASTER.forEach(r => {
-      state.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
-    });
-  }
 
   DAYS.forEach((day, idx) => {
     const dt = new Date(parts[0], parts[1] - 1, parts[2] + idx);
@@ -1912,6 +2019,37 @@ window.createDefaultStateForMonday = createDefaultStateForMonday;
 window.saveLocalOnly = saveLocalOnly;
 window.renderTabs = renderTabs;
 window.renderCurrentTab = renderCurrentTab;
+
+// Crée directement la semaine suivante vierge (+7 jours à partir du lundi actuel)
+function creerSemaineSuivante() {
+  const currentMondayStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
+    ? appState.days['Lundi'].date
+    : (appState.weekStartDate || '2026-11-02');
+
+  const parts = currentMondayStr.split('-').map(Number);
+  const currentMon = new Date(parts[0], parts[1] - 1, parts[2]);
+  // Recaler sur le lundi si jamais la date de Lundi a été modifiée
+  const dayOfWeek = currentMon.getDay();
+  const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
+  currentMon.setDate(currentMon.getDate() + diffToMonday + 7);
+
+  const yyyy = currentMon.getFullYear();
+  const mm = String(currentMon.getMonth() + 1).padStart(2, '0');
+  const dd = String(currentMon.getDate()).padStart(2, '0');
+  const nextMondayIso = `${yyyy}-${mm}-${dd}`;
+
+  if (!confirm(`Créer la nouvelle semaine vierge à partir du lundi ${nextMondayIso} ?`)) return;
+
+  const keepTab = appState.activeTab || 'Lundi';
+  appState = createDefaultStateForMonday(nextMondayIso);
+  appState.activeTab = keepTab;
+  window.appState = appState;
+
+  saveState();
+  renderTabs();
+  renderCurrentTab();
+}
+window.creerSemaineSuivante = creerSemaineSuivante;
 
 // Initialisation
 renderTabs();
