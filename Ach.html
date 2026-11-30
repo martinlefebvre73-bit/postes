@@ -2,602 +2,1438 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-
-<title>Achemineurs V2</title>
-
-<meta name="theme-color" content="#D52B1E">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Achemineurs Combiné — Dépôt Aéroport</title>
 <style>
-
-:root{
-    --cp-red:#D52B1E;
-    --cp-red-dark:#b11f15;
-    --cp-blue:#0078D4;
-    --cp-green:#107C10;
-    --cp-orange:#FF8C00;
-
-    --bg:#f3f4f6;
-    --card:#ffffff;
-    --text:#222;
-    --secondary:#666;
-    --border:#e5e7eb;
-}
-
-@media (prefers-color-scheme: dark){
-
-:root{
-    --bg:#121212;
-    --card:#1e1e1e;
-    --text:#f4f4f4;
-    --secondary:#a1a1a1;
-    --border:#333;
-}
-
-}
-
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-    font-family:Segoe UI,Arial,sans-serif;
-}
-
-body{
-    background:var(--bg);
-    color:var(--text);
-    padding:12px;
-    padding-bottom:90px;
-}
-
-header{
-
-    background:linear-gradient(
-    135deg,
-    var(--cp-red),
-    var(--cp-red-dark));
-
-    color:white;
-    padding:20px;
-    border-radius:20px;
-    box-shadow:0 8px 25px rgba(0,0,0,.15);
-}
-
-header h1{
-    font-size:1.6rem;
-}
-
-header p{
-    opacity:.9;
-    margin-top:8px;
-}
-
-.dashboard{
-
-    display:grid;
-    grid-template-columns:repeat(2,1fr);
-    gap:12px;
-    margin-top:15px;
-}
-
-.card{
-
-    background:var(--card);
-    border-radius:18px;
-    padding:15px;
-    box-shadow:0 3px 12px rgba(0,0,0,.08);
-}
-
-.card-title{
-    font-size:.9rem;
-    color:var(--secondary);
-}
-
-.big-number{
-    margin-top:8px;
-    font-size:2rem;
-    font-weight:700;
-}
-
-.blue{
-    color:var(--cp-blue);
-}
-
-.red{
-    color:var(--cp-red);
-}
-
-.green{
-    color:var(--cp-green);
-}
-
-.orange{
-    color:var(--cp-orange);
-}
-
-.filters{
-
-    position:sticky;
-    top:0;
-    z-index:100;
-    background:var(--bg);
-    padding-top:15px;
-    padding-bottom:10px;
-}
-
-select,input{
-
-    width:100%;
-    height:48px;
-    padding:0 12px;
-    margin-bottom:10px;
-
-    border:1px solid var(--border);
-    border-radius:12px;
-
-    background:var(--card);
-    color:var(--text);
-    font-size:16px;
-}
-
-button{
-
-    width:100%;
-    height:48px;
-
-    border:none;
-    border-radius:12px;
-
-    background:var(--cp-blue);
-    color:white;
-    font-size:15px;
-
-    cursor:pointer;
-}
-
-.section-title{
-
-    margin-top:20px;
-    margin-bottom:12px;
-    font-weight:700;
-    font-size:1.1rem;
-}
-
-.chart-card{
-
-    background:var(--card);
-    border-radius:18px;
-    padding:15px;
-}
-
-.chart-row{
-
-    display:flex;
-    align-items:flex-end;
-    justify-content:space-between;
-    height:220px;
-    margin-top:15px;
-}
-
-.bar-container{
-
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    width:18%;
-}
-
-.bar{
-
-    width:100%;
-    background:linear-gradient(
-    180deg,
-    #3498db,
-    #0078d4);
-
-    border-radius:12px 12px 0 0;
-}
-
-.volume{
-    margin-bottom:5px;
-    font-size:.8rem;
-    font-weight:700;
-}
-
-.label{
-    margin-top:8px;
-    font-size:.8rem;
-}
-
-.route-card{
-
-    background:var(--card);
-    border-radius:18px;
-    padding:15px;
-    margin-bottom:12px;
-
-    box-shadow:0 2px 8px rgba(0,0,0,.05);
-}
-
-.route-header{
-
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-
-    font-weight:700;
-}
-
-.route-day{
-
-    margin-top:8px;
-    color:var(--secondary);
-}
-
-.progress{
-
-    margin-top:10px;
-    background:#d9d9d9;
-    border-radius:20px;
-    height:10px;
-    overflow:hidden;
-}
-
-.progress-fill{
-
-    height:100%;
-    border-radius:20px;
-}
-
-.critical{
-    background:var(--cp-red);
-}
-
-.high{
-    background:var(--cp-orange);
-}
-
-.normal{
-    background:var(--cp-green);
-}
-
-.badge{
-
-    padding:4px 10px;
-    border-radius:20px;
-    color:white;
-    font-size:.75rem;
-}
-
-.bottom-nav{
-
-    position:fixed;
-
-    bottom:0;
-    left:0;
-    right:0;
-
-    background:var(--card);
-
-    display:flex;
-    justify-content:space-around;
-
-    padding:12px 0;
-
-    border-top:1px solid var(--border);
-
-    box-shadow:0 -4px 15px rgba(0,0,0,.08);
-}
-
-.nav-btn{
-
-    background:none;
-    border:none;
-    color:var(--secondary);
-
-    width:auto;
-    height:auto;
-
-    font-size:1.4rem;
-}
-
-.stats-grid{
-
-    display:grid;
-    grid-template-columns:1fr;
-    gap:12px;
-}
-
-@media(min-width:768px){
-
-.dashboard{
-    grid-template-columns:repeat(4,1fr);
-}
-
-.stats-grid{
-    grid-template-columns:repeat(2,1fr);
-}
-
-}
-
+  :root {
+    --bg-app: #eef1f5;
+    --border-thin: #4b5563;
+    --border-med: #111827;
+    --yellow-cell: #ffff00;
+    --grey-apres: #d9d9d9;
+    --blue-surtemps: #8ea9db;
+    --primary: #1e3a8a;
+    --tab-active: #ffffff;
+    --tab-inactive: #dbe2ea;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    background: var(--bg-app);
+    color: #000;
+    font-size: 13px;
+  }
+
+  /* Barre d'outils supérieure (masquée à l'impression) */
+  .toolbar {
+    background: #1e293b;
+    color: #fff;
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .app-badge {
+    font-weight: 700;
+    font-size: 14px;
+    background: #dc2626;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn {
+    border: 1px solid rgba(255,255,255,0.25);
+    background: #334155;
+    color: #fff;
+    padding: 5px 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: #475569; }
+  .btn-primary { background: #2563eb; border-color: #3b82f6; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #15803d; border-color: #22c55e; }
+  .btn-success:hover { background: #166534; }
+  .btn-warn { background: #b45309; border-color: #f59e0b; }
+  .btn-warn:hover { background: #92400e; }
+
+  /* Barre d'onglets style Excel */
+  .sheet-tabs {
+    background: #cbd5e1;
+    padding: 6px 16px 0 16px;
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #94a3b8;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    padding: 7px 18px;
+    border: 1px solid #94a3b8;
+    border-bottom: none;
+    background: var(--tab-inactive);
+    color: #1e293b;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--tab-active);
+    color: #0f172a;
+    border-top: 3px solid #15803d;
+    margin-bottom: -2px;
+    padding-bottom: 9px;
+  }
+  .tab-btn.vol-tab.active {
+    border-top-color: #2563eb;
+  }
+
+  /* Feuille de travail principale */
+  .sheet-container {
+    max-width: 1180px;
+    margin: 14px auto 40px auto;
+    background: #fff;
+    padding: 18px 22px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    border: 1px solid #cbd5e1;
+  }
+
+  /* En-tête de la feuille jour */
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+  .sheet-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .sheet-date-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .sheet-date-box input[type="date"] {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1px solid #94a3b8;
+    border-radius: 3px;
+    padding: 2px 6px;
+  }
+
+  /* Grille principale 3 colonnes comme Excel (Gauche A-F, Droite H-N, Surtemps P) */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 220px;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .column-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Carte d'un achemineur (fidèle au tableau Excel) */
+  .ach-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 2px solid var(--border-med);
+    table-layout: fixed;
+  }
+
+  .ach-table td {
+    border: 1px solid var(--border-thin);
+    height: 25px;
+    padding: 0 4px;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+
+  /* Colonnes de la carte gauche (A, B, C, D, E) */
+  .col-o { width: 34px; text-align: center; font-weight: 700; font-size: 11px; }
+  .col-n { width: 34px; text-align: center; font-weight: 700; font-size: 11px; }
+  .col-rt { width: 58px; text-align: center; font-size: 17px; font-weight: 500; }
+  .col-hl { width: 42px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
+  .col-vol { width: auto; text-align: right; padding-right: 8px !important; font-size: 16px; }
+
+  .cell-avant {
+    font-size: 10px;
+    font-weight: 700;
+    text-align: left;
+    padding-left: 4px !important;
+    background: #fff;
+  }
+  .cell-apres {
+    font-size: 10px;
+    font-weight: 700;
+    text-align: left;
+    padding-left: 4px !important;
+    background: var(--grey-apres);
+  }
+
+  .cell-on-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cell-on-header.selected-o {
+    background: #bbf7d0;
+    color: #14532d;
+  }
+  .cell-on-header.selected-n {
+    background: #fecaca;
+    color: #7f1d1d;
+  }
+
+  .cell-ach-name {
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+    padding: 4px !important;
+    background: #fff;
+    position: relative;
+  }
+  .ach-num {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ach-name-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1px dashed transparent;
+    text-align: center;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #000;
+    background: transparent;
+    outline: none;
+    padding: 1px 2px;
+  }
+  .ach-name-input:hover {
+    border-bottom-color: #94a3b8;
+    background: #f8fafc;
+  }
+  .ach-name-input:focus {
+    border-bottom-color: #2563eb;
+    background: #eff6ff;
+  }
+  .ach-name-input.is-replaced {
+    color: #b91c1c;
+    text-decoration: line-through;
+    opacity: 0.7;
+    font-size: 11px;
+  }
+  .ach-reset-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    border: none;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 14px;
+  }
+  .ach-reset-btn:hover { background: #cbd5e1; }
+
+  .cell-remp-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    vertical-align: top !important;
+    padding-top: 2px !important;
+    border-bottom: none !important;
+  }
+  .cell-remp-input {
+    border-top: none !important;
+    padding: 1px 3px !important;
+    vertical-align: top !important;
+  }
+  .remp-field {
+    width: 100%;
+    border: none;
+    border-bottom: 1px dashed #94a3b8;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b91c1c;
+    background: transparent;
+    outline: none;
+  }
+  .remp-field:focus {
+    background: #fef9c3;
+    border-bottom-color: #000;
+  }
+
+  .is-yellow {
+    background-color: var(--yellow-cell) !important;
+  }
+
+  .vol-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: right;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    color: #000;
+    outline: none;
+  }
+  .vol-input:focus {
+    background: #eff6ff;
+  }
+
+  .ach-footer-total {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    padding: 3px 6px !important;
+    text-align: right;
+  }
+
+  /* Blocs Extra 1 et Extra 2 côte à côte en bas à droite */
+  .extras-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 2px solid var(--border-med);
+  }
+  .extra-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .extra-table:first-child {
+    border-right: 2px solid var(--border-med);
+  }
+  .extra-table td {
+    border: 1px solid var(--border-thin);
+    height: 24px;
+    padding: 0 3px;
+    text-align: center;
+  }
+  .extra-rt-input {
+    width: 100%;
+    border: none;
+    text-align: center;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    outline: none;
+  }
+  .extra-rt-input:focus { background: #fef9c3; }
+
+  /* Colonne Surtemps (P) */
+  .surtemps-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .surtemps-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border-thin);
+  }
+  .surtemps-table th {
+    background: var(--blue-surtemps);
+    border: 1px solid var(--border-thin);
+    height: 26px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    padding: 2px 6px;
+  }
+  .surtemps-table td {
+    border: 1px solid var(--border-thin);
+    height: 25px;
+    padding: 0 4px;
+  }
+  .surtemps-input {
+    width: 100%;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    background: transparent;
+    outline: none;
+  }
+  .surtemps-input:focus { background: #fef9c3; }
+
+  /* Barre de résumé en bas de feuille */
+  .summary-strip {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .summary-kpi {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .kpi-item span {
+    font-weight: 700;
+    color: #1e3a8a;
+    font-size: 15px;
+  }
+
+  /* Onglet VOLUME */
+  .vol-sheet-wrap {
+    overflow-x: auto;
+  }
+  .vol-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .vol-table th, .vol-table td {
+    border: 1px solid #94a3b8;
+    padding: 3px 5px;
+    text-align: right;
+  }
+  .vol-table th {
+    background: #1e3a8a;
+    color: #fff;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    padding: 6px;
+  }
+  .vol-table td:first-child, .vol-table th:first-child {
+    text-align: center;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #000;
+    width: 65px;
+  }
+  .vol-table tr:nth-child(even) { background: #f8fafc; }
+  .vol-table tr:hover { background: #eff6ff; }
+  .vol-cell-input {
+    width: 78px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    text-align: right;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 3px 5px;
+    border-radius: 3px;
+    color: #0f172a;
+  }
+  .vol-cell-input:focus {
+    border-color: #2563eb;
+    background: #eff6ff;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
+  }
+  .temps-cell-input {
+    width: 78px;
+    border: 1px solid #cbd5e1;
+    background: #fefce8;
+    text-align: right;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 5px;
+    border-radius: 3px;
+    color: #854d0e;
+  }
+  .temps-cell-input:focus {
+    border-color: #ca8a04;
+    background: #fef9c3;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(202,138,4,0.2);
+  }
+
+  .ach-summary-table {
+    margin-top: 20px;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .ach-summary-table th {
+    background: #0f172a;
+    color: #fff;
+    padding: 6px;
+    border: 1px solid #475569;
+  }
+  .ach-summary-table td {
+    padding: 5px 8px;
+    border: 1px solid #94a3b8;
+    text-align: right;
+  }
+  .ach-summary-table td:first-child {
+    text-align: left;
+    font-weight: 700;
+  }
+
+  /* Règles d'impression fidèles à la feuille Excel */
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    .toolbar, .sheet-tabs, .no-print, .ach-footer-total, .summary-strip, .ach-reset-btn { display: none !important; }
+    .sheet-container {
+      box-shadow: none;
+      border: none;
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+    }
+    .main-grid {
+      grid-template-columns: 1fr 1fr 185px;
+      gap: 10px;
+    }
+    .column-stack { gap: 5px; }
+    .ach-table td { height: 19px; padding: 0 3px; }
+    .col-rt, .vol-input { font-size: 13px; }
+    .cell-ach-name { font-size: 11px; padding: 2px !important; }
+    .ach-name-input { font-size: 11px; border: none; }
+    .ach-num { font-size: 12px; }
+    .surtemps-table td { height: 19px; }
+    .is-yellow {
+      background-color: #ffff00 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .cell-apres {
+      background-color: #d9d9d9 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .surtemps-table th {
+      background-color: #8ea9db !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
 </style>
 </head>
-
 <body>
 
-<header>
-
-<h1>🚚 Achemineurs V2</h1>
-
-<p>
-Semaine du 20 au 24 octobre 2025
-</p>
-
-</header>
-
-<div class="dashboard">
-
-<div class="card">
-
-<div class="card-title">
-Volume total
+<div class="toolbar no-print">
+  <div class="toolbar-left">
+    <span class="app-badge">POSTES CANADA — ACHEMINEURS</span>
+    <span style="font-size:12px; color:#cbd5e1;">Dépôt Aéroport (6155 route de l'Aéroport)</span>
+  </div>
+  <div class="toolbar-right">
+    <button class="btn btn-warn" onclick="clearDayVolumes()">🧹 Effacer volumes du jour</button>
+    <button class="btn" onclick="exportBackup()">💾 Sauvegarder JSON</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">📂 Importer JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer la feuille</button>
+  </div>
 </div>
 
-<div class="big-number blue">
-3356
-</div>
+<div class="sheet-tabs no-print" id="tabsBar"></div>
 
-</div>
-
-<div class="card">
-
-<div class="card-title">
-Moyenne / jour
-</div>
-
-<div class="big-number green">
-671
-</div>
-
-</div>
-
-<div class="card">
-
-<div class="card-title">
-Pic semaine
-</div>
-
-<div class="big-number red">
-889
-</div>
-
-</div>
-
-<div class="card">
-
-<div class="card-title">
-Minimum
-</div>
-
-<div class="big-number orange">
-293
-</div>
-
-</div>
-
-</div>
-
-<div class="filters">
-
-<select id="jour">
-
-<option value="">
-Tous les jours
-</option>
-
-<option>Lundi</option>
-<option>Mardi</option>
-<option>Mercredi</option>
-<option>Jeudi</option>
-<option>Vendredi</option>
-
-</select>
-
-<input
-id="search"
-type="text"
-placeholder="Rechercher une route">
-
-<button id="darkBtn">
-🌙 Mode sombre
-</button>
-
-</div>
-
-<div class="section-title">
-📊 Volumes hebdomadaires
-</div>
-
-<div class="chart-card">
-
-<div class="chart-row">
-
-<div class="bar-container">
-<div class="volume">293</div>
-<div class="bar" style="height:33%;"></div>
-<div class="label">Lun</div>
-</div>
-
-<div class="bar-container">
-<div class="volume">767</div>
-<div class="bar" style="height:86%;"></div>
-<div class="label">Mar</div>
-</div>
-
-<div class="bar-container">
-<div class="volume">889</div>
-<div class="bar" style="height:100%;"></div>
-<div class="label">Mer</div>
-</div>
-
-<div class="bar-container">
-<div class="volume">852</div>
-<div class="bar" style="height:96%;"></div>
-<div class="label">Jeu</div>
-</div>
-
-<div class="bar-container">
-<div class="volume">555</div>
-<div class="bar" style="height:62%;"></div>
-<div class="label">Ven</div>
-</div>
-
-</div>
-
-</div>
-
-<div class="section-title">
-📦 Routes critiques
-</div>
-
-<div id="routes">
-
-<div class="route-card">
-
-<div class="route-header">
-
-<span>
-Route 16
-</span>
-
-<span class="badge" style="background:#D52B1E">
-11
-</span>
-
-</div>
-
-<div class="route-day">
-Mercredi
-</div>
-
-<div class="progress">
-<div class="progress-fill critical" style="width:95%"></div>
-</div>
-
-</div>
-
-<div class="route-card">
-
-<div class="route-header">
-
-<span>
-Route 20
-</span>
-
-<span class="badge" style="background:#D52B1E">
-11
-</span>
-
-</div>
-
-<div class="route-day">
-Mercredi
-</div>
-
-<div class="progress">
-<div class="progress-fill critical" style="width:95%"></div>
-</div>
-
-</div>
-
-<div class="route-card">
-
-<div class="route-header">
-
-<span>
-Route 26
-</span>
-
-<span class="badge" style="background:#FF8C00">
-8
-</span>
-
-</div>
-
-<div class="route-day">
-Mercredi
-</div>
-
-<div class="progress">
-<div class="progress-fill high" style="width:75%"></div>
-</div>
-
-</div>
-
-</div>
-
-<nav class="bottom-nav">
-
-<button class="nav-btn">🏠</button>
-<button class="nav-btn">📊</button>
-<button class="nav-btn">🚚</button>
-<button class="nav-btn">👥</button>
-<button class="nav-btn">⚙️</button>
-
-</nav>
+<div class="sheet-container" id="mainContainer"></div>
 
 <script>
+const ROUTES_MASTER = [{"row": 7, "route": 1, "m_col": 200.86, "m_min": 56.67}, {"row": 8, "route": 2, "m_col": 187.02, "m_min": 41.37}, {"row": 9, "route": 3, "m_col": 213.1, "m_min": 43.55}, {"row": 10, "route": 4, "m_col": 240.97, "m_min": 64.0}, {"row": 11, "route": 5, "m_col": 177.63, "m_min": 38.27}, {"row": 12, "route": 6, "m_col": 165.41, "m_min": 39.62}, {"row": 13, "route": 7, "m_col": 205.91, "m_min": 57.47}, {"row": 14, "route": 8, "m_col": 207.76, "m_min": 57.3}, {"row": 15, "route": 9, "m_col": 130.23, "m_min": 34.24}, {"row": 16, "route": 10, "m_col": 182.21, "m_min": 55.22}, {"row": 17, "route": 11, "m_col": 147.14, "m_min": 40.02}, {"row": 18, "route": 12, "m_col": 204.46, "m_min": 42.96}, {"row": 19, "route": 13, "m_col": 176.06, "m_min": 38.16}, {"row": 20, "route": 14, "m_col": 172.23, "m_min": 40.17}, {"row": 21, "route": 15, "m_col": 183.46, "m_min": 41.34}, {"row": 22, "route": 16, "m_col": 253.46, "m_min": 65.19}, {"row": 23, "route": 17, "m_col": 99.51, "m_min": 36.01}, {"row": 24, "route": 18, "m_col": 235.56, "m_min": 45.17}, {"row": 25, "route": 19, "m_col": 141.66, "m_min": 35.12}, {"row": 26, "route": 20, "m_col": 184.44, "m_min": 55.52}, {"row": 27, "route": 21, "m_col": 109.58, "m_min": 37.16}, {"row": 28, "route": 22, "m_col": 154.95, "m_min": 41.0}, {"row": 29, "route": 23, "m_col": 136.03, "m_min": 34.62}, {"row": 30, "route": 24, "m_col": 141.34, "m_min": 39.93}, {"row": 31, "route": 25, "m_col": 130.66, "m_min": 34.3}, {"row": 32, "route": 26, "m_col": 300.04, "m_min": 59.66}, {"row": 33, "route": 27, "m_col": 114.64, "m_min": 37.65}, {"row": 34, "route": 28, "m_col": 195.45, "m_min": 41.89}, {"row": 35, "route": 29, "m_col": 80.11, "m_min": 33.86}, {"row": 36, "route": 30, "m_col": 142.25, "m_min": 39.96}, {"row": 37, "route": 31, "m_col": 98.35, "m_min": 36.01}, {"row": 38, "route": 32, "m_col": 221.72, "m_min": 44.02}, {"row": 39, "route": 33, "m_col": 122.36, "m_min": 38.27}, {"row": 40, "route": 34, "m_col": 194.05, "m_min": 39.58}, {"row": 41, "route": 35, "m_col": 110.5, "m_min": 37.16}, {"row": 42, "route": 36, "m_col": 112.94, "m_min": 37.4}, {"row": 43, "route": 37, "m_col": 106.99, "m_min": 36.9}, {"row": 44, "route": 38, "m_col": 208.7, "m_min": 61.48}, {"row": 45, "route": 40, "m_col": 123.78, "m_min": 33.75}, {"row": 46, "route": 42, "m_col": 116.71, "m_min": 37.82}, {"row": 47, "route": 44, "m_col": 156.57, "m_min": 38.98}, {"row": 48, "route": 46, "m_col": 162.52, "m_min": 53.7}, {"row": 49, "route": 48, "m_col": 147.57, "m_min": 35.62}, {"row": 50, "route": 50, "m_col": 103.7, "m_min": 36.62}, {"row": 51, "route": 52, "m_col": 112.1, "m_min": 37.37}, {"row": 52, "route": 54, "m_col": 113.28, "m_min": 32.9}, {"row": 53, "route": 56, "m_col": 181.5, "m_min": 55.15}, {"row": 54, "route": 58, "m_col": 149.52, "m_min": 52.73}, {"row": 55, "route": 60, "m_col": 130.55, "m_min": 34.27}, {"row": 56, "route": 62, "m_col": 96.22, "m_min": 35.53}, {"row": 57, "route": 64, "m_col": 180.65, "m_min": 40.77}, {"row": 58, "route": 66, "m_col": 87.44, "m_min": 34.57}, {"row": 59, "route": 68, "m_col": 108.04, "m_min": 37.27}, {"row": 60, "route": 70, "m_col": 163.68, "m_min": 39.55}, {"row": 61, "route": 72, "m_col": 161.98, "m_min": 53.65}, {"row": 62, "route": 74, "m_col": 103.82, "m_min": 36.39}, {"row": 63, "route": 76, "m_col": 109.39, "m_min": 37.11}, {"row": 64, "route": 78, "m_col": 109.77, "m_min": 36.95}, {"row": 65, "route": 80, "m_col": 134.72, "m_min": 34.5}, {"row": 66, "route": 82, "m_col": 100.0, "m_min": 30.0}, {"row": 67, "route": 84, "m_col": 166.05, "m_min": 39.63}, {"row": 68, "route": 88, "m_col": 104.97, "m_min": 36.63}, {"row": 69, "route": 90, "m_col": 88.09, "m_min": 47.62}, {"row": 71, "route": 201, "m_col": 130.06, "m_min": 39.12}, {"row": 72, "route": 202, "m_col": 127.25, "m_min": 38.64}, {"row": 73, "route": 203, "m_col": 119.97, "m_min": 37.68}, {"row": 74, "route": 204, "m_col": 150.01, "m_min": 35.93}, {"row": 75, "route": 205, "m_col": 164.85, "m_min": 39.63}, {"row": 76, "route": 206, "m_col": 165.49, "m_min": 53.97}, {"row": 77, "route": 207, "m_col": 199.7, "m_min": 42.41}, {"row": 78, "route": 208, "m_col": 223.57, "m_min": 58.62}, {"row": 79, "route": 209, "m_col": 106.33, "m_min": 36.35}, {"row": 80, "route": 210, "m_col": 229.65, "m_min": 44.84}, {"row": 81, "route": 211, "m_col": 193.41, "m_min": 41.95}, {"row": 82, "route": 212, "m_col": 92.48, "m_min": 35.02}, {"row": 83, "route": 213, "m_col": 132.73, "m_min": 34.5}, {"row": 84, "route": 214, "m_col": 155.94, "m_min": 53.29}, {"row": 85, "route": 215, "m_col": 146.71, "m_min": 38.19}, {"row": 86, "route": 216, "m_col": 132.52, "m_min": 34.47}, {"row": 87, "route": 217, "m_col": 107.84, "m_min": 36.93}, {"row": 88, "route": 218, "m_col": 120.78, "m_min": 38.24}, {"row": 89, "route": 219, "m_col": 98.1, "m_min": 35.53}, {"row": 90, "route": 220, "m_col": 102.59, "m_min": 36.11}, {"row": 91, "route": 221, "m_col": 109.57, "m_min": 36.96}, {"row": 92, "route": 222, "m_col": 132.23, "m_min": 39.31}, {"row": 93, "route": 223, "m_col": 100.44, "m_min": 35.77}, {"row": 94, "route": 224, "m_col": 134.15, "m_min": 34.51}, {"row": 95, "route": 225, "m_col": 93.61, "m_min": 35.45}, {"row": 96, "route": 226, "m_col": 110.78, "m_min": 36.82}, {"row": 97, "route": 227, "m_col": 86.26, "m_min": 34.15}, {"row": 98, "route": 228, "m_col": 173.53, "m_min": 42.77}, {"row": 99, "route": 230, "m_col": 148.63, "m_min": 40.63}, {"row": 100, "route": 232, "m_col": 122.1, "m_min": 37.95}, {"row": 101, "route": 234, "m_col": 108.68, "m_min": 36.78}, {"row": 102, "route": 236, "m_col": 186.91, "m_min": 41.24}, {"row": 103, "route": 238, "m_col": 101.72, "m_min": 36.05}, {"row": 104, "route": 240, "m_col": 111.26, "m_min": 37.3}, {"row": 105, "route": 242, "m_col": 139.42, "m_min": 35.03}, {"row": 106, "route": 244, "m_col": 163.78, "m_min": 39.56}, {"row": 107, "route": 246, "m_col": 145.4, "m_min": 35.45}, {"row": 108, "route": 248, "m_col": 123.43, "m_min": 38.55}, {"row": 109, "route": 250, "m_col": 121.55, "m_min": 38.36}, {"row": 110, "route": 252, "m_col": 138.74, "m_min": 39.57}, {"row": 111, "route": 254, "m_col": 121.2, "m_min": 33.55}, {"row": 112, "route": 256, "m_col": 150.02, "m_min": 38.44}, {"row": 113, "route": 258, "m_col": 5.0, "m_min": 34.06}, {"row": 114, "route": 260, "m_col": 9.0, "m_min": 38.08}, {"row": 115, "route": 262, "m_col": 4.0, "m_min": 38.11}, {"row": 116, "route": 264, "m_col": 5.0, "m_min": 37.25}, {"row": 117, "route": 266, "m_col": 6.0, "m_min": 37.66}, {"row": 118, "route": 268, "m_col": 5.0, "m_min": 37.75}, {"row": 119, "route": 270, "m_col": 130.99, "m_min": 39.13}, {"row": 120, "route": 272, "m_col": 129.58, "m_min": 34.17}, {"row": 121, "route": 274, "m_col": 109.42, "m_min": 36.92}, {"row": 122, "route": 278, "m_col": 105.66, "m_min": 36.5}, {"row": 123, "route": 280, "m_col": 131.07, "m_min": 34.31}, {"row": 124, "route": 282, "m_col": 119.77, "m_min": 37.8}, {"row": 125, "route": 286, "m_col": 98.25, "m_min": 35.67}, {"row": 126, "route": 290, "m_col": 78.91, "m_min": 33.42}, {"row": 127, "route": 310, "m_col": null, "m_min": null}];
 
-const search =
-document.getElementById('search');
+// Définition exacte des 11 achemineurs et de leurs routes selon le fichier Excel
+const LEFT_ACH_CONFIG = [
+  {
+    id: 'ach8', num: 8, name: 'Yannick Paquette',
+    rows: [
+      { rt: 205, hl: false, mark: '' },
+      { rt: 207, hl: true,  mark: '' },
+      { rt: 212, hl: true,  mark: '' },
+      { rt: 214, hl: false, mark: '' },
+      { rt: 216, hl: false, mark: '' },
+      { rt: 218, hl: false, mark: '' },
+      { rt: 220, hl: true,  mark: '' },
+      { rt: 222, hl: false, mark: '' },
+      { rt: 224, hl: false, mark: '' },
+      { rt: 226, hl: true,  mark: '' },
+      { rt: 244, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach7', num: 7, name: 'Christine Gignac',
+    rows: [
+      { rt: 201, hl: true,  mark: '' },
+      { rt: 203, hl: true,  mark: '' },
+      { rt: 221, hl: false, mark: '' },
+      { rt: 223, hl: true,  mark: '' },
+      { rt: 248, hl: false, mark: '' },
+      { rt: 250, hl: false, mark: '' },
+      { rt: 286, hl: true,  mark: '' },
+      { rt: 290, hl: false, mark: '' },
+      { rt: 202, hl: true,  mark: '' },
+      { rt: 204, hl: true,  mark: '' },
+      { rt: 206, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach6', num: 6, name: 'Sylvain Guay',
+    rows: [
+      { rt: 21, hl: true,  mark: '' },
+      { rt: 23, hl: true,  mark: '' },
+      { rt: 20, hl: false, mark: '' },
+      { rt: 26, hl: false, mark: '' },
+      { rt: 29, hl: true,  mark: '' },
+      { rt: 62, hl: true,  mark: '' },
+      { rt: 74, hl: true,  mark: '' },
+      { rt: 76, hl: true,  mark: '' },
+      { rt: 78, hl: true,  mark: '' },
+      { rt: 80, hl: false, mark: '' },
+      { rt: 88, hl: false, mark: '' },
+      { rt: 82, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach2', num: 2, name: 'Dominique Lafrance',
+    rows: [
+      { rt: 5,  hl: true,  mark: '' },
+      { rt: 7,  hl: false, mark: '' },
+      { rt: 4,  hl: false, mark: '' },
+      { rt: 18, hl: false, mark: '' },
+      { rt: 22, hl: true,  mark: '' },
+      { rt: 24, hl: true,  mark: '' },
+      { rt: 27, hl: true,  mark: '' },
+      { rt: 37, hl: true,  mark: '' },
+      { rt: 50, hl: true,  mark: '' },
+      { rt: 52, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach1', num: 1, name: 'Lorraine Perreault',
+    rows: [
+      { rt: 1,  hl: true,  mark: '' },
+      { rt: 3,  hl: true,  mark: '' },
+      { rt: 2,  hl: false, mark: '' },
+      { rt: 6,  hl: false, mark: '' },
+      { rt: 10, hl: false, mark: '' },
+      { rt: 12, hl: true,  mark: '' },
+      { rt: 14, hl: false, mark: '' },
+      { rt: 25, hl: false, mark: '' },
+      { rt: 32, hl: false, mark: '' },
+      { rt: 84, hl: true,  mark: '' }
+    ]
+  },
+  {
+    id: 'ach9', num: 9, name: 'Mustapha Boussa',
+    rows: [
+      { rt: 213, hl: false, mark: '' },
+      { rt: 215, hl: true,  mark: '' },
+      { rt: 225, hl: true,  mark: '' },
+      { rt: 227, hl: true,  mark: '' },
+      { rt: 240, hl: false, mark: '' },
+      { rt: 254, hl: false, mark: '' },
+      { rt: 256, hl: false, mark: '' },
+      { rt: 258, hl: false, mark: '' },
+      { rt: 260, hl: false, mark: '' },
+      { rt: 262, hl: true,  mark: '' },
+      { rt: 264, hl: false, mark: '' },
+      { rt: 272, hl: false, mark: '' }
+    ]
+  }
+];
 
-search.addEventListener('keyup',()=>{
+const RIGHT_ACH_CONFIG = [
+  {
+    id: 'ach10', num: 10, name: 'Saini Supinder',
+    rows: [
+      { rt: 209, hl: false, mark: '1000' },
+      { rt: 211, hl: true,  mark: '' },
+      { rt: 210, hl: false, mark: '1000' },
+      { rt: 228, hl: false, mark: '' },
+      { rt: 230, hl: true,  mark: '' },
+      { rt: 232, hl: false, mark: '' },
+      { rt: 234, hl: false, mark: '' },
+      { rt: 236, hl: true,  mark: '' },
+      { rt: 238, hl: false, mark: '*' },
+      { rt: 242, hl: false, mark: '' },
+      { rt: 246, hl: true,  mark: '' }
+    ]
+  },
+  {
+    id: 'ach3', num: 3, name: 'Maxime Monderie',
+    hasEmptyTopRow: true,
+    rows: [
+      { rt: 9,  hl: true,  mark: '1000' },
+      { rt: 11, hl: true,  mark: '1000' },
+      { rt: 31, hl: false, mark: '' },
+      { rt: 33, hl: false, mark: '' },
+      { rt: 35, hl: false, mark: '' },
+      { rt: 8,  hl: true,  mark: '1100' },
+      { rt: 16, hl: true,  mark: '' },
+      { rt: 30, hl: false, mark: '' },
+      { rt: 34, hl: true,  mark: '' },
+      { rt: 90, hl: true,  mark: '' }
+    ]
+  },
+  {
+    id: 'ach4', num: 4, name: 'Francis Dumont',
+    rows: [
+      { rt: 13, hl: true,  mark: '1000' },
+      { rt: 15, hl: true,  mark: '1100' },
+      { rt: 28, hl: false, mark: '1100' },
+      { rt: 38, hl: false, mark: '' },
+      { rt: 40, hl: true,  mark: '' },
+      { rt: 42, hl: true,  mark: '' },
+      { rt: 44, hl: true,  mark: '' },
+      { rt: 46, hl: false, mark: '' },
+      { rt: 48, hl: true,  mark: '' },
+      { rt: 58, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach5', num: 5, name: 'Catherine Monast',
+    rows: [
+      { rt: 17, hl: true,  mark: '1000' },
+      { rt: 19, hl: false, mark: '1000' },
+      { rt: 36, hl: true,  mark: '1000' },
+      { rt: 54, hl: true,  mark: '1100' },
+      { rt: 56, hl: false, mark: '1100' },
+      { rt: 60, hl: false, mark: '1100' },
+      { rt: 64, hl: false, mark: '' },
+      { rt: 66, hl: true,  mark: '' },
+      { rt: 68, hl: true,  mark: '' },
+      { rt: 70, hl: true,  mark: '' },
+      { rt: 72, hl: false, mark: '' }
+    ]
+  },
+  {
+    id: 'ach11', num: 11, name: 'Isabelle Vanasse',
+    rows: [
+      { rt: 217, hl: false, mark: '1100' },
+      { rt: 219, hl: false, mark: '1100' },
+      { rt: 208, hl: false, mark: '' },
+      { rt: 252, hl: true,  mark: '' },
+      { rt: 266, hl: false, mark: '' },
+      { rt: 268, hl: false, mark: '' },
+      { rt: 270, hl: true,  mark: '' },
+      { rt: 274, hl: false, mark: '' },
+      { rt: 278, hl: false, mark: '1000' },
+      { rt: 282, hl: false, mark: '1000' },
+      { rt: 310, hl: false, mark: '1000' }
+    ]
+  }
+];
 
-const val =
-search.value.toLowerCase();
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const STORAGE_KEY = 'achemineurs_master_v2';
 
-document
-.querySelectorAll('.route-card')
-.forEach(card=>{
+// État initial de l'application
+function createDefaultState() {
+  const state = {
+    activeTab: 'Lundi',
+    weekStartDate: '2026-11-02',
+    routeTemps: {}, // route -> temps (min) modifiable manuellement
+    days: {}
+  };
 
-card.style.display =
-card.innerText
-.toLowerCase()
-.includes(val)
-?
-'block'
-:
-'none';
+  ROUTES_MASTER.forEach(r => {
+    state.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
+  });
 
-});
+  DAYS.forEach((day, idx) => {
+    const dt = new Date(2026, 10, 2 + idx);
+    const iso = dt.toISOString().split('T')[0];
+    const achMeta = {};
+    [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
+      achMeta[a.id] = {
+        customName: a.name, // modifiable directement pour affecter un remplaçant ou changer l'achemineur
+        avantChoice: '', // 'O' or 'N'
+        apresChoice: '', // 'O' or 'N'
+        remplacant: (day === 'Mercredi' && a.id === 'ach9') ? 'Marc-Antoine' : '',
+        highlights: {}
+      };
+      a.rows.forEach(r => {
+        achMeta[a.id].highlights[r.rt] = { hl: r.hl, mark: r.mark };
+      });
+    });
 
-});
-
-document
-.getElementById('darkBtn')
-.addEventListener('click',()=>{
-
-document.body.classList.toggle('forceDark');
-
-if(document.body.classList.contains('forceDark')){
-
-document.documentElement.style.setProperty('--bg','#121212');
-document.documentElement.style.setProperty('--card','#1e1e1e');
-document.documentElement.style.setProperty('--text','#f4f4f4');
-document.documentElement.style.setProperty('--secondary','#a1a1a1');
-document.documentElement.style.setProperty('--border','#333');
-
-}else{
-
-location.reload();
-
+    state.days[day] = {
+      date: iso,
+      volumes: {}, // route -> number
+      achMeta: achMeta,
+      extra1: { avantChoice: '', apresChoice: '', routes: Array(11).fill('') },
+      extra2: { avantChoice: '', apresChoice: '', routes: ['238', ...Array(10).fill('')] },
+      surtempsAchemineurs: Array(21).fill(''),
+      surtempsUrgence: Array(10).fill(''),
+      surtempsAvantPoste: Array(21).fill('')
+    };
+  });
+  return state;
 }
 
+let appState = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.routeTemps) {
+        parsed.routeTemps = {};
+        ROUTES_MASTER.forEach(r => {
+          parsed.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
+        });
+      }
+      DAYS.forEach(d => {
+        [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
+          if (parsed.days[d] && parsed.days[d].achMeta[a.id] && parsed.days[d].achMeta[a.id].customName === undefined) {
+            parsed.days[d].achMeta[a.id].customName = a.name;
+          }
+        });
+      });
+      return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return createDefaultState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) { console.error(e); }
+}
+
+function getRouteVolume(day, routeNum) {
+  const v = appState.days[day].volumes[routeNum];
+  return (v !== undefined && v !== null && v !== '') ? Number(v) : '';
+}
+
+function setRouteVolume(day, routeNum, val, reRenderVolume = false) {
+  if (val === '' || val === null || isNaN(Number(val))) {
+    delete appState.days[day].volumes[routeNum];
+  } else {
+    appState.days[day].volumes[routeNum] = Number(val);
+  }
+  saveState();
+  if (reRenderVolume) {
+    updateVolumeSummaryOnly();
+  } else {
+    updateTotalsOnly();
+  }
+}
+
+function setRouteTemps(routeNum, val) {
+  if (val === '' || val === null || isNaN(Number(val))) {
+    appState.routeTemps[routeNum] = '';
+  } else {
+    appState.routeTemps[routeNum] = Number(val);
+  }
+  saveState();
+  updateVolumeSummaryOnly();
+}
+
+function updateAchName(day, achId, newName) {
+  appState.days[day].achMeta[achId].customName = newName;
+  saveState();
+}
+
+function resetAchName(day, achId, defaultName) {
+  appState.days[day].achMeta[achId].customName = defaultName;
+  appState.days[day].achMeta[achId].remplacant = '';
+  saveState();
+  renderCurrentTab();
+}
+
+function handleRemplacantChange(day, achId, val) {
+  const meta = appState.days[day].achMeta[achId];
+  meta.remplacant = val;
+  saveState();
+  renderCurrentTab();
+}
+
+function toggleChoice(day, targetId, period, choice) {
+  if (targetId === 'extra1' || targetId === 'extra2') {
+    const obj = appState.days[day][targetId];
+    const key = period === 'avant' ? 'avantChoice' : 'apresChoice';
+    obj[key] = (obj[key] === choice) ? '' : choice;
+  } else {
+    const obj = appState.days[day].achMeta[targetId];
+    const key = period === 'avant' ? 'avantChoice' : 'apresChoice';
+    obj[key] = (obj[key] === choice) ? '' : choice;
+  }
+  saveState();
+  renderCurrentTab();
+}
+
+function toggleYellow(day, achId, rt) {
+  const h = appState.days[day].achMeta[achId].highlights[rt];
+  if (h) {
+    h.hl = !h.hl;
+    saveState();
+    renderCurrentTab();
+  }
+}
+
+function editMarker(event, day, achId, rt) {
+  event.stopPropagation();
+  const h = appState.days[day].achMeta[achId].highlights[rt];
+  const next = prompt(`Code horaire/note pour la route ${rt} (ex: 1000, 1100, * ou vide) :`, h.mark || '');
+  if (next !== null) {
+    h.mark = next.trim();
+    saveState();
+    renderCurrentTab();
+  }
+}
+
+function clearDayVolumes() {
+  const tab = appState.activeTab;
+  if (tab === 'Volume') {
+    if (!confirm("Effacer tous les volumes de la semaine (Lundi à Vendredi) ?")) return;
+    DAYS.forEach(d => appState.days[d].volumes = {});
+  } else {
+    if (!confirm(`Effacer tous les volumes pour ${tab} ?`)) return;
+    appState.days[tab].volumes = {};
+  }
+  saveState();
+  renderCurrentTab();
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `achemineurs_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const parsed = JSON.parse(evt.target.result);
+      if (parsed && parsed.days) {
+        appState = parsed;
+        saveState();
+        renderTabs();
+        renderCurrentTab();
+      } else {
+        alert("Fichier JSON invalide.");
+      }
+    } catch (err) {
+      alert("Erreur de lecture du fichier JSON.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderTabs() {
+  const bar = document.getElementById('tabsBar');
+  const tabs = ['Volume', ...DAYS];
+  bar.innerHTML = tabs.map(t => {
+    const active = appState.activeTab === t ? 'active' : '';
+    const volCls = t === 'Volume' ? 'vol-tab' : '';
+    return `<button class="tab-btn ${volCls} ${active}" onclick="switchTab('${t}')">${t}</button>`;
+  }).join('');
+}
+
+function switchTab(tabName) {
+  appState.activeTab = tabName;
+  saveState();
+  renderTabs();
+  renderCurrentTab();
+}
+
+function renderAchCard(day, cfg) {
+  const meta = appState.days[day].achMeta[cfg.id];
+  const rows = cfg.rows;
+  const totalRows = rows.length + (cfg.hasEmptyTopRow ? 1 : 0);
+  const rempSpan = Math.max(1, totalRows - 9);
+  const currentName = (meta.customName !== undefined) ? meta.customName : cfg.name;
+  const isModified = currentName.trim() !== cfg.name.trim() || (meta.remplacant && meta.remplacant.trim() !== '');
+  const hasRemp = meta.remplacant && meta.remplacant.trim() !== '';
+
+  let html = `<table class="ach-table">`;
+
+  for (let i = 0; i < totalRows; i++) {
+    html += `<tr>`;
+
+    // Colonnes A & B (ou H & I)
+    if (i === 0) {
+      html += `<td colspan="2" class="cell-avant">Avant</td>`;
+    } else if (i === 1) {
+      const oSel = meta.avantChoice === 'O' ? 'selected-o' : '';
+      const nSel = meta.avantChoice === 'N' ? 'selected-n' : '';
+      html += `<td class="cell-on-header ${oSel}" onclick="toggleChoice('${day}','${cfg.id}','avant','O')">O</td>`;
+      html += `<td class="cell-on-header ${nSel}" onclick="toggleChoice('${day}','${cfg.id}','avant','N')">N</td>`;
+    } else if (i === 2) {
+      html += `<td colspan="2" rowspan="4" class="cell-ach-name" title="Cliquez sur le nom pour modifier l'achemineur affecté">
+        ${isModified ? `<button class="ach-reset-btn no-print" title="Rétablir titulaire (${cfg.name})" onclick="resetAchName('${day}','${cfg.id}','${cfg.name.replace(/'/g, "\'")}')">↺</button>` : ''}
+        <span class="ach-num">${cfg.num}</span>
+        <input type="text" class="ach-name-input ${hasRemp ? 'is-replaced' : ''}"
+          value="${currentName.replace(/"/g, '&quot;')}"
+          onchange="updateAchName('${day}','${cfg.id}', this.value)">
+      </td>`;
+    } else if (i === 6) {
+      html += `<td colspan="2" class="cell-remp-label">remplacant:</td>`;
+    } else if (i === 7) {
+      html += `<td colspan="2" rowspan="${rempSpan}" class="cell-remp-input">
+        <input type="text" class="remp-field" placeholder="Nom remplaçant..." value="${(meta.remplacant || '').replace(/"/g, '&quot;')}"
+          onchange="handleRemplacantChange('${day}','${cfg.id}', this.value)">
+      </td>`;
+    } else if (i === totalRows - 2) {
+      const oSel = meta.apresChoice === 'O' ? 'selected-o' : '';
+      const nSel = meta.apresChoice === 'N' ? 'selected-n' : '';
+      html += `<td class="cell-on-header ${oSel}" onclick="toggleChoice('${day}','${cfg.id}','apres','O')">O</td>`;
+      html += `<td class="cell-on-header ${nSel}" onclick="toggleChoice('${day}','${cfg.id}','apres','N')">N</td>`;
+    } else if (i === totalRows - 1) {
+      html += `<td colspan="2" class="cell-apres">Après</td>`;
+    }
+
+    // Colonnes Route, Jaune/Horaire, Volume
+    if (cfg.hasEmptyTopRow && i === 0) {
+      html += `<td class="col-rt"></td><td class="col-hl"></td><td class="col-vol"></td>`;
+    } else {
+      const rObj = cfg.hasEmptyTopRow ? rows[i - 1] : rows[i];
+      const hState = meta.highlights[rObj.rt] || { hl: rObj.hl, mark: rObj.mark };
+      const yellowCls = hState.hl ? 'is-yellow' : '';
+      const volVal = getRouteVolume(day, rObj.rt);
+
+      html += `<td class="col-rt">${rObj.rt}</td>`;
+      html += `<td class="col-hl ${yellowCls}" title="Clic: surligner jaune | Double-clic: code horaire"
+        onclick="toggleYellow('${day}','${cfg.id}',${rObj.rt})"
+        ondblclick="editMarker(event,'${day}','${cfg.id}',${rObj.rt})">${hState.mark || ''}</td>`;
+      html += `<td class="col-vol">
+        <input type="number" class="vol-input" data-ach="${cfg.id}" data-rt="${rObj.rt}"
+          value="${volVal}" placeholder=""
+          oninput="setRouteVolume('${day}', ${rObj.rt}, this.value)">
+      </td>`;
+    }
+
+    html += `</tr>`;
+  }
+
+  html += `<tr><td colspan="5" class="ach-footer-total" id="tot-${cfg.id}">Total colis : 0</td></tr>`;
+  html += `</table>`;
+  return html;
+}
+
+function renderExtrasBlock(day) {
+  const ex1 = appState.days[day].extra1;
+  const ex2 = appState.days[day].extra2;
+
+  function buildExtraTable(exKey, title, dataObj) {
+    let t = `<table class="extra-table">`;
+    t += `<tr>
+      <td colspan="2" class="cell-avant">Avant</td>
+      <td><input class="extra-rt-input" value="${dataObj.routes[0] || ''}" onchange="appState.days['${day}'].${exKey}.routes[0]=this.value;saveState();"></td>
+    </tr>`;
+    t += `<tr>
+      <td class="cell-on-header ${dataObj.avantChoice==='O'?'selected-o':''}" onclick="toggleChoice('${day}','${exKey}','avant','O')">O</td>
+      <td class="cell-on-header ${dataObj.avantChoice==='N'?'selected-n':''}" onclick="toggleChoice('${day}','${exKey}','avant','N')">N</td>
+      <td><input class="extra-rt-input" value="${dataObj.routes[1] || ''}" onchange="appState.days['${day}'].${exKey}.routes[1]=this.value;saveState();"></td>
+    </tr>`;
+    for (let r = 2; r <= 5; r++) {
+      t += `<tr>`;
+      if (r === 2) t += `<td colspan="2" rowspan="4" style="font-weight:700;font-size:12px;">${title}</td>`;
+      t += `<td><input class="extra-rt-input" value="${dataObj.routes[r] || ''}" onchange="appState.days['${day}'].${exKey}.routes[${r}]=this.value;saveState();"></td>`;
+      t += `</tr>`;
+    }
+    t += `<tr><td colspan="2"></td><td><input class="extra-rt-input" value="${dataObj.routes[6] || ''}" onchange="appState.days['${day}'].${exKey}.routes[6]=this.value;saveState();"></td></tr>`;
+    t += `<tr><td colspan="2" rowspan="2"></td><td><input class="extra-rt-input" value="${dataObj.routes[7] || ''}" onchange="appState.days['${day}'].${exKey}.routes[7]=this.value;saveState();"></td></tr>`;
+    t += `<tr><td><input class="extra-rt-input" value="${dataObj.routes[8] || ''}" onchange="appState.days['${day}'].${exKey}.routes[8]=this.value;saveState();"></td></tr>`;
+    t += `<tr>
+      <td class="cell-on-header ${dataObj.apresChoice==='O'?'selected-o':''}" onclick="toggleChoice('${day}','${exKey}','apres','O')">O</td>
+      <td class="cell-on-header ${dataObj.apresChoice==='N'?'selected-n':''}" onclick="toggleChoice('${day}','${exKey}','apres','N')">N</td>
+      <td><input class="extra-rt-input" value="${dataObj.routes[9] || ''}" onchange="appState.days['${day}'].${exKey}.routes[9]=this.value;saveState();"></td>
+    </tr>`;
+    t += `<tr>
+      <td colspan="2" class="cell-apres">Après</td>
+      <td><input class="extra-rt-input" value="${dataObj.routes[10] || ''}" onchange="appState.days['${day}'].${exKey}.routes[10]=this.value;saveState();"></td>
+    </tr>`;
+    t += `</table>`;
+    return t;
+  }
+
+  return `<div class="extras-grid">
+    ${buildExtraTable('extra1', 'Extra 1', ex1)}
+    ${buildExtraTable('extra2', 'Extra 2', ex2)}
+  </div>`;
+}
+
+function renderSurtempsColumn(day) {
+  const dObj = appState.days[day];
+  const sections = [
+    { key: 'surtempsAchemineurs', title: 'surtemps  achemineurs', count: 21 },
+    { key: 'surtempsUrgence', title: 'surtemps urgence', count: 10 },
+    { key: 'surtempsAvantPoste', title: 'surtemps avant poste', count: 21 }
+  ];
+
+  return `<div class="surtemps-stack">
+    ${sections.map(sec => {
+      let rowsHtml = '';
+      for (let i = 0; i < sec.count; i++) {
+        const val = dObj[sec.key][i] || '';
+        rowsHtml += `<tr><td>
+          <input type="text" class="surtemps-input" value="${val.replace(/"/g, '&quot;')}"
+            onchange="appState.days['${day}']['${sec.key}'][${i}]=this.value;saveState();">
+        </td></tr>`;
+      }
+      return `<table class="surtemps-table">
+        <thead><tr><th>${sec.title}</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderDaySheet(day) {
+  const dObj = appState.days[day];
+  const leftHtml = LEFT_ACH_CONFIG.map(c => renderAchCard(day, c)).join('');
+  const rightHtml = RIGHT_ACH_CONFIG.map(c => renderAchCard(day, c)).join('') + renderExtrasBlock(day);
+  const surtempsHtml = renderSurtempsColumn(day);
+
+  return `
+    <div class="sheet-header">
+      <h1 class="sheet-title">Achemineurs — ${day}</h1>
+      <div class="sheet-date-box">
+        <span>Date :</span>
+        <input type="date" value="${dObj.date}" onchange="appState.days['${day}'].date=this.value;saveState();">
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="column-stack">${leftHtml}</div>
+      <div class="column-stack">${rightHtml}</div>
+      <div>${surtempsHtml}</div>
+    </div>
+
+    <div class="summary-strip no-print">
+      <div class="summary-kpi">
+        <div class="kpi-item">Total Colis Journée : <span id="dayTotalColis">0</span></div>
+        <div class="kpi-item">Routes actives : <span id="dayActiveRoutes">0</span> / 120</div>
+        <div class="kpi-item">Moyenne / Achemineur : <span id="dayAvgAch">0</span></div>
+      </div>
+      <div style="font-size:11px; color:#475569;">
+        Astuce : Utilisez les <b>flèches du clavier (↑ ↓ ← →)</b> ou <b>Entrée</b> pour changer de case • Cliquez sur le <b>nom</b> ou <b>remplacant:</b> pour modifier • Clic <b>O / N</b> • Clic colonne centrale = <b>jaune</b>
+      </div>
+    </div>
+  `;
+}
+
+function renderVolumeSheet() {
+  const allAchs = [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].sort((a, b) => a.num - b.num);
+
+  let achSummaryRows = allAchs.map(ach => {
+    const tempsTotal = ach.rows.reduce((sum, r) => {
+      const tVal = appState.routeTemps[r.rt];
+      return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
+    }, 0);
+    return `<tr>
+      <td>Ach ${ach.num} — ${ach.name}</td>
+      <td>${ach.rows.length}</td>
+      ${DAYS.map(d => `<td id="sum-${ach.id}-${d}"><b>0</b></td>`).join('')}
+      <td id="sum-temps-${ach.id}" style="background:#fefce8;font-weight:700;color:#854d0e;">${tempsTotal.toFixed(1)} min</td>
+    </tr>`;
+  }).join('');
+
+  let routeRows = ROUTES_MASTER.map(r => {
+    const inputs = DAYS.map(d => {
+      const val = getRouteVolume(d, r.route);
+      return `<td>
+        <input type="number" class="vol-cell-input" value="${val}" placeholder="0"
+          oninput="setRouteVolume('${d}', ${r.route}, this.value, true)">
+      </td>`;
+    }).join('');
+    const tempsVal = (appState.routeTemps[r.route] !== undefined && appState.routeTemps[r.route] !== '') ? appState.routeTemps[r.route] : '';
+    return `<tr>
+      <td>${r.route}</td>
+      ${inputs}
+      <td>
+        <input type="number" step="0.1" class="temps-cell-input" value="${tempsVal}" placeholder="0.0"
+          oninput="setRouteTemps(${r.route}, this.value)">
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="sheet-header">
+      <h1 class="sheet-title">Volumes Achemineurs (Données Maître)</h1>
+      <div style="font-size:13px; color:#475569;">Saisissez manuellement les volumes ou les temps dans les cases ci-dessous : tout se synchronise automatiquement avec Lundi à Vendredi.</div>
+    </div>
+
+    <h3 style="margin:10px 0 6px 0; color:#1e3a8a;">Sommaire par Achemineur</h3>
+    <table class="ach-summary-table">
+      <thead>
+        <tr>
+          <th>Achemineur</th>
+          <th>Nb Routes</th>
+          ${DAYS.map(d => `<th>${d}</th>`).join('')}
+          <th>Temps Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${achSummaryRows}
+        <tr style="background:#e2e8f0;font-weight:700;">
+          <td>TOTAL GÉNÉRAL</td>
+          <td>120</td>
+          ${DAYS.map(d => `<td id="grand-tot-${d}">0</td>`).join('')}
+          <td id="grand-tot-temps">0.0 min</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:22px 0 6px 0; color:#1e3a8a;">Détail par Route (1 à 310)</h3>
+    <div class="vol-sheet-wrap">
+      <table class="vol-table">
+        <thead>
+          <tr>
+            <th>Route</th>
+            ${DAYS.map(d => `<th>${d}</th>`).join('')}
+            <th>Temps</th>
+          </tr>
+        </thead>
+        <tbody>${routeRows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function updateVolumeSummaryOnly() {
+  const allAchs = [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].sort((a, b) => a.num - b.num);
+  allAchs.forEach(ach => {
+    DAYS.forEach(d => {
+      const tot = ach.rows.reduce((sum, r) => sum + (Number(appState.days[d].volumes[r.rt]) || 0), 0);
+      const cell = document.getElementById(`sum-${ach.id}-${d}`);
+      if (cell) cell.innerHTML = `<b>${tot}</b>`;
+    });
+    const tempsTot = ach.rows.reduce((sum, r) => {
+      const tVal = appState.routeTemps[r.rt];
+      return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
+    }, 0);
+    const tCell = document.getElementById(`sum-temps-${ach.id}`);
+    if (tCell) tCell.textContent = `${tempsTot.toFixed(1)} min`;
+  });
+
+  DAYS.forEach(d => {
+    const gTot = Object.values(appState.days[d].volumes).reduce((a, b) => a + (Number(b) || 0), 0);
+    const gCell = document.getElementById(`grand-tot-${d}`);
+    if (gCell) gCell.textContent = gTot;
+  });
+
+  const allTemps = ROUTES_MASTER.reduce((sum, r) => {
+    const tVal = appState.routeTemps[r.route];
+    return sum + (tVal !== '' && !isNaN(Number(tVal)) ? Number(tVal) : 0);
+  }, 0);
+  const gtCell = document.getElementById('grand-tot-temps');
+  if (gtCell) gtCell.textContent = `${allTemps.toFixed(1)} min`;
+}
+
+function updateTotalsOnly() {
+  const day = appState.activeTab;
+  if (!DAYS.includes(day)) return;
+
+  let grandTotal = 0;
+  [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(ach => {
+    const sum = ach.rows.reduce((acc, r) => acc + (Number(appState.days[day].volumes[r.rt]) || 0), 0);
+    grandTotal += sum;
+    const el = document.getElementById(`tot-${ach.id}`);
+    if (el) el.textContent = `Total colis : ${sum} (${ach.rows.length} routes)`;
+  });
+
+  const activeCount = Object.values(appState.days[day].volumes).filter(v => Number(v) > 0).length;
+  const elTot = document.getElementById('dayTotalColis');
+  const elAct = document.getElementById('dayActiveRoutes');
+  const elAvg = document.getElementById('dayAvgAch');
+  if (elTot) elTot.textContent = grandTotal;
+  if (elAct) elAct.textContent = activeCount;
+  if (elAvg) elAvg.textContent = Math.round(grandTotal / 11);
+}
+
+function renderCurrentTab() {
+  const container = document.getElementById('mainContainer');
+  if (appState.activeTab === 'Volume') {
+    container.innerHTML = renderVolumeSheet();
+    updateVolumeSummaryOnly();
+  } else {
+    container.innerHTML = renderDaySheet(appState.activeTab);
+    updateTotalsOnly();
+  }
+}
+
+
+// Navigation au clavier style Excel (Flèches Haut, Bas, Gauche, Droite + Entrée)
+document.addEventListener('keydown', function(e) {
+  const el = e.target;
+  if (!el || el.tagName !== 'INPUT') return;
+  if (el.type === 'date' || el.type === 'file') return;
+
+  const key = e.key;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) return;
+
+  // Bloquer l'incrémentation/décrémentation native des champs numériques avec Haut/Bas
+  if (el.type === 'number' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    e.preventDefault();
+  }
+
+  // Pour Gauche/Droite sur les champs texte, ne changer de case que si le curseur est au bord
+  if (el.type === 'text' && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const len = el.value.length;
+    if (key === 'ArrowLeft' && !(start === 0 && end === 0)) return;
+    if (key === 'ArrowRight' && !(start === len && end === len)) return;
+  }
+
+  const effectiveKey = (key === 'Enter') ? 'ArrowDown' : key;
+
+  // Cas 1 : Tableau "Détail par Route" dans l'onglet Volume (grille 2D exacte)
+  const volTable = el.closest('.vol-table');
+  if (volTable) {
+    const td = el.closest('td');
+    const tr = el.closest('tr');
+    if (!td || !tr) return;
+    const rows = Array.from(volTable.querySelectorAll('tbody tr'));
+    const rIdx = rows.indexOf(tr);
+    const cells = Array.from(tr.children);
+    const cIdx = cells.indexOf(td);
+
+    let targetInput = null;
+    if (effectiveKey === 'ArrowDown' && rIdx < rows.length - 1) {
+      targetInput = rows[rIdx + 1].children[cIdx]?.querySelector('input');
+    } else if (effectiveKey === 'ArrowUp' && rIdx > 0) {
+      targetInput = rows[rIdx - 1].children[cIdx]?.querySelector('input');
+    } else if (effectiveKey === 'ArrowRight') {
+      if (cIdx < cells.length - 1) {
+        targetInput = cells[cIdx + 1]?.querySelector('input');
+      } else if (rIdx < rows.length - 1) {
+        targetInput = rows[rIdx + 1].querySelector('input');
+      }
+    } else if (effectiveKey === 'ArrowLeft') {
+      if (cIdx > 1) {
+        targetInput = cells[cIdx - 1]?.querySelector('input');
+      } else if (rIdx > 0) {
+        const prevInputs = rows[rIdx - 1].querySelectorAll('input');
+        targetInput = prevInputs[prevInputs.length - 1];
+      }
+    }
+
+    if (targetInput) {
+      e.preventDefault();
+      targetInput.focus();
+      targetInput.select();
+    }
+    return;
+  }
+
+  // Cas 2 : Feuilles journalières (Lundi à Vendredi) — navigation spatiale intelligente entre toutes les cases saisissables
+  const container = document.getElementById('mainContainer');
+  if (!container) return;
+
+  const allInputs = Array.from(container.querySelectorAll('input[type="number"], input[type="text"]'))
+    .filter(inp => inp.offsetParent !== null);
+
+  if (allInputs.length === 0) return;
+
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  let best = null;
+  let bestScore = Infinity;
+
+  allInputs.forEach(cand => {
+    if (cand === el) return;
+    const r = cand.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+
+    if (effectiveKey === 'ArrowDown') {
+      if (dy > 4) {
+        // Priorité aux cases alignées verticalement (même colonne), puis proximité verticale
+        const score = Math.abs(dx) * 4 + dy;
+        if (score < bestScore) { bestScore = score; best = cand; }
+      }
+    } else if (effectiveKey === 'ArrowUp') {
+      if (dy < -4) {
+        const score = Math.abs(dx) * 4 + Math.abs(dy);
+        if (score < bestScore) { bestScore = score; best = cand; }
+      }
+    } else if (effectiveKey === 'ArrowRight') {
+      if (dx > 10 && Math.abs(dy) < 28) {
+        const score = dx + Math.abs(dy) * 5;
+        if (score < bestScore) { bestScore = score; best = cand; }
+      }
+    } else if (effectiveKey === 'ArrowLeft') {
+      if (dx < -10 && Math.abs(dy) < 28) {
+        const score = Math.abs(dx) + Math.abs(dy) * 5;
+        if (score < bestScore) { bestScore = score; best = cand; }
+      }
+    }
+  });
+
+  if (best) {
+    e.preventDefault();
+    best.focus();
+    best.select();
+  }
 });
 
-</script>
+// Sélection automatique du contenu à l'entrée dans une case pour saisie rapide au clavier
+document.addEventListener('focusin', function(e) {
+  const el = e.target;
+  if (el && el.tagName === 'INPUT' && (el.type === 'number' || el.type === 'text')) {
+    setTimeout(() => { try { el.select(); } catch (err) {} }, 0);
+  }
+});
 
+// Initialisation
+renderTabs();
+renderCurrentTab();
+</script>
 </body>
 </html>
