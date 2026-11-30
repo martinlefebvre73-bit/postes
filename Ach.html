@@ -1862,6 +1862,22 @@ function renderVolumeSheet() {
                 <td id="grand-tot-temps-${d}" class="td-day-temps" style="color:#854d0e;">0.0</td>
               `).join('')}
             </tr>
+            <tr style="background:#eff6ff;font-weight:700;">
+              <td>Écart</td>
+              <td style="text-align:center;">5280</td>
+              ${DAYS.map(d => `
+                <td style="color:#94a3b8;">—</td>
+                <td id="ecart-temps-${d}" class="td-day-temps" style="color:#1e3a8a;">5280.0</td>
+              `).join('')}
+            </tr>
+            <tr style="background:#f0fdf4;font-weight:700;">
+              <td>Total temps ÷ 11</td>
+              <td style="text-align:center;">11</td>
+              ${DAYS.map(d => `
+                <td style="color:#94a3b8;">—</td>
+                <td id="moy11-temps-${d}" class="td-day-temps" style="color:#166534;">0.0</td>
+              `).join('')}
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1910,6 +1926,17 @@ function updateVolumeSummaryOnly() {
     const dayTemps = ROUTES_MASTER.reduce((sum, r) => sum + computeRouteDailyTemps(d, r.route), 0);
     const gtCell = document.getElementById(`grand-tot-temps-${d}`);
     if (gtCell) gtCell.textContent = `${dayTemps.toFixed(1)}`;
+
+    const ecartVal = 5280 - dayTemps;
+    const eCell = document.getElementById(`ecart-temps-${d}`);
+    if (eCell) {
+      eCell.textContent = `${ecartVal.toFixed(1)}`;
+      eCell.style.color = ecartVal < 0 ? '#b91c1c' : '#1e3a8a';
+    }
+
+    const moy11Val = dayTemps / 11;
+    const mCell = document.getElementById(`moy11-temps-${d}`);
+    if (mCell) mCell.textContent = `${moy11Val.toFixed(1)}`;
   });
 }
 
