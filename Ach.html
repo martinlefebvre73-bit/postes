@@ -30,9 +30,9 @@
 
   /* Barre d'outils supérieure (masquée à l'impression) */
   .toolbar {
-    background: #1e293b;
+    background: #1e3a8a;
     color: #fff;
-    padding: 8px 16px;
+    padding: 10px 18px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -44,7 +44,20 @@
     box-shadow: 0 2px 6px rgba(0,0,0,0.2);
   }
 
-  .toolbar-left, .toolbar-right {
+  .toolbar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .toolbar-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-right {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -60,12 +73,53 @@
     letter-spacing: 0.3px;
   }
 
+  /* Indicateur Firebase identique à bench (23).html */
+  .firebase-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 3px 10px;
+    border-radius: 20px;
+    width: fit-content;
+    font-weight: 500;
+  }
+  .indicator-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #f59e0b;
+    display: inline-block;
+  }
+  .indicator-dot.connected {
+    background-color: #10b981;
+    box-shadow: 0 0 6px #10b981;
+  }
+  .indicator-dot.offline {
+    background-color: #ef4444;
+  }
+
+  .firebase-status-bar {
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #059669;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .btn {
     border: 1px solid rgba(255,255,255,0.25);
     background: #334155;
     color: #fff;
-    padding: 5px 11px;
-    border-radius: 4px;
+    padding: 6px 12px;
+    border-radius: 6px;
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;
@@ -77,10 +131,14 @@
   .btn:hover { background: #475569; }
   .btn-primary { background: #2563eb; border-color: #3b82f6; }
   .btn-primary:hover { background: #1d4ed8; }
-  .btn-success { background: #15803d; border-color: #22c55e; }
-  .btn-success:hover { background: #166534; }
+  .btn-sky { background: #0284c7; border-color: #38bdf8; }
+  .btn-sky:hover { background: #0369a1; }
+  .btn-success { background: #10b981; border-color: #34d399; }
+  .btn-success:hover { background: #059669; }
   .btn-warn { background: #b45309; border-color: #f59e0b; }
   .btn-warn:hover { background: #92400e; }
+  .btn-danger { background: #ef4444; border-color: #f87171; }
+  .btn-danger:hover { background: #dc2626; }
 
   /* Barre d'onglets style Excel */
   .sheet-tabs {
@@ -518,10 +576,59 @@
     font-weight: 700;
   }
 
+  /* Modale Récupération Firestore (identique à bench (23).html) */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.5);
+    padding: 20px;
+  }
+  .modal-content {
+    background-color: #fefefe;
+    margin: 40px auto;
+    padding: 25px 30px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 560px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+  .close-modal {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 20px;
+  }
+  .close-modal:hover { color: #000; }
+  .saved-dates-list {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    margin-top: 8px;
+  }
+  .saved-date-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+  }
+  .saved-date-item:last-child { border-bottom: none; }
+  .saved-date-item:hover { background: #f1f5f9; }
+
   /* Règles d'impression fidèles à la feuille Excel */
   @media print {
     body { background: #fff; font-size: 11px; }
-    .toolbar, .sheet-tabs, .no-print, .ach-footer-total, .summary-strip, .ach-reset-btn { display: none !important; }
+    .toolbar, .firebase-status-bar, .sheet-tabs, .no-print, .ach-footer-total, .summary-strip, .ach-reset-btn, .modal { display: none !important; }
     .sheet-container {
       box-shadow: none;
       border: none;
@@ -557,26 +664,326 @@
     }
   }
 </style>
+
+<!-- Firebase SDKs & Logic (Identique à bench (23).html) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getFirestore, collection, getDocs, doc, setDoc, getDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+  const firebaseConfig = {
+      apiKey: "AIzaSyBksqM25AZOEPLmaOcbOHjORx78sGyGicc",
+      authDomain: "postesst.firebaseapp.com",
+      projectId: "postesst",
+      storageBucket: "postesst.firebasestorage.app",
+      messagingSenderId: "39362155503",
+      appId: "1:39362155503:web:26b59f9eca20443c4c9c1a"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  const COLLECTION_NAME = "achemineurs_combine";
+  let autoSaveTimer = null;
+
+  function setFirebaseStatusUI(status, text) {
+      const dot = document.getElementById('indicatorDot');
+      const label = document.getElementById('indicatorText');
+      if (!dot || !label) return;
+
+      dot.className = "indicator-dot";
+      if (status === 'connected') {
+          dot.classList.add('connected');
+          label.textContent = text;
+      } else if (status === 'offline') {
+          dot.classList.add('offline');
+          label.textContent = text;
+      } else {
+          label.textContent = text;
+      }
+  }
+
+  function setStatusMessage(msg, isError = false) {
+      const el = document.getElementById('firebaseStatus');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? "#dc2626" : "#059669";
+  }
+
+  // Détermine l'identifiant du document semaine dans Firestore à partir d'une date YYYY-MM-DD (lundi de la semaine)
+  function getMondayIsoFromDate(dateStr) {
+      if (!dateStr) return window.appState.weekStartDate || '2026-11-02';
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const dayOfWeek = d.getDay(); // 0 = Dim, 1 = Lun ... 6 = Sam
+      const diffToMonday = (dayOfWeek === 0) ? -6 : (1 - dayOfWeek);
+      d.setDate(d.getDate() + diffToMonday);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function getDocIdForCurrentState() {
+      const mondayDate = window.appState.days['Lundi']?.date || window.appState.weekStartDate || '2026-11-02';
+      return getMondayIsoFromDate(mondayDate);
+  }
+
+  // Sauvegarde dans Firestore (collection 'achemineurs_combine')
+  window.sauvegarderDansFirestore = async function(isAuto = false) {
+      const btn = document.getElementById('btnSaveFirestore');
+      if (btn && !isAuto) btn.disabled = true;
+
+      const docId = getDocIdForCurrentState();
+      window.appState.weekStartDate = docId;
+
+      const payload = {
+          weekStartDate: docId,
+          datesIncluded: Object.values(window.appState.days).map(d => d.date),
+          routeTemps: window.appState.routeTemps,
+          days: window.appState.days,
+          updatedAt: new Date().toISOString()
+      };
+
+      try {
+          await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
+          const heure = new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          setStatusMessage(`✅ Semaine du ${docId} enregistrée dans Firestore ('${COLLECTION_NAME}') à ${heure}.`);
+          setFirebaseStatusUI('connected', 'Connecté à Firebase');
+      } catch (err) {
+          console.error("Erreur lors de l'enregistrement dans Firestore:", err);
+          setStatusMessage(`❌ Erreur lors de l'enregistrement dans Firestore : ${err.message}`, true);
+          setFirebaseStatusUI('offline', 'Erreur de sauvegarde');
+          if (!isAuto) alert("Erreur lors de l'enregistrement dans Firebase : " + err.message);
+      } finally {
+          if (btn && !isAuto) btn.disabled = false;
+      }
+  };
+
+  // Déclenchement automatique discret après modification (800ms)
+  window.triggerFirestoreAutoSave = function() {
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      setStatusMessage("⏳ Modification détectée — synchronisation Firestore en cours...");
+      autoSaveTimer = setTimeout(() => {
+          window.sauvegarderDansFirestore(true);
+      }, 800);
+  };
+
+  // Chargement depuis Firestore pour une date donnée
+  window.chargerSemaineDepuisFirestore = async function(dateCible, switchToDayTab = true) {
+      const mondayId = getMondayIsoFromDate(dateCible);
+      setStatusMessage(`Chargement des données pour la date ${dateCible} (semaine du ${mondayId}) depuis '${COLLECTION_NAME}'...`);
+
+      try {
+          const docRef = doc(db, COLLECTION_NAME, mondayId);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists()) {
+              const data = docSnap.data();
+              const freshState = window.createDefaultStateForMonday(mondayId);
+              if (data.routeTemps) freshState.routeTemps = { ...freshState.routeTemps, ...data.routeTemps };
+              if (data.days) freshState.days = data.days;
+              freshState.weekStartDate = mondayId;
+
+              // Déterminer quel onglet jour correspond à la date demandée
+              if (switchToDayTab) {
+                  const matchedDay = Object.keys(freshState.days).find(dName => freshState.days[dName].date === dateCible);
+                  if (matchedDay) {
+                      freshState.activeTab = matchedDay;
+                  } else {
+                      freshState.activeTab = window.appState.activeTab || 'Lundi';
+                  }
+              } else {
+                  freshState.activeTab = window.appState.activeTab || 'Lundi';
+              }
+
+              window.appState = freshState;
+              window.saveLocalOnly();
+              window.renderTabs();
+              window.renderCurrentTab();
+
+              setStatusMessage(`✅ Données chargées depuis Firestore ('${COLLECTION_NAME}') pour le ${dateCible} (Semaine du ${mondayId}).`);
+              setFirebaseStatusUI('connected', 'Connecté à Firebase');
+              return true;
+          } else {
+              // Aucune sauvegarde existante pour cette semaine : initialiser une semaine vierge calée sur ce lundi
+              const freshState = window.createDefaultStateForMonday(mondayId);
+              if (switchToDayTab) {
+                  const matchedDay = Object.keys(freshState.days).find(dName => freshState.days[dName].date === dateCible);
+                  if (matchedDay) freshState.activeTab = matchedDay;
+              }
+              window.appState = freshState;
+              window.saveLocalOnly();
+              window.renderTabs();
+              window.renderCurrentTab();
+
+              setStatusMessage(`ℹ️ Aucune sauvegarde trouvée dans Firestore pour la semaine du ${mondayId}. Nouvelle feuille vierge préparée.`);
+              return false;
+          }
+      } catch (err) {
+          console.error("Erreur de récupération Firebase:", err);
+          setStatusMessage("❌ Erreur de chargement depuis Firebase : " + err.message, true);
+          setFirebaseStatusUI('offline', 'Erreur / Hors ligne');
+          return false;
+      }
+  };
+
+  // Liste toutes les semaines sauvegardées dans Firestore pour la modale de récupération
+  window.listerSauvegardesFirestore = async function() {
+      const listContainer = document.getElementById('savedWeeksList');
+      if (!listContainer) return;
+      listContainer.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b;">Chargement des sauvegardes Firestore...</div>`;
+
+      try {
+          const querySnapshot = await getDocs(collection(db, COLLECTION_NAME));
+          const items = [];
+          querySnapshot.forEach(docSnap => {
+              items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          items.sort((a, b) => (b.weekStartDate || b.id).localeCompare(a.weekStartDate || a.id));
+
+          if (items.length === 0) {
+              listContainer.innerHTML = `<div style="padding:12px; text-align:center; color:#94a3b8;">Aucune feuille sauvegardée dans Firestore pour le moment.</div>`;
+              return;
+          }
+
+          listContainer.innerHTML = items.map(item => {
+              const maj = item.updatedAt ? new Date(item.updatedAt).toLocaleString('fr-CA', { dateStyle: 'short', timeStyle: 'short' }) : '';
+              return `<div class="saved-date-item">
+                  <div>
+                      <strong>Semaine du ${item.weekStartDate || item.id}</strong>
+                      <div style="font-size:11px; color:#64748b;">Dernière maj : ${maj}</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                      <button class="btn btn-primary" style="padding:4px 9px; font-size:11px;" onclick="chargerDepuisListeFirestore('${item.weekStartDate || item.id}')">Charger</button>
+                      <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="supprimerSemaineFirestore('${item.id}')" title="Supprimer cette semaine de Firestore">🗑️</button>
+                  </div>
+              </div>`;
+          }).join('');
+      } catch (err) {
+          console.error("Erreur liste Firestore:", err);
+          listContainer.innerHTML = `<div style="padding:12px; color:#dc2626;">Erreur de lecture Firestore : ${err.message}</div>`;
+      }
+  };
+
+  window.openRecupererModal = function() {
+      document.getElementById('recupererModal').style.display = 'block';
+      const currentDayDate = window.appState.days[window.appState.activeTab]?.date || window.appState.days['Lundi']?.date || new Date().toISOString().split('T')[0];
+      document.getElementById('fRecupDate').value = currentDayDate;
+      window.listerSauvegardesFirestore();
+  };
+
+  window.closeRecupererModal = function() {
+      document.getElementById('recupererModal').style.display = 'none';
+  };
+
+  window.chargerDonneesParDatePrincipal = async function() {
+      const fDate = document.getElementById('fRecupDate').value;
+      if (!fDate) {
+          alert("Veuillez sélectionner une date.");
+          return;
+      }
+      window.closeRecupererModal();
+      await window.chargerSemaineDepuisFirestore(fDate, true);
+  };
+
+  window.chargerDepuisListeFirestore = async function(mondayDate) {
+      window.closeRecupererModal();
+      await window.chargerSemaineDepuisFirestore(mondayDate, false);
+  };
+
+  window.supprimerSemaineFirestore = async function(docId) {
+      if (!confirm(`Supprimer définitivement la sauvegarde Firestore de la semaine du ${docId} ?`)) return;
+      try {
+          await deleteDoc(doc(db, COLLECTION_NAME, docId));
+          setStatusMessage(`🗑️ Sauvegarde de la semaine du ${docId} supprimée de Firestore.`);
+          window.listerSauvegardesFirestore();
+      } catch (err) {
+          alert("Erreur lors de la suppression dans Firebase : " + err.message);
+      }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+      if (user) {
+          setStatusMessage("Connecté (Utilisateur actif). Chargement des données depuis Firestore...");
+          setFirebaseStatusUI('connected', 'Connecté à Firebase');
+      } else {
+          setStatusMessage("Mode invité / Non authentifié. Chargement des données depuis Firestore...");
+          setFirebaseStatusUI('connected', 'Connecté (Mode Invité)');
+      }
+
+      const initialDate = window.appState.days[window.appState.activeTab]?.date || window.appState.weekStartDate || '2026-11-02';
+      try {
+          await Promise.race([
+              window.chargerSemaineDepuisFirestore(initialDate, false),
+              new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout Firebase")), 15000))
+          ]);
+      } catch (err) {
+          console.error("Erreur ou délai de connexion Firebase dépassé :", err);
+          setStatusMessage("⚠️ Erreur de connexion à Firebase. Données locales affichées.", true);
+          setFirebaseStatusUI('offline', 'Erreur de connexion');
+      }
+  });
+</script>
 </head>
 <body>
 
 <div class="toolbar no-print">
   <div class="toolbar-left">
-    <span class="app-badge">POSTES CANADA — ACHEMINEURS</span>
-    <span style="font-size:12px; color:#cbd5e1;">Dépôt Aéroport (6155 route de l'Aéroport)</span>
+    <div class="toolbar-title-row">
+      <span class="app-badge">POSTES CANADA — ACHEMINEURS</span>
+      <span style="font-size:12px; color:#cbd5e1;">Dépôt Aéroport (6155 route de l'Aéroport)</span>
+    </div>
+    <div class="firebase-indicator">
+      <span id="indicatorDot" class="indicator-dot"></span>
+      <span id="indicatorText">Connexion...</span>
+    </div>
   </div>
   <div class="toolbar-right">
+    <button id="btnSaveFirestore" class="btn btn-success" onclick="sauvegarderDansFirestore(false)">☁️ Sauvegarder Firestore</button>
+    <button class="btn btn-sky" onclick="openRecupererModal()">🔄 Récupérer / Afficher par date</button>
     <button class="btn btn-warn" onclick="clearDayVolumes()">🧹 Effacer volumes du jour</button>
-    <button class="btn" onclick="exportBackup()">💾 Sauvegarder JSON</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()">📂 Importer JSON</button>
+    <button class="btn" onclick="exportBackup()">💾 Export JSON</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">📂 Import JSON</button>
     <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer la feuille</button>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
   </div>
+</div>
+
+<div class="firebase-status-bar no-print">
+  <span id="firebaseStatus">Connexion à Firebase en cours...</span>
+  <span style="color:#475569; font-weight:normal;">Synchronisation automatique active avec Firestore (collection : <code>achemineurs_combine</code>)</span>
 </div>
 
 <div class="sheet-tabs no-print" id="tabsBar"></div>
 
 <div class="sheet-container" id="mainContainer"></div>
+
+<!-- MODALE RECUPERER / AFFICHER PAR DATE (Identique à bench (23).html) -->
+<div id="recupererModal" class="modal">
+  <div class="modal-content">
+    <span class="close-modal" onclick="closeRecupererModal()">&times;</span>
+    <h2 style="margin-top:0; margin-bottom: 16px; color: var(--primary); font-size: 18px;">🔄 Récupérer / Afficher les données par date</h2>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
+      <div>
+        <label for="fRecupDate" style="display:block; font-weight:700; margin-bottom:5px; color:#334155;">Sélectionnez une date (charge automatiquement la semaine correspondante) :</label>
+        <input type="date" id="fRecupDate" style="width:100%; font-family:inherit; font-size: 14px; padding: 8px 10px; border:1px solid #cbd5e1; border-radius:6px;">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-danger" onclick="closeRecupererModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="chargerDonneesParDatePrincipal()">Afficher dans la feuille</button>
+      </div>
+    </div>
+
+    <div style="border-top: 1px solid #e2e8f0; padding-top: 14px;">
+      <strong style="color:#1e3a8a; font-size:13px;">📚 Semaines enregistrées dans Firestore :</strong>
+      <div id="savedWeeksList" class="saved-dates-list"></div>
+    </div>
+  </div>
+</div>
 
 <script>
 const ROUTES_MASTER = [{"row": 7, "route": 1, "m_col": 200.86, "m_min": 56.67}, {"row": 8, "route": 2, "m_col": 187.02, "m_min": 41.37}, {"row": 9, "route": 3, "m_col": 213.1, "m_min": 43.55}, {"row": 10, "route": 4, "m_col": 240.97, "m_min": 64.0}, {"row": 11, "route": 5, "m_col": 177.63, "m_min": 38.27}, {"row": 12, "route": 6, "m_col": 165.41, "m_min": 39.62}, {"row": 13, "route": 7, "m_col": 205.91, "m_min": 57.47}, {"row": 14, "route": 8, "m_col": 207.76, "m_min": 57.3}, {"row": 15, "route": 9, "m_col": 130.23, "m_min": 34.24}, {"row": 16, "route": 10, "m_col": 182.21, "m_min": 55.22}, {"row": 17, "route": 11, "m_col": 147.14, "m_min": 40.02}, {"row": 18, "route": 12, "m_col": 204.46, "m_min": 42.96}, {"row": 19, "route": 13, "m_col": 176.06, "m_min": 38.16}, {"row": 20, "route": 14, "m_col": 172.23, "m_min": 40.17}, {"row": 21, "route": 15, "m_col": 183.46, "m_min": 41.34}, {"row": 22, "route": 16, "m_col": 253.46, "m_min": 65.19}, {"row": 23, "route": 17, "m_col": 99.51, "m_min": 36.01}, {"row": 24, "route": 18, "m_col": 235.56, "m_min": 45.17}, {"row": 25, "route": 19, "m_col": 141.66, "m_min": 35.12}, {"row": 26, "route": 20, "m_col": 184.44, "m_min": 55.52}, {"row": 27, "route": 21, "m_col": 109.58, "m_min": 37.16}, {"row": 28, "route": 22, "m_col": 154.95, "m_min": 41.0}, {"row": 29, "route": 23, "m_col": 136.03, "m_min": 34.62}, {"row": 30, "route": 24, "m_col": 141.34, "m_min": 39.93}, {"row": 31, "route": 25, "m_col": 130.66, "m_min": 34.3}, {"row": 32, "route": 26, "m_col": 300.04, "m_min": 59.66}, {"row": 33, "route": 27, "m_col": 114.64, "m_min": 37.65}, {"row": 34, "route": 28, "m_col": 195.45, "m_min": 41.89}, {"row": 35, "route": 29, "m_col": 80.11, "m_min": 33.86}, {"row": 36, "route": 30, "m_col": 142.25, "m_min": 39.96}, {"row": 37, "route": 31, "m_col": 98.35, "m_min": 36.01}, {"row": 38, "route": 32, "m_col": 221.72, "m_min": 44.02}, {"row": 39, "route": 33, "m_col": 122.36, "m_min": 38.27}, {"row": 40, "route": 34, "m_col": 194.05, "m_min": 39.58}, {"row": 41, "route": 35, "m_col": 110.5, "m_min": 37.16}, {"row": 42, "route": 36, "m_col": 112.94, "m_min": 37.4}, {"row": 43, "route": 37, "m_col": 106.99, "m_min": 36.9}, {"row": 44, "route": 38, "m_col": 208.7, "m_min": 61.48}, {"row": 45, "route": 40, "m_col": 123.78, "m_min": 33.75}, {"row": 46, "route": 42, "m_col": 116.71, "m_min": 37.82}, {"row": 47, "route": 44, "m_col": 156.57, "m_min": 38.98}, {"row": 48, "route": 46, "m_col": 162.52, "m_min": 53.7}, {"row": 49, "route": 48, "m_col": 147.57, "m_min": 35.62}, {"row": 50, "route": 50, "m_col": 103.7, "m_min": 36.62}, {"row": 51, "route": 52, "m_col": 112.1, "m_min": 37.37}, {"row": 52, "route": 54, "m_col": 113.28, "m_min": 32.9}, {"row": 53, "route": 56, "m_col": 181.5, "m_min": 55.15}, {"row": 54, "route": 58, "m_col": 149.52, "m_min": 52.73}, {"row": 55, "route": 60, "m_col": 130.55, "m_min": 34.27}, {"row": 56, "route": 62, "m_col": 96.22, "m_min": 35.53}, {"row": 57, "route": 64, "m_col": 180.65, "m_min": 40.77}, {"row": 58, "route": 66, "m_col": 87.44, "m_min": 34.57}, {"row": 59, "route": 68, "m_col": 108.04, "m_min": 37.27}, {"row": 60, "route": 70, "m_col": 163.68, "m_min": 39.55}, {"row": 61, "route": 72, "m_col": 161.98, "m_min": 53.65}, {"row": 62, "route": 74, "m_col": 103.82, "m_min": 36.39}, {"row": 63, "route": 76, "m_col": 109.39, "m_min": 37.11}, {"row": 64, "route": 78, "m_col": 109.77, "m_min": 36.95}, {"row": 65, "route": 80, "m_col": 134.72, "m_min": 34.5}, {"row": 66, "route": 82, "m_col": 100.0, "m_min": 30.0}, {"row": 67, "route": 84, "m_col": 166.05, "m_min": 39.63}, {"row": 68, "route": 88, "m_col": 104.97, "m_min": 36.63}, {"row": 69, "route": 90, "m_col": 88.09, "m_min": 47.62}, {"row": 71, "route": 201, "m_col": 130.06, "m_min": 39.12}, {"row": 72, "route": 202, "m_col": 127.25, "m_min": 38.64}, {"row": 73, "route": 203, "m_col": 119.97, "m_min": 37.68}, {"row": 74, "route": 204, "m_col": 150.01, "m_min": 35.93}, {"row": 75, "route": 205, "m_col": 164.85, "m_min": 39.63}, {"row": 76, "route": 206, "m_col": 165.49, "m_min": 53.97}, {"row": 77, "route": 207, "m_col": 199.7, "m_min": 42.41}, {"row": 78, "route": 208, "m_col": 223.57, "m_min": 58.62}, {"row": 79, "route": 209, "m_col": 106.33, "m_min": 36.35}, {"row": 80, "route": 210, "m_col": 229.65, "m_min": 44.84}, {"row": 81, "route": 211, "m_col": 193.41, "m_min": 41.95}, {"row": 82, "route": 212, "m_col": 92.48, "m_min": 35.02}, {"row": 83, "route": 213, "m_col": 132.73, "m_min": 34.5}, {"row": 84, "route": 214, "m_col": 155.94, "m_min": 53.29}, {"row": 85, "route": 215, "m_col": 146.71, "m_min": 38.19}, {"row": 86, "route": 216, "m_col": 132.52, "m_min": 34.47}, {"row": 87, "route": 217, "m_col": 107.84, "m_min": 36.93}, {"row": 88, "route": 218, "m_col": 120.78, "m_min": 38.24}, {"row": 89, "route": 219, "m_col": 98.1, "m_min": 35.53}, {"row": 90, "route": 220, "m_col": 102.59, "m_min": 36.11}, {"row": 91, "route": 221, "m_col": 109.57, "m_min": 36.96}, {"row": 92, "route": 222, "m_col": 132.23, "m_min": 39.31}, {"row": 93, "route": 223, "m_col": 100.44, "m_min": 35.77}, {"row": 94, "route": 224, "m_col": 134.15, "m_min": 34.51}, {"row": 95, "route": 225, "m_col": 93.61, "m_min": 35.45}, {"row": 96, "route": 226, "m_col": 110.78, "m_min": 36.82}, {"row": 97, "route": 227, "m_col": 86.26, "m_min": 34.15}, {"row": 98, "route": 228, "m_col": 173.53, "m_min": 42.77}, {"row": 99, "route": 230, "m_col": 148.63, "m_min": 40.63}, {"row": 100, "route": 232, "m_col": 122.1, "m_min": 37.95}, {"row": 101, "route": 234, "m_col": 108.68, "m_min": 36.78}, {"row": 102, "route": 236, "m_col": 186.91, "m_min": 41.24}, {"row": 103, "route": 238, "m_col": 101.72, "m_min": 36.05}, {"row": 104, "route": 240, "m_col": 111.26, "m_min": 37.3}, {"row": 105, "route": 242, "m_col": 139.42, "m_min": 35.03}, {"row": 106, "route": 244, "m_col": 163.78, "m_min": 39.56}, {"row": 107, "route": 246, "m_col": 145.4, "m_min": 35.45}, {"row": 108, "route": 248, "m_col": 123.43, "m_min": 38.55}, {"row": 109, "route": 250, "m_col": 121.55, "m_min": 38.36}, {"row": 110, "route": 252, "m_col": 138.74, "m_min": 39.57}, {"row": 111, "route": 254, "m_col": 121.2, "m_min": 33.55}, {"row": 112, "route": 256, "m_col": 150.02, "m_min": 38.44}, {"row": 113, "route": 258, "m_col": 5.0, "m_min": 34.06}, {"row": 114, "route": 260, "m_col": 9.0, "m_min": 38.08}, {"row": 115, "route": 262, "m_col": 4.0, "m_min": 38.11}, {"row": 116, "route": 264, "m_col": 5.0, "m_min": 37.25}, {"row": 117, "route": 266, "m_col": 6.0, "m_min": 37.66}, {"row": 118, "route": 268, "m_col": 5.0, "m_min": 37.75}, {"row": 119, "route": 270, "m_col": 130.99, "m_min": 39.13}, {"row": 120, "route": 272, "m_col": 129.58, "m_min": 34.17}, {"row": 121, "route": 274, "m_col": 109.42, "m_min": 36.92}, {"row": 122, "route": 278, "m_col": 105.66, "m_min": 36.5}, {"row": 123, "route": 280, "m_col": 131.07, "m_min": 34.31}, {"row": 124, "route": 282, "m_col": 119.77, "m_min": 37.8}, {"row": 125, "route": 286, "m_col": 98.25, "m_min": 35.67}, {"row": 126, "route": 290, "m_col": 78.91, "m_min": 33.42}, {"row": 127, "route": 310, "m_col": null, "m_min": null}];
@@ -1430,6 +1837,81 @@ document.addEventListener('focusin', function(e) {
     setTimeout(() => { try { el.select(); } catch (err) {} }, 0);
   }
 });
+
+
+// Helper pour créer une semaine complète calée sur un lundi précis
+function createDefaultStateForMonday(mondayIso) {
+  const parts = mondayIso.split('-').map(Number);
+  const state = {
+    activeTab: 'Lundi',
+    weekStartDate: mondayIso,
+    routeTemps: (window.appState && window.appState.routeTemps) ? { ...window.appState.routeTemps } : {},
+    days: {}
+  };
+
+  if (Object.keys(state.routeTemps).length === 0) {
+    ROUTES_MASTER.forEach(r => {
+      state.routeTemps[r.route] = (r.m_min !== null && r.m_min !== undefined) ? Number(r.m_min.toFixed(1)) : '';
+    });
+  }
+
+  DAYS.forEach((day, idx) => {
+    const dt = new Date(parts[0], parts[1] - 1, parts[2] + idx);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    const iso = `${yyyy}-${mm}-${dd}`;
+
+    const achMeta = {};
+    [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
+      achMeta[a.id] = {
+        customName: a.name,
+        avantChoice: '',
+        apresChoice: '',
+        remplacant: (day === 'Mercredi' && a.id === 'ach9') ? 'Marc-Antoine' : '',
+        highlights: {}
+      };
+      a.rows.forEach(r => {
+        achMeta[a.id].highlights[r.rt] = { hl: r.hl, mark: r.mark };
+      });
+    });
+
+    state.days[day] = {
+      date: iso,
+      volumes: {},
+      achMeta: achMeta,
+      extra1: { avantChoice: '', apresChoice: '', routes: Array(11).fill('') },
+      extra2: { avantChoice: '', apresChoice: '', routes: ['238', ...Array(10).fill('')] },
+      surtempsAchemineurs: Array(21).fill(''),
+      surtempsUrgence: Array(10).fill(''),
+      surtempsAvantPoste: Array(21).fill('')
+    };
+  });
+  return state;
+}
+
+// Sauvegarde locale seule (utilisée lors de la récupération Firestore pour éviter une boucle)
+function saveLocalOnly() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) { console.error(e); }
+}
+
+// Surcharge de saveState pour sauvegarder localement ET synchroniser automatiquement avec Firestore
+const _origSaveState = saveState;
+saveState = function() {
+  _origSaveState();
+  if (typeof window.triggerFirestoreAutoSave === 'function') {
+    window.triggerFirestoreAutoSave();
+  }
+};
+
+// Exposer sur window pour le script module Firebase
+window.appState = appState;
+window.createDefaultStateForMonday = createDefaultStateForMonday;
+window.saveLocalOnly = saveLocalOnly;
+window.renderTabs = renderTabs;
+window.renderCurrentTab = renderCurrentTab;
 
 // Initialisation
 renderTabs();
