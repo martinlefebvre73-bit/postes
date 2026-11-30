@@ -8,6 +8,47 @@
     <link rel="stylesheet" href="style.css">
     <!-- SheetJS (xlsx) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @media print {
+            @page {
+                size: 8.5in 11in;
+                margin: 0.5in;
+            }
+            html, body {
+                background-color: #ffffff !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            /* Masquer toute l'interface principale */
+            body > div:not(#zoneImpressionRapport2) {
+                display: none !important;
+            }
+            /* Afficher uniquement la zone d'impression du Rapport 2 */
+            #zoneImpressionRapport2 {
+                display: block !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                width: 100% !important;
+            }
+            .grille-routes-print {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                margin-top: 16px;
+            }
+            .item-route-print {
+                border: 1px solid #000000;
+                padding: 6px 10px;
+                text-align: center;
+                font-weight: bold;
+                font-size: 14pt;
+                color: #000000 !important;
+                background-color: #ffffff !important;
+            }
+        }
+    </style>
 </head>
 <body class="bg-luxuryBlack text-beigeSoft min-h-screen">
 
@@ -18,7 +59,10 @@
                 <h1 class="text-2xl font-bold tracking-wide">Postes Canada • Dépôt Aéroport</h1>
                 <p class="text-beigeMuted text-sm mt-1">Analyseur de Rapports PDT & Casier Automatique</p>
             </div>
-            <div class="mt-4 md:mt-0 flex items-center space-x-1">
+            <div class="mt-4 md:mt-0 flex items-center space-x-2">
+                <button onclick="imprimerDernierRapport2()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow transition">
+                    🖨️ Imprimer
+                </button>
                 <button onclick="ouvrirModalRecuperation()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow transition">
                     📂 Récupération / Modification
                 </button>
@@ -90,8 +134,8 @@
                         Lancer la recherche
                     </button>
                     <button onclick="genererRapportTendance()" class="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 rounded-lg shadow transition text-base">
-    📈 Rapport tendance (30 jours)
-</button>
+                        📈 Rapport tendance (30 jours)
+                    </button>
                 </div>
             </section>
         </div>
@@ -116,33 +160,33 @@
                 </table>
             </div>
         </div>
+
+        <!-- Section Rapport de Tendance -->
         <div id="tendanceSection" class="hidden bg-luxuryCard border border-amber-600/50 rounded-xl shadow-xl p-6 mb-8">
-    <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-2">
-        <h2 class="text-lg font-semibold text-amber-400">
-            Rapport de tendance - Routes sans camion (30 jours)
-        </h2>
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-2">
+                <h2 class="text-lg font-semibold text-amber-400">
+                    Rapport de tendance - Routes sans camion (30 jours)
+                </h2>
+                <button onclick="document.getElementById('tendanceSection').classList.add('hidden')"
+                    class="text-gray-400 hover:text-white text-sm font-bold">
+                    Fermer ×
+                </button>
+            </div>
 
-        <button onclick="document.getElementById('tendanceSection').classList.add('hidden')"
-            class="text-gray-400 hover:text-white text-sm font-bold">
-            Fermer ×
-        </button>
-    </div>
-
-    <div class="overflow-x-auto max-h-[600px] rounded-lg border border-gray-700">
-        <table class="min-w-full divide-y divide-gray-700 text-sm">
-            <thead class="bg-luxuryBlack sticky top-0">
-                <tr>
-                    <th class="px-6 py-3 text-left">Rang</th>
-                    <th class="px-6 py-3 text-left">Route</th>
-                    <th class="px-6 py-3 text-left">Jours sans camion</th>
-                    <th class="px-6 py-3 text-left">% du temps</th>
-                </tr>
-            </thead>
-
-            <tbody id="tbodyTendance"></tbody>
-        </table>
-    </div>
-</div>
+            <div class="overflow-x-auto max-h-[600px] rounded-lg border border-gray-700">
+                <table class="min-w-full divide-y divide-gray-700 text-sm">
+                    <thead class="bg-luxuryBlack sticky top-0">
+                        <tr>
+                            <th class="px-6 py-3 text-left">Rang</th>
+                            <th class="px-6 py-3 text-left">Route</th>
+                            <th class="px-6 py-3 text-left">Jours sans camion</th>
+                            <th class="px-6 py-3 text-left">% du temps</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyTendance"></tbody>
+                </table>
+            </div>
+        </div>
 
         <!-- Section Résultats des Rapports Actuels -->
         <div id="resultsSection" class="hidden space-y-8">
@@ -161,7 +205,7 @@
                     <button onclick="sauvegarderRapport()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg shadow transition flex items-center justify-center space-x-2">
                         <span>💾 Enregistrer dans Firebase</span>
                     </button>
-                    <button onclick="imprimerRapports()" class="w-full sm:w-auto bg-slate-700 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-lg shadow transition flex items-center justify-center space-x-2">
+                    <button onclick="imprimerDernierRapport2()" class="w-full sm:w-auto bg-slate-700 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-lg shadow transition flex items-center justify-center space-x-2">
                         <span>🖨️ Imprimer</span>
                     </button>
                 </div>
@@ -208,7 +252,7 @@
         </div>
     </div>
 
-    <!-- Modal de Récupération (MODIFIÉ ICI : items-start et pt-16 au lieu de items-center) -->
+    <!-- Modal de Récupération -->
     <div id="modalRecuperation" class="fixed inset-0 bg-black/70 hidden flex items-start justify-center p-4 pt-16 z-50">
         <div class="bg-luxuryCard card-border rounded-xl max-w-2xl w-full p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
@@ -224,11 +268,14 @@
         </div>
     </div>
 
+    <!-- Zone dédiée à l'impression 8.5 x 11 sur fond blanc -->
+    <div id="zoneImpressionRapport2" class="hidden"></div>
+
     <!-- Firebase SDKs et Logique -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, getDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
@@ -503,7 +550,6 @@
                             const matchRoute = terme === "" || String(item.route).toLowerCase().includes(terme);
                             const matchPin = terme === "" || String(item.pin).toLowerCase().includes(terme);
 
-                            // CORRECTION APPORTÉE ICI (utilisation de || au lieu de &&)
                             if (matchRoute || matchPin) {
                                 resultatsTrouves.push({
                                     date: dateRapport,
@@ -574,9 +620,53 @@
             }
         }
 
-        window.imprimerRapports = function() {
-            window.print();
-        }
+        window.imprimerDernierRapport2 = async function() {
+            try {
+                // Récupérer le rapport le plus récent dans Firebase
+                const q = query(collection(db, "asscamion"), orderBy("timestamp", "desc"), limit(1));
+                const querySnapshot = await getDocs(q);
+
+                let rapportCible = null;
+
+                if (!querySnapshot.empty) {
+                    rapportCible = querySnapshot.docs[0].data();
+                } else if (dernierRapportGenere) {
+                    // Repli sur le rapport généré à l'écran s'il n'est pas encore sauvegardé
+                    rapportCible = dernierRapportGenere;
+                }
+
+                if (!rapportCible || !Array.isArray(rapportCible.rapport2)) {
+                    alert("Aucun Rapport 2 disponible à imprimer.");
+                    return;
+                }
+
+                const zonePrint = document.getElementById('zoneImpressionRapport2');
+                const routesHtml = rapportCible.rapport2
+                    .map(route => `<div class="item-route-print">${route}</div>`)
+                    .join('');
+
+                zonePrint.innerHTML = `
+                    <div style="border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-end;">
+                        <div>
+                            <h1 style="font-size: 18pt; font-weight: bold; margin: 0; color: #000;">Postes Canada • Dépôt Aéroport</h1>
+                            <h2 style="font-size: 13pt; margin: 4px 0 0 0; color: #000;">Rapport 2 : Routes du Casier sans Camion assigné</h2>
+                        </div>
+                        <div style="text-align: right; font-size: 10pt; color: #000;">
+                            <div><strong>Date :</strong> ${rapportCible.date || new Date().toLocaleDateString('fr-CA')}</div>
+                            <div><strong>Total :</strong> ${rapportCible.rapport2.length} route(s)</div>
+                        </div>
+                    </div>
+                    <div class="grille-routes-print">
+                        ${routesHtml}
+                    </div>
+                `;
+
+                window.print();
+            } catch (error) {
+                console.error("Erreur lors de la préparation de l'impression :", error);
+                alert("Impossible de récupérer le dernier rapport pour l'impression.");
+            }
+        };
 
         window.ouvrirModalRecuperation = async function() {
             const modal = document.getElementById('modalRecuperation');
@@ -637,137 +727,125 @@
                 alert("Erreur lors du chargement du rapport.");
             }
         }
+
         window.genererRapportTendance = async function () {
-
-    const tbody = document.getElementById('tbodyTendance');
-
-    tbody.innerHTML =
-        `<tr>
-            <td colspan="4" class="px-6 py-4 text-center text-gray-400">
-                Analyse des 30 derniers jours...
-            </td>
-        </tr>`;
-
-    document.getElementById('tendanceSection').classList.remove('hidden');
-
-    try {
-
-        const q = query(
-            collection(db, "asscamion"),
-            orderBy("timestamp", "desc")
-        );
-
-        const querySnapshot = await getDocs(q);
-
-        const dateLimite = new Date();
-        dateLimite.setDate(dateLimite.getDate() - 30);
-
-        const compteurRoutes = {};
-        const joursDistincts = new Set();
-
-        querySnapshot.forEach(docSnap => {
-
-            const data = docSnap.data();
-
-            if (!data.timestamp || !data.timestamp.toDate) return;
-
-            const dateRapport = data.timestamp.toDate();
-
-            if (dateRapport < dateLimite) return;
-
-            const dateCle =
-                dateRapport.getFullYear() + '-' +
-                String(dateRapport.getMonth() + 1).padStart(2, '0') + '-' +
-                String(dateRapport.getDate()).padStart(2, '0');
-
-            joursDistincts.add(dateCle);
-
-            if (!Array.isArray(data.rapport2)) return;
-
-            data.rapport2.forEach(route => {
-
-                route = String(route).trim();
-
-                if (!compteurRoutes[route]) {
-                    compteurRoutes[route] = 0;
-                }
-
-                compteurRoutes[route]++;
-            });
-        });
-
-        const nbJoursAnalyses = joursDistincts.size || 1;
-
-        const classement = Object.entries(compteurRoutes)
-            .map(([route, jours]) => ({
-                route,
-                jours,
-                pourcentage:
-                    ((jours / nbJoursAnalyses) * 100).toFixed(1)
-            }))
-            .sort((a, b) => b.jours - a.jours);
-
-        if (classement.length === 0) {
+            const tbody = document.getElementById('tbodyTendance');
 
             tbody.innerHTML =
                 `<tr>
-                    <td colspan="4"
-                        class="px-6 py-4 text-center text-gray-400">
-                        Aucun historique disponible.
+                    <td colspan="4" class="px-6 py-4 text-center text-gray-400">
+                        Analyse des 30 derniers jours...
                     </td>
                 </tr>`;
 
-            return;
-        }
+            document.getElementById('tendanceSection').classList.remove('hidden');
 
-        tbody.innerHTML = '';
+            try {
+                const q = query(
+                    collection(db, "asscamion"),
+                    orderBy("timestamp", "desc")
+                );
 
-        classement.forEach((item, index) => {
+                const querySnapshot = await getDocs(q);
 
-            let couleur = 'text-beigeSoft';
+                const dateLimite = new Date();
+                dateLimite.setDate(dateLimite.getDate() - 30);
 
-            if (item.jours >= 20) {
-                couleur = 'text-red-400 font-bold';
+                const compteurRoutes = {};
+                const joursDistincts = new Set();
+
+                querySnapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+
+                    if (!data.timestamp || !data.timestamp.toDate) return;
+
+                    const dateRapport = data.timestamp.toDate();
+
+                    if (dateRapport < dateLimite) return;
+
+                    const dateCle =
+                        dateRapport.getFullYear() + '-' +
+                        String(dateRapport.getMonth() + 1).padStart(2, '0') + '-' +
+                        String(dateRapport.getDate()).padStart(2, '0');
+
+                    joursDistincts.add(dateCle);
+
+                    if (!Array.isArray(data.rapport2)) return;
+
+                    data.rapport2.forEach(route => {
+                        route = String(route).trim();
+
+                        if (!compteurRoutes[route]) {
+                            compteurRoutes[route] = 0;
+                        }
+
+                        compteurRoutes[route]++;
+                    });
+                });
+
+                const nbJoursAnalyses = joursDistincts.size || 1;
+
+                const classement = Object.entries(compteurRoutes)
+                    .map(([route, jours]) => ({
+                        route,
+                        jours,
+                        pourcentage:
+                            ((jours / nbJoursAnalyses) * 100).toFixed(1)
+                    }))
+                    .sort((a, b) => b.jours - a.jours);
+
+                if (classement.length === 0) {
+                    tbody.innerHTML =
+                        `<tr>
+                            <td colspan="4"
+                                class="px-6 py-4 text-center text-gray-400">
+                                Aucun historique disponible.
+                            </td>
+                        </tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = '';
+
+                classement.forEach((item, index) => {
+                    let couleur = 'text-beigeSoft';
+
+                    if (item.jours >= 20) {
+                        couleur = 'text-red-400 font-bold';
+                    }
+                    else if (item.jours >= 10) {
+                        couleur = 'text-amber-400 font-semibold';
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-luxuryBlack/50">
+                            <td class="px-6 py-3">
+                                ${index + 1}
+                            </td>
+                            <td class="px-6 py-3 ${couleur}">
+                                ${item.route}
+                            </td>
+                            <td class="px-6 py-3 ${couleur}">
+                                ${item.jours}
+                            </td>
+                            <td class="px-6 py-3">
+                                ${item.pourcentage}%
+                            </td>
+                        </tr>
+                    `;
+                });
+
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML =
+                    `<tr>
+                        <td colspan="4"
+                            class="px-6 py-4 text-center text-red-400">
+                            Erreur lors de l'analyse.
+                        </td>
+                    </tr>`;
             }
-            else if (item.jours >= 10) {
-                couleur = 'text-amber-400 font-semibold';
-            }
-
-            tbody.innerHTML += `
-                <tr class="hover:bg-luxuryBlack/50">
-                    <td class="px-6 py-3">
-                        ${index + 1}
-                    </td>
-
-                    <td class="px-6 py-3 ${couleur}">
-                        ${item.route}
-                    </td>
-
-                    <td class="px-6 py-3 ${couleur}">
-                        ${item.jours}
-                    </td>
-
-                    <td class="px-6 py-3">
-                        ${item.pourcentage}%
-                    </td>
-                </tr>
-            `;
-        });
-
-    }
-    catch (e) {
-
-        console.error(e);
-
-        tbody.innerHTML =
-            `<tr>
-                <td colspan="4"
-                    class="px-6 py-4 text-center text-red-400">
-                    Erreur lors de l'analyse.
-                </td>
-            </tr>`;
-    }
-};
+        };
     </script>
 </body>
 </html>
