@@ -1115,6 +1115,7 @@ Heure : ${heure}`);
   </div>
   <div class="toolbar-right">
     <button class="btn btn-primary" onclick="creerSemaineSuivante()">📅 Nouvelle semaine</button>
+    <button class="btn btn-warn" onclick="effacerHorairePageActive()">🧹 Effacer horaire</button>
     <button id="btnMiseAJour" class="btn btn-success" onclick="confirmerMiseAJour()">🔄 Mise à jour</button>
     <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
   </div>
@@ -1530,6 +1531,28 @@ function editMarker(event, day, achId, rt) {
     renderCurrentTab();
   }
 }
+
+function effacerHorairePageActive() {
+  const st = window.appState || appState;
+  const activeTab = st.activeTab;
+  if (!DAYS.includes(activeTab)) {
+    alert("Sélectionnez d'abord une feuille journalière (Lundi à Vendredi) pour effacer la colonne horaire.");
+    return;
+  }
+  if (!confirm(`Effacer tous les codes horaires de la page ${activeTab} ?`)) return;
+
+  const dayMeta = st.days[activeTab]?.achMeta || {};
+  Object.keys(dayMeta).forEach(achId => {
+    const highlights = dayMeta[achId]?.highlights || {};
+    Object.keys(highlights).forEach(rt => {
+      highlights[rt].mark = '';
+    });
+  });
+
+  saveState();
+  renderCurrentTab();
+}
+window.effacerHorairePageActive = effacerHorairePageActive;
 
 function clearDayVolumes() {
   const tab = appState.activeTab;
