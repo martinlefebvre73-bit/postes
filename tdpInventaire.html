@@ -231,8 +231,8 @@
                 </div>
 
                 <!-- Bouton d'enregistrement / mise à jour -->
-                <button type="submit" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-floppy-disk"></i> Enregistrer dans la base (TDP)
+                <button type="submit" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-base sm:text-lg py-4 px-5 rounded-xl transition shadow-lg flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i class="fa-solid fa-floppy-disk text-lg"></i> Enregistrer dans la base (TDP)
                 </button>
             </form>
         </section>
@@ -939,8 +939,8 @@
             }
 
             document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Modifier Fiche`;
-            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Mettre à jour la fiche`;
-            document.getElementById('submit-btn').className = "w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm flex items-center justify-center gap-2 cursor-pointer";
+            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk text-lg"></i> Mettre à jour la fiche`;
+            document.getElementById('submit-btn').className = "w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-base sm:text-lg py-4 px-5 rounded-xl transition shadow-lg flex items-center justify-center gap-2.5 cursor-pointer";
             document.getElementById('cancel-edit-btn').classList.remove('hidden');
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -974,8 +974,8 @@
             populateDatalists();
 
             document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-400"></i> Nouveau Scan / Mouvement`;
-            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Enregistrer dans la base (TDP)`;
-            document.getElementById('submit-btn').className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm flex items-center justify-center gap-2 cursor-pointer";
+            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk text-lg"></i> Enregistrer dans la base (TDP)`;
+            document.getElementById('submit-btn').className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-base sm:text-lg py-4 px-5 rounded-xl transition shadow-lg flex items-center justify-center gap-2.5 cursor-pointer";
             document.getElementById('cancel-edit-btn').classList.add('hidden');
         }
 
@@ -1136,10 +1136,3 @@
     </script>
 </body>
 </html>
-
-<ElicitationsGroup message="Si vous souhaitez ajuster un détail précis de cette réception :">
-  <Elicitation label="Rendre la date obligatoire" query="La date de mise en service doit-elle être obligatoire si un numéro de nouveau TDP est saisi ?"/>
-  <Elicitation label="Ajouter un champ remarque" query="Veux-tu pouvoir ajouter une note ou un numéro de bon de livraison pour la réception du nouveau TDP ?"/>
-</ElicitationsGroup>
-
-<FollowUp label="Veux-tu rendre la date de mise en service obligatoire quand un nouveau TDP est saisi ?" query="Rends la date de mise en service obligatoire lorsqu'un numéro est entré dans Réception nouveau TDP."/>
