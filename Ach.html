@@ -308,12 +308,12 @@
     overflow: hidden;
   }
 
-  /* Colonnes de la carte gauche (A, B, C, D, E) */
-  .col-o { width: 34px; text-align: center; font-weight: 700; font-size: 11px; }
-  .col-n { width: 34px; text-align: center; font-weight: 700; font-size: 11px; }
-  .col-rt { width: 58px; text-align: center; font-size: 17px; font-weight: 500; }
-  .col-hl { width: 42px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
-  .col-vol { width: auto; text-align: right; padding-right: 8px !important; font-size: 16px; }
+  /* Colonnes de la carte gauche (A, B, C, D, E) — zone nom d'employé élargie, zone volume réduite */
+  .col-o { width: 82px; text-align: center; font-weight: 700; font-size: 11px; }
+  .col-n { width: 82px; text-align: center; font-weight: 700; font-size: 11px; }
+  .col-rt { width: 52px; text-align: center; font-size: 17px; font-weight: 500; }
+  .col-hl { width: 40px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
+  .col-vol { width: 68px; text-align: right; padding-right: 6px !important; font-size: 16px; }
 
   .cell-avant {
     font-size: 10px;
@@ -778,18 +778,18 @@
   .saved-date-item:last-child { border-bottom: none; }
   .saved-date-item:hover { background: #f1f5f9; }
 
-  /* Règles d'impression : pleine largeur et pleine hauteur sur UNE SEULE feuille 8.5 x 14 po */
+  /* Règles d'impression : pleine largeur (8.5 po) et pleine hauteur (14 po) sur UNE SEULE feuille */
   @page {
     size: 8.5in 14in portrait;
-    margin: 0.18in 0.22in;
+    margin: 0.15in 0.18in;
   }
 
   @media print {
     html, body, body.volume-mode {
       background: #fff !important;
       font-size: 10px !important;
-      width: 8.06in !important;
-      max-width: 8.06in !important;
+      width: 100% !important;
+      max-width: 100% !important;
       height: auto !important;
       min-height: 0 !important;
       overflow: visible !important;
@@ -814,8 +814,12 @@
       border: none !important;
       margin: 0 !important;
       padding: 0 !important;
-      width: 8.06in !important;
-      max-width: 8.06in !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 13.65in !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
       page-break-after: avoid !important;
@@ -827,27 +831,29 @@
       width: 100% !important;
     }
     .sheet-title {
-      font-size: 15px !important;
+      font-size: 16px !important;
     }
     .sheet-date-box {
-      font-size: 11.5px !important;
+      font-size: 12px !important;
     }
     .sheet-date-box input[type="date"] {
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       border: none !important;
       padding: 0 !important;
     }
-    /* Répartition équilibrée sur toute la largeur imprimable (8.06 po = ~774 px) */
+    /* Grille 3 colonnes occupant 100% de la largeur de la feuille 8.5 po */
     .main-grid {
       width: 100% !important;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 152px !important;
+      flex: 1 1 auto !important;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 156px !important;
       gap: 6px !important;
       align-items: stretch !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
     .column-stack {
-      gap: 3px !important;
+      width: 100% !important;
+      gap: 4px !important;
       justify-content: space-between !important;
       min-width: 0 !important;
     }
@@ -858,38 +864,38 @@
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
-    /* Proportions précises des 5 colonnes à l'impression (O, N, Route, Horaire, Volume) */
-    .col-o { width: 17% !important; font-size: 8.5px !important; }
-    .col-n { width: 17% !important; font-size: 8.5px !important; }
-    .col-rt { width: 14% !important; font-size: 10.5px !important; }
-    .col-hl { width: 13% !important; font-size: 9px !important; }
-    .col-vol { width: 39% !important; font-size: 10.5px !important; padding-right: 4px !important; }
+    /* Proportions des 5 colonnes à l'impression : nom d'employé élargi (56%), volume réduit (18%) */
+    .col-o { width: 28% !important; font-size: 8.5px !important; }
+    .col-n { width: 28% !important; font-size: 8.5px !important; }
+    .col-rt { width: 14% !important; font-size: 11px !important; }
+    .col-hl { width: 12% !important; font-size: 9px !important; }
+    .col-vol { width: 18% !important; font-size: 11px !important; padding-right: 3px !important; }
 
     .ach-table td {
-      height: 13.5px !important;
-      line-height: 1.0 !important;
+      height: 14.5px !important;
+      line-height: 1.05 !important;
       padding: 0 2px !important;
     }
     .vol-input {
       width: 100% !important;
-      font-size: 10.5px !important;
+      font-size: 11px !important;
     }
     .cell-avant, .cell-apres, .cell-on-header {
       font-size: 8.5px !important;
     }
     .cell-ach-name {
-      font-size: 9.5px !important;
+      font-size: 10px !important;
       padding: 1px 2px !important;
-      line-height: 1.05 !important;
+      line-height: 1.08 !important;
     }
     .ach-name-input {
       width: 100% !important;
-      font-size: 9.5px !important;
+      font-size: 10px !important;
       border: none !important;
       padding: 0 !important;
     }
     .ach-num {
-      font-size: 10.5px !important;
+      font-size: 11px !important;
     }
     .cell-remp-label {
       font-size: 8.5px !important;
@@ -900,27 +906,28 @@
       font-size: 9.5px !important;
       border-bottom: none !important;
     }
-    /* Afficher les totaux par achemineur et les statistiques de bas de page à l'impression */
+    /* Totaux par achemineur et statistiques de bas de page inclus sur la feuille */
     .ach-footer-total {
       display: table-cell !important;
       background: #f1f5f9 !important;
       font-size: 8.5px !important;
       padding: 1px 4px !important;
-      height: 13px !important;
+      height: 13.5px !important;
     }
     .extras-grid {
       width: 100% !important;
     }
     .extra-table td {
-      height: 13.5px !important;
+      height: 14.5px !important;
       padding: 0 2px !important;
     }
     .extra-rt-input {
       width: 100% !important;
-      font-size: 9.5px !important;
+      font-size: 10px !important;
     }
     .surtemps-stack {
-      gap: 7px !important;
+      width: 100% !important;
+      gap: 8px !important;
       height: 100% !important;
       justify-content: space-between !important;
     }
@@ -929,29 +936,29 @@
       table-layout: fixed !important;
     }
     .surtemps-table th {
-      height: 17px !important;
+      height: 18px !important;
       font-size: 9.5px !important;
       padding: 1px 3px !important;
       background-color: #8ea9db !important;
     }
     .surtemps-table td {
-      height: 14px !important;
+      height: 15px !important;
       padding: 0 3px !important;
     }
     .surtemps-input {
       width: 100% !important;
       font-size: 9.5px !important;
     }
-    /* Statistiques de bas de page incluses sur toute la largeur de la feuille 8.5 x 14 */
+    /* Statistiques de bas de page sur toute la largeur de la feuille 8.5 x 14 */
     .summary-strip {
       display: flex !important;
       width: 100% !important;
-      margin-top: 5px !important;
+      margin-top: 6px !important;
       padding: 5px 10px !important;
       background: #f1f5f9 !important;
       border: 1.5px solid #1e3a8a !important;
       border-radius: 4px !important;
-      font-size: 10.5px !important;
+      font-size: 11px !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
@@ -961,7 +968,7 @@
       gap: 10px !important;
     }
     .kpi-item span {
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       color: #1e3a8a !important;
     }
     .summary-tip-print-hide {
@@ -2007,7 +2014,7 @@ function renderExtrasBlock(day) {
   const ex2 = appState.days[day].extra2;
 
   function buildExtraTable(exKey, title, dataObj) {
-    let t = `<table class="extra-table">`;
+    let t = `<table class="extra-table"><colgroup><col style="width:28%;"><col style="width:28%;"><col style="width:44%;"></colgroup>`;
     t += `<tr>
       <td colspan="2" class="cell-avant">Avant</td>
       <td><input class="extra-rt-input" value="${dataObj.routes[0] || ''}" onchange="appState.days['${day}'].${exKey}.routes[0]=this.value;saveState();"></td>
@@ -2607,28 +2614,15 @@ function appliquerEchelleImpressionUnePage() {
   container.style.transform = '';
   container.style.transformOrigin = '';
   container.style.width = '';
+  container.style.maxWidth = '';
 
-  // Dimensions imprimables exactes d'une feuille Légal 8.5 x 14 po (marges 0.18in haut/bas, 0.22in gauche/droite) à 96 DPI
-  const maxPrintWidthPx = (8.5 - 0.44) * 96;   // ~773.76 px (8.06 in)
-  const maxPrintHeightPx = (14.0 - 0.36) * 96; // ~1309.44 px (13.64 in)
-
-  // Caler le conteneur sur la largeur imprimable exacte avant de mesurer sa hauteur réelle
-  container.style.width = maxPrintWidthPx + 'px';
-  container.style.maxWidth = maxPrintWidthPx + 'px';
-
-  const contentW = container.scrollWidth;
-  const contentH = container.scrollHeight;
-
-  if (contentW > 0 && contentH > 0) {
-    const scaleW = maxPrintWidthPx / contentW;
-    const scaleH = maxPrintHeightPx / contentH;
-    const scale = Math.min(scaleW, scaleH);
-    // Appliquer le facteur d'échelle optimal pour remplir toute la feuille 8.5 x 14 sans déborder sur une 2e page
-    if (scale !== 1) {
-      container.style.zoom = scale.toFixed(4);
-      // Ajuster la largeur nominale pour que largeur * zoom == maxPrintWidthPx (100% de la largeur utilisée)
-      container.style.width = (maxPrintWidthPx / scale).toFixed(1) + 'px';
-      container.style.maxWidth = (maxPrintWidthPx / scale).toFixed(1) + 'px';
+  // Pour l'onglet Volume (120 routes), ajuster uniquement la hauteur sur 13.7 po en conservant 100% de la largeur
+  if (appState.activeTab === 'Volume') {
+    const maxPrintHeightPx = (14.0 - 0.30) * 96; // 1315.2 px (13.7 in)
+    const contentH = container.scrollHeight;
+    if (contentH > maxPrintHeightPx) {
+      const scaleH = maxPrintHeightPx / contentH;
+      container.style.zoom = scaleH.toFixed(4);
     }
   }
 }
