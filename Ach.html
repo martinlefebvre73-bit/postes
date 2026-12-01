@@ -159,6 +159,42 @@
     transition: background 0.15s;
   }
   .btn:hover { background: #475569; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  /* Overlay de verrouillage pendant la sauvegarde Firebase */
+  .save-lock-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    align-items: center;
+    justify-content: center;
+  }
+  .save-lock-overlay.active {
+    display: flex;
+  }
+  .save-lock-box {
+    background: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 10px;
+    padding: 22px 28px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  }
+  .save-spinner {
+    width: 34px;
+    height: 34px;
+    border: 4px solid #dbeafe;
+    border-top-color: #1e3a8a;
+    border-radius: 50%;
+    animation: spinSave 0.8s linear infinite;
+    margin: 0 auto 12px auto;
+  }
+  @keyframes spinSave { to { transform: rotate(360deg); } }
+
   .btn-primary { background: #2563eb; border-color: #3b82f6; }
   .btn-primary:hover { background: #1d4ed8; }
   .btn-sky { background: #0284c7; border-color: #38bdf8; }
@@ -804,6 +840,39 @@
 
   const COLLECTION_NAME = "achemineurs_combine";
   let autoSaveTimer = null;
+  window.isSavingFirestore = false;
+  window.hasPendingFirestoreSave = false;
+  let currentSavePromise = null;
+
+  function setSaveUIState(isSaving, lockScreen = false) {
+      window.isSavingFirestore = isSaving;
+      const btns = ['btnSauvegarder', 'btnMiseAJour', 'btnNouvelleSemaine', 'btnEffacerHoraire'];
+      btns.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = isSaving;
+      });
+      const btnSave = document.getElementById('btnSauvegarder');
+      if (btnSave) {
+          btnSave.textContent = isSaving ? '⏳ Sauvegarde...' : '💾 Sauvegarder';
+      }
+      const overlay = document.getElementById('saveLockOverlay');
+      if (overlay) {
+          if (isSaving && lockScreen) {
+              overlay.classList.add('active');
+          } else if (!isSaving) {
+              overlay.classList.remove('active');
+          }
+      }
+  }
+
+  // Empêcher la fermeture de la page si une sauvegarde Firebase est en cours ou en attente
+  window.addEventListener('beforeunload', (e) => {
+      if (window.isSavingFirestore || window.hasPendingFirestoreSave || autoSaveTimer !== null) {
+          e.preventDefault();
+          e.returnValue = "Une sauvegarde dans Firebase est encore en cours. Voulez-vous vraiment quitter ?";
+          return e.returnValue;
+      }
+  });
 
   function setFirebaseStatusUI(status, text) {
       const dot = document.getElementById('indicatorDot');
@@ -850,8 +919,15 @@
 
   // Sauvegarde dans Firestore sous l'identifiant de la date du lundi (collection 'achemineurs_combine')
   window.sauvegarderDansFirestore = async function(isAuto = false, showPopup = false) {
-      const btn = document.getElementById('btnMiseAJour');
-      if (btn && !isAuto) btn.disabled = true;
+      if (autoSaveTimer) {
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = null;
+      }
+      // Si une sauvegarde est déjà en cours, attendre qu'elle se termine puis relancer si manuel
+      if (currentSavePromise) {
+          await currentSavePromise;
+          if (isAuto) return true;
+      }
 
       const docId = getDocIdForCurrentState();
       window.appState.weekStartDate = docId;
@@ -863,42 +939,78 @@
           updatedAt: new Date().toISOString()
       };
 
-      try {
-          await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
-          const heure = new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          const msg = `✅ Sauvegarde confirmée dans Firestore ('${COLLECTION_NAME}') sous la date du lundi : ${docId} (${heure}).`;
-          setStatusMessage(msg);
-          setFirebaseStatusUI('connected', 'Connecté à Firebase');
-          if (showPopup) {
-              alert(`Sauvegarde confirmée !
+      const lockScreen = !isAuto;
+      setSaveUIState(true, lockScreen);
+      setStatusMessage(`⏳ Sauvegarde dans Firebase en cours (semaine du ${docId})...`);
+      setFirebaseStatusUI('connecting', 'Sauvegarde en cours...');
 
-Semaine enregistrée sous le nom : ${docId}
-Heure : ${heure}`);
+      currentSavePromise = (async () => {
+          try {
+              await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
+              // Vérification de lecture dans Firestore pour confirmer que l'écriture est bien complétée
+              const verifySnap = await getDoc(doc(db, COLLECTION_NAME, docId));
+              if (!verifySnap.exists()) {
+                  throw new Error("Le document n'a pas pu être confirmé dans Firestore après l'écriture.");
+              }
+
+              window.hasPendingFirestoreSave = false;
+              const heure = new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+              const msg = `✅ Sauvegarde complétée et confirmée dans Firebase ('${COLLECTION_NAME}') — Semaine du ${docId} à ${heure}.`;
+              setStatusMessage(msg);
+              setFirebaseStatusUI('connected', `Sauvegardé (${heure})`);
+              if (showPopup) {
+                  alert(`✅ Sauvegarde complétée dans Firebase !\n\nCollection : ${COLLECTION_NAME}\nSemaine (Lundi) : ${docId}\nHeure de confirmation : ${heure}`);
+              }
+              return true;
+          } catch (err) {
+              console.error("Erreur lors de l'enregistrement dans Firestore:", err);
+              setStatusMessage(`❌ Échec de la sauvegarde dans Firebase : ${err.message}`, true);
+              setFirebaseStatusUI('offline', 'Erreur de sauvegarde');
+              if (!isAuto || showPopup) {
+                  alert("❌ Erreur lors de la sauvegarde dans Firebase :\n" + err.message);
+              }
+              return false;
+          } finally {
+              currentSavePromise = null;
+              setSaveUIState(false, false);
           }
-      } catch (err) {
-          console.error("Erreur lors de l'enregistrement dans Firestore:", err);
-          setStatusMessage(`❌ Erreur lors de l'enregistrement dans Firestore : ${err.message}`, true);
-          setFirebaseStatusUI('offline', 'Erreur de sauvegarde');
-          if (!isAuto || showPopup) alert("Erreur lors de l'enregistrement dans Firebase : " + err.message);
-      } finally {
-          if (btn && !isAuto) btn.disabled = false;
-      }
+      })();
+
+      return await currentSavePromise;
   };
 
-  window.confirmerMiseAJour = async function() {
+  // Attend la fin de toute sauvegarde en cours ou en attente avant de quitter/changer de vue
+  window.attendreFinSauvegardeFirebase = async function() {
       if (autoSaveTimer) {
           clearTimeout(autoSaveTimer);
           autoSaveTimer = null;
+          return await window.sauvegarderDansFirestore(true, false);
       }
+      if (currentSavePromise) {
+          return await currentSavePromise;
+      }
+      if (window.hasPendingFirestoreSave) {
+          return await window.sauvegarderDansFirestore(true, false);
+      }
+      return true;
+  };
+
+  window.sauvegarderManuelEtConfirmer = async function() {
+      await window.sauvegarderDansFirestore(false, true);
+  };
+
+  window.confirmerMiseAJour = async function() {
       await window.sauvegarderDansFirestore(false, true);
   };
 
   // Déclenchement automatique discret après modification (800ms)
   window.triggerFirestoreAutoSave = function() {
+      window.hasPendingFirestoreSave = true;
       if (autoSaveTimer) clearTimeout(autoSaveTimer);
-      setStatusMessage("⏳ Modification détectée — synchronisation Firestore en cours...");
+      setStatusMessage("⏳ Modification détectée — synchronisation Firebase en cours...");
+      setFirebaseStatusUI('connecting', 'Synchronisation...');
       autoSaveTimer = setTimeout(() => {
-          window.sauvegarderDansFirestore(true);
+          window.sauvegarderDansFirestore(true, false);
       }, 800);
   };
 
@@ -1114,9 +1226,10 @@ Heure : ${heure}`);
     </div>
   </div>
   <div class="toolbar-right">
-    <button class="btn btn-primary" onclick="creerSemaineSuivante()">📅 Nouvelle semaine</button>
-    <button class="btn btn-warn" onclick="effacerHorairePageActive()">🧹 Effacer horaire</button>
-    <button id="btnMiseAJour" class="btn btn-success" onclick="confirmerMiseAJour()">🔄 Mise à jour</button>
+    <button id="btnNouvelleSemaine" class="btn btn-primary" onclick="creerSemaineSuivante()">📅 Nouvelle semaine</button>
+    <button id="btnEffacerHoraire" class="btn btn-warn" onclick="effacerHorairePageActive()">🧹 Effacer horaire</button>
+    <button id="btnSauvegarder" class="btn btn-success" onclick="sauvegarderManuelEtConfirmer()">💾 Sauvegarder</button>
+    <button id="btnMiseAJour" class="btn btn-sky" onclick="confirmerMiseAJour()">🔄 Mise à jour</button>
     <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
   </div>
 </div>
@@ -1129,6 +1242,15 @@ Heure : ${heure}`);
 <div class="sheet-tabs no-print" id="tabsBar"></div>
 
 <div class="sheet-container" id="mainContainer"></div>
+
+<!-- OVERLAY DE VERROUILLAGE PENDANT LA SAUVEGARDE FIRESTORE -->
+<div id="saveLockOverlay" class="save-lock-overlay no-print">
+  <div class="save-lock-box">
+    <div class="save-spinner"></div>
+    <div id="saveLockTitle" style="font-size:16px; font-weight:700; color:#1e3a8a; margin-bottom:6px;">Sauvegarde dans Firebase en cours...</div>
+    <div id="saveLockDesc" style="font-size:13px; color:#475569;">Veuillez patienter, ne fermez pas la page avant la confirmation.</div>
+  </div>
+</div>
 
 <!-- MODALE RECUPERER / AFFICHER PAR DATE (Identique à bench (23).html) -->
 <div id="recupererModal" class="modal">
@@ -1986,6 +2108,14 @@ function syncHeaderWeekPicker() {
 
 async function changerDateDebutSemaine(pickedDateStr) {
   if (!pickedDateStr) return;
+  if (typeof window.attendreFinSauvegardeFirebase === 'function') {
+    const ok = await window.attendreFinSauvegardeFirebase();
+    if (!ok) {
+      alert("⚠️ La sauvegarde dans Firebase n'a pas pu être complétée. Changement de semaine annulé.");
+      syncHeaderWeekPicker();
+      return;
+    }
+  }
   const parts = pickedDateStr.split('-').map(Number);
   const d = new Date(parts[0], parts[1] - 1, parts[2]);
   const dayOfWeek = d.getDay(); // 0 = Dim, 1 = Lun ... 6 = Sam
@@ -2239,7 +2369,14 @@ window.renderTabs = renderTabs;
 window.renderCurrentTab = renderCurrentTab;
 
 // Crée directement la semaine suivante vierge (+7 jours à partir du lundi actuel)
-function creerSemaineSuivante() {
+async function creerSemaineSuivante() {
+  if (typeof window.attendreFinSauvegardeFirebase === 'function') {
+    const ok = await window.attendreFinSauvegardeFirebase();
+    if (!ok) {
+      alert("⚠️ La sauvegarde de la semaine actuelle dans Firebase n'est pas complétée. Création annulée.");
+      return;
+    }
+  }
   const currentMondayStr = (appState.days && appState.days['Lundi'] && appState.days['Lundi'].date)
     ? appState.days['Lundi'].date
     : (appState.weekStartDate || getCurrentWeekMondayIso());
