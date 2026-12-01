@@ -778,43 +778,199 @@
   .saved-date-item:last-child { border-bottom: none; }
   .saved-date-item:hover { background: #f1f5f9; }
 
-  /* Règles d'impression fidèles à la feuille Excel */
+  /* Règles d'impression : ajustement automatique garanti sur UNE SEULE feuille 8.5 x 14 po */
+  @page {
+    size: 8.5in 14in portrait;
+    margin: 0.18in 0.22in;
+  }
+
   @media print {
-    body, body.volume-mode { background: #fff; font-size: 11px; height: auto !important; overflow: visible !important; display: block !important; }
-    body.volume-mode .sheet-container, .detail-scroll-wrap { overflow: visible !important; height: auto !important; display: block !important; }
-    .toolbar, .firebase-status-bar, .sheet-tabs, .no-print, .ach-footer-total, .summary-strip, .ach-reset-btn, .modal { display: none !important; }
-    .sheet-container {
-      box-shadow: none;
-      border: none;
-      margin: 0;
-      padding: 0;
-      max-width: 100%;
-    }
-    .main-grid {
-      grid-template-columns: 1fr 1fr 185px;
-      gap: 10px;
-    }
-    .column-stack { gap: 5px; }
-    .ach-table td { height: 19px; padding: 0 3px; }
-    .col-rt, .vol-input { font-size: 13px; }
-    .cell-ach-name { font-size: 11px; padding: 2px !important; }
-    .ach-name-input { font-size: 11px; border: none; }
-    .ach-num { font-size: 12px; }
-    .surtemps-table td { height: 19px; }
-    .is-yellow {
-      background-color: #ffff00 !important;
+    html, body, body.volume-mode {
+      background: #fff !important;
+      font-size: 9.5px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+    }
+    body.volume-mode .sheet-container, .detail-scroll-wrap {
+      overflow: visible !important;
+      height: auto !important;
+      min-height: 0 !important;
+      display: block !important;
+      border: none !important;
+    }
+    .toolbar, .firebase-status-bar, .sheet-tabs, .no-print, .ach-reset-btn, .modal, .save-lock-overlay {
+      display: none !important;
+    }
+    .sheet-container {
+      box-shadow: none !important;
+      border: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+    .sheet-header {
+      margin-bottom: 3px !important;
+      padding: 0 !important;
+    }
+    .sheet-title {
+      font-size: 14px !important;
+    }
+    .sheet-date-box {
+      font-size: 11px !important;
+    }
+    .sheet-date-box input[type="date"] {
+      font-size: 11px !important;
+      border: none !important;
+      padding: 0 !important;
+    }
+    .main-grid {
+      grid-template-columns: 1fr 1fr 158px !important;
+      gap: 6px !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .column-stack {
+      gap: 2.5px !important;
+    }
+    .ach-table {
+      border-width: 1.5px !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .ach-table td {
+      height: 12.5px !important;
+      line-height: 1.0 !important;
+      padding: 0 2px !important;
+    }
+    .col-rt, .vol-input {
+      font-size: 10.5px !important;
+    }
+    .col-hl {
+      font-size: 9.5px !important;
+    }
+    .cell-avant, .cell-apres, .cell-on-header {
+      font-size: 8.5px !important;
+    }
+    .cell-ach-name {
+      font-size: 9.5px !important;
+      padding: 1px 2px !important;
+      line-height: 1.05 !important;
+    }
+    .ach-name-input {
+      font-size: 9.5px !important;
+      border: none !important;
+      padding: 0 !important;
+    }
+    .ach-num {
+      font-size: 10.5px !important;
+    }
+    .cell-remp-label {
+      font-size: 8.5px !important;
+      padding-top: 0 !important;
+    }
+    .remp-field {
+      font-size: 9.5px !important;
+      border-bottom: none !important;
+    }
+    /* Afficher les totaux par achemineur et les statistiques de bas de page à l'impression */
+    .ach-footer-total {
+      display: table-cell !important;
+      background: #f1f5f9 !important;
+      font-size: 8.5px !important;
+      padding: 0 4px !important;
+      height: 12px !important;
+    }
+    .extra-table td {
+      height: 12.5px !important;
+      padding: 0 2px !important;
+    }
+    .extra-rt-input {
+      font-size: 9.5px !important;
+    }
+    .surtemps-stack {
+      gap: 6px !important;
+    }
+    .surtemps-table th {
+      height: 16px !important;
+      font-size: 9.5px !important;
+      padding: 1px 4px !important;
+      background-color: #8ea9db !important;
+    }
+    .surtemps-table td {
+      height: 13px !important;
+      padding: 0 3px !important;
+    }
+    .surtemps-input {
+      font-size: 9.5px !important;
+    }
+    /* Statistiques de bas de page incluses sur la feuille 8.5 x 14 */
+    .summary-strip {
+      display: flex !important;
+      margin-top: 4px !important;
+      padding: 4px 8px !important;
+      background: #f1f5f9 !important;
+      border: 1.5px solid #1e3a8a !important;
+      border-radius: 4px !important;
+      font-size: 10px !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .summary-kpi {
+      width: 100% !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+    }
+    .kpi-item span {
+      font-size: 11px !important;
+      color: #1e3a8a !important;
+    }
+    .summary-tip-print-hide {
+      display: none !important;
+    }
+    .is-yellow {
+      background-color: #ffff00 !important;
     }
     .cell-apres {
       background-color: #d9d9d9 !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
     }
-    .surtemps-table th {
-      background-color: #8ea9db !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
+    /* Ajustement ultra-compact si impression de l'onglet Volume */
+    .frozen-summary-zone {
+      padding-bottom: 2px !important;
+      margin-bottom: 2px !important;
+    }
+    .detail-section-header {
+      margin: 2px 0 !important;
+    }
+    .detail-section-header h3 {
+      font-size: 11px !important;
+    }
+    .ach-summary-table th, .ach-summary-table td {
+      padding: 0.5px 2px !important;
+      font-size: 7.5px !important;
+      line-height: 1.0 !important;
+    }
+    .vol-table th, .vol-table td {
+      padding: 0 2px !important;
+      font-size: 7px !important;
+      line-height: 1.0 !important;
+    }
+    .vol-cell-input, .temps-cell-input {
+      width: 38px !important;
+      font-size: 7px !important;
+      padding: 0 1px !important;
+      border: none !important;
+      height: 10px !important;
     }
   }
 </style>
@@ -1230,7 +1386,7 @@
     <button id="btnEffacerHoraire" class="btn btn-warn" onclick="effacerHorairePageActive()">🧹 Effacer horaire</button>
     <button id="btnSauvegarder" class="btn btn-success" onclick="sauvegarderManuelEtConfirmer()">💾 Sauvegarder</button>
     <button id="btnMiseAJour" class="btn btn-sky" onclick="confirmerMiseAJour()">🔄 Mise à jour</button>
-    <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+    <button class="btn btn-primary" onclick="imprimerFeuilleActive()">🖨️ Imprimer</button>
   </div>
 </div>
 
@@ -1902,13 +2058,13 @@ function renderDaySheet(day) {
       <div>${surtempsHtml}</div>
     </div>
 
-    <div class="summary-strip no-print">
+    <div class="summary-strip">
       <div class="summary-kpi">
         <div class="kpi-item">Total Colis Journée : <span id="dayTotalColis">0</span></div>
         <div class="kpi-item">Routes actives : <span id="dayActiveRoutes">0</span> / 120</div>
         <div class="kpi-item">Moyenne / Achemineur : <span id="dayAvgAch">0</span></div>
       </div>
-      <div style="font-size:11px; color:#475569;">
+      <div class="summary-tip-print-hide" style="font-size:11px; color:#475569;">
         Astuce : Utilisez les <b>flèches du clavier (↑ ↓ ← →)</b> ou <b>Entrée</b> pour changer de case • Cliquez sur le <b>nom</b> ou <b>remplacant:</b> pour modifier • Clic <b>O / N</b> • Clic colonne centrale = <b>jaune</b>
       </div>
     </div>
@@ -2409,6 +2565,57 @@ async function creerSemaineSuivante() {
   renderCurrentTab();
 }
 window.creerSemaineSuivante = creerSemaineSuivante;
+
+function appliquerEchelleImpressionUnePage() {
+  const container = document.getElementById('mainContainer');
+  if (!container) return;
+  container.style.zoom = '';
+  container.style.transform = '';
+  container.style.transformOrigin = '';
+  container.style.width = '';
+
+  // Dimensions imprimables exactes d'une feuille Légal 8.5 x 14 po (avec marges 0.18in / 0.22in) à 96 DPI
+  const maxPrintWidthPx = (8.5 - 0.44) * 96;   // ~773 px
+  const maxPrintHeightPx = (14.0 - 0.36) * 96; // ~1309 px
+
+  // Mesurer le contenu en mode compact
+  const rect = container.getBoundingClientRect();
+  const contentW = Math.max(container.scrollWidth, rect.width);
+  const contentH = Math.max(container.scrollHeight, rect.height);
+
+  if (contentW > 0 && contentH > 0) {
+    const scaleW = maxPrintWidthPx / contentW;
+    const scaleH = maxPrintHeightPx / contentH;
+    const scale = Math.min(1, scaleW, scaleH);
+    if (scale < 1) {
+      // 'zoom' est supporté nativement par Chrome/Edge/Safari pour réduire le flux de mise en page sur 1 page
+      container.style.zoom = scale.toFixed(4);
+    }
+  }
+}
+
+function reinitialiserEchelleImpression() {
+  const container = document.getElementById('mainContainer');
+  if (!container) return;
+  container.style.zoom = '';
+  container.style.transform = '';
+  container.style.transformOrigin = '';
+  container.style.width = '';
+}
+
+window.addEventListener('beforeprint', appliquerEchelleImpressionUnePage);
+window.addEventListener('afterprint', reinitialiserEchelleImpression);
+
+function imprimerFeuilleActive() {
+  if (appState.activeTab === 'Volume') {
+    updateVolumeSummaryOnly();
+  } else {
+    updateTotalsOnly();
+  }
+  appliquerEchelleImpressionUnePage();
+  window.print();
+}
+window.imprimerFeuilleActive = imprimerFeuilleActive;
 
 // Initialisation
 renderTabs();
