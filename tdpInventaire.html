@@ -170,7 +170,7 @@
                 <!-- Route -->
                 <div>
                     <label class="block text-sm font-medium text-beigeMuted mb-1">Route</label>
-                    <input type="text" id="route-input" list="route-list" placeholder="Choisir ou taper..." class="w-full border border-gray-600 bg-luxuryBlack text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required autocomplete="off">
+                    <input type="text" id="route-input" list="route-list" placeholder="Choisir ou taper (ex: 12 ou spare)..." class="w-full border border-gray-600 bg-luxuryBlack text-white rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required autocomplete="off">
                     <datalist id="route-list"></datalist>
                 </div>
 
@@ -195,13 +195,24 @@
 
                     <div id="reparation-fields" class="hidden space-y-3 pt-2 border-t border-amber-600/30">
                         <div>
-                            <label class="block text-xs font-semibold text-amber-300 mb-1">Numéro de série de l'appareil remplaçant</label>
-                            <input type="text" id="remplacant-serial-input" list="serial-list" placeholder="Scanner/Entrer le n° du remplaçant" class="w-full border border-amber-500 bg-luxuryBlack text-white rounded-lg p-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" autocomplete="off">
+                            <label class="block text-xs font-semibold text-amber-300 mb-1">Nouveau TDP pour cette route (Appareil remplaçant)</label>
+                            <input type="text" id="remplacant-serial-input" list="serial-list" placeholder="Scanner/Entrer le TDP remplaçant" class="w-full border border-amber-500 bg-luxuryBlack text-white rounded-lg p-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" autocomplete="off">
+                            <p class="text-[11px] text-amber-200/80 mt-1">Sa fiche passera de « spare » à la route sélectionnée (ou sera créée sur cette route).</p>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-amber-300 mb-1">Numéro de Tracking (Expédition)</label>
-                            <input type="text" id="tracking-input" placeholder="Ex: Numéro de suivi d'expédition" class="w-full border border-amber-500 bg-luxuryBlack text-white rounded-lg p-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" autocomplete="off">
+
+                        <!-- Réception nouveau TDP -->
+                        <div class="bg-blue-950/40 border border-blue-500/40 p-2.5 rounded-lg space-y-2">
+                            <label class="block text-xs font-semibold text-blue-300">
+                                <i class="fa-solid fa-box-open mr-1"></i> Réception nouveau TDP
+                            </label>
+                            <input type="text" id="reception-nouveau-tdp-input" list="serial-list" placeholder="N° de série du nouveau TDP reçu (optionnel)" class="w-full border border-blue-500 bg-luxuryBlack text-white rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" autocomplete="off">
+                            <div>
+                                <label class="block text-[11px] font-medium text-blue-200 mb-1">Date de mise en service (nouveau TDP)</label>
+                                <input type="date" id="date-mise-en-service-nouveau-input" class="w-full border border-blue-500 bg-luxuryBlack text-white rounded-lg p-1.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                            <p class="text-[11px] text-blue-200/80">Crée automatiquement sa fiche dans la route « spare » avec la raison d'arrivée liée à cette réparation.</p>
                         </div>
+
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="block text-xs font-semibold text-amber-300 mb-1">Date de départ</label>
@@ -310,7 +321,7 @@
                                 <th class="p-2.5 font-semibold">Date Enreg.</th>
                                 <th class="p-2.5 font-semibold">Route</th>
                                 <th class="p-2.5 font-semibold">Mise en fonction / Retrait</th>
-                                <th class="p-2.5 font-semibold">Réparation (Départ / Retour)</th>
+                                <th class="p-2.5 font-semibold">Réparation / Origine</th>
                                 <th class="p-2.5 font-semibold">Statut / Rôle</th>
                             </tr>
                         </thead>
@@ -334,7 +345,7 @@
                                 <th class="p-2.5 font-semibold">N° Série Appareil</th>
                                 <th class="p-2.5 font-semibold">Route d'origine</th>
                                 <th class="p-2.5 font-semibold">Appareil Remplaçant</th>
-                                <th class="p-2.5 font-semibold">N° Tracking</th>
+                                <th class="p-2.5 font-semibold">Nouveau TDP reçu</th>
                                 <th class="p-2.5 font-semibold">Date de départ</th>
                                 <th class="p-2.5 font-semibold text-center">Jours écoulés</th>
                             </tr>
@@ -398,7 +409,7 @@
         ];
 
         const routesList = [
-            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+            "spare", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
             "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
             "31", "32", "33", "34", "35", "36", "37", "38", "40", "42", "44", "46", "48", "50",
             "52", "54", "56", "58", "60", "62", "64", "66", "68", "70", "72", "74", "76", "78",
@@ -450,7 +461,8 @@
             filterRouteSelect.innerHTML = '<option value="">-- Choisir une route --</option>';
             routesList.forEach(r => {
                 const opt = document.createElement('option');
-                opt.value = r; opt.textContent = `Route ${r}`;
+                opt.value = r;
+                opt.textContent = r === 'spare' ? 'Route spare' : `Route ${r}`;
                 if (r === currentFilterRoute) opt.selected = true;
                 filterRouteSelect.appendChild(opt);
             });
@@ -498,7 +510,8 @@
             } else {
                 reparationFields.classList.add('hidden');
                 document.getElementById('remplacant-serial-input').value = '';
-                document.getElementById('tracking-input').value = '';
+                document.getElementById('reception-nouveau-tdp-input').value = '';
+                document.getElementById('date-mise-en-service-nouveau-input').value = '';
                 document.getElementById('date-depart-reparation-input').value = '';
                 dateRetourInput.value = '';
                 document.getElementById('route-retour-input').value = '';
@@ -532,6 +545,9 @@
                     }
                     if (l.remplacantSerial && !serialNumbersList.includes(l.remplacantSerial)) {
                         serialNumbersList.push(l.remplacantSerial);
+                    }
+                    if (l.receptionNouveauTdp && !serialNumbersList.includes(l.receptionNouveauTdp)) {
+                        serialNumbersList.push(l.receptionNouveauTdp);
                     }
                 });
 
@@ -600,11 +616,16 @@
                 }
 
                 let statusBadge = `<span class="bg-green-950 text-green-300 border border-green-700 text-xs px-2.5 py-1 rounded-full font-medium">Actif</span>`;
+                if (log.raisonArrivee) {
+                    statusBadge = `
+                        <div class="space-y-1">
+                            <span class="bg-blue-950 text-blue-300 border border-blue-700 text-xs px-2.5 py-1 rounded-full font-medium inline-block">Nouveau reçu</span>
+                            <div class="text-xs text-blue-200/80">${log.raisonArrivee}</div>
+                        </div>
+                    `;
+                }
                 if (log.enReparation) {
                     let repDetails = `Départ : ${log.dateDepartReparation || '-'}`;
-                    if (log.tracking) {
-                        repDetails += `<br>Tracking : <strong class="text-amber-400">${log.tracking}</strong>`;
-                    }
                     if (log.dateRetourReparation) {
                         repDetails += `<br>Retour : ${log.dateRetourReparation} (Route ${log.routeRetour || '-'})`;
                     }
@@ -613,14 +634,17 @@
                             <span class="bg-amber-950 text-amber-300 border border-amber-700 text-xs px-2.5 py-1 rounded-full font-medium inline-block">${log.dateRetourReparation ? 'Réparé / Retourné' : 'En réparation'}</span>
                             <div class="text-xs text-gray-400">${repDetails}</div>
                             ${log.remplacantSerial ? `<div class="text-xs text-gray-400">Remplaçant : <strong class="text-blue-400">${log.remplacantSerial}</strong></div>` : ''}
+                            ${log.receptionNouveauTdp ? `<div class="text-xs text-gray-400">Nouveau TDP reçu : <strong class="text-emerald-400">${log.receptionNouveauTdp}</strong></div>` : ''}
                         </div>
                     `;
                 }
 
+                const routeLabel = log.route === 'spare' ? 'Route spare' : `Route ${log.route}`;
+
                 tr.innerHTML = `
                     <td class="p-2.5 text-xs text-gray-400 whitespace-nowrap">${dateStr}</td>
                     <td class="p-2.5 font-semibold text-white">${log.serialNumber}</td>
-                    <td class="p-2.5 text-blue-400 font-medium">Route ${log.route}</td>
+                    <td class="p-2.5 text-blue-400 font-medium">${routeLabel}</td>
                     <td class="p-2.5 text-gray-300 text-xs">${log.miseEnFonction || '-'}</td>
                     <td class="p-2.5 text-gray-300 text-xs">${log.dateRetrait || '-'}</td>
                     <td class="p-2.5">${statusBadge}</td>
@@ -658,7 +682,8 @@
                         serialNumber: log.serialNumber,
                         miseEnFonction: log.miseEnFonction || '-',
                         dateRetrait: log.dateRetrait || '-',
-                        status: log.enReparation ? 'Réparation' : 'Actif'
+                        status: log.enReparation ? 'Réparation' : (log.raisonArrivee ? 'Nouveau reçu' : 'Actif'),
+                        raisonArrivee: log.raisonArrivee || ''
                     });
                 }
                 if (log.routeRetour === selectedRoute && log.dateRetourReparation) {
@@ -669,7 +694,8 @@
                         serialNumber: log.serialNumber,
                         miseEnFonction: log.dateRetourReparation,
                         dateRetrait: '-',
-                        status: 'Retour Réparation'
+                        status: 'Retour Réparation',
+                        raisonArrivee: ''
                     });
                 }
             });
@@ -688,9 +714,12 @@
 
                 let badgeColor = "bg-green-950 text-green-300 border-green-700";
                 if(ev.status === 'Réparation') badgeColor = "bg-amber-950 text-amber-300 border-amber-700";
-                if(ev.status === 'Retour Réparation') badgeColor = "bg-blue-950 text-blue-300 border-blue-700";
+                if(ev.status === 'Retour Réparation' || ev.status === 'Nouveau reçu') badgeColor = "bg-blue-950 text-blue-300 border-blue-700";
 
                 let statusBadge = `<span class="${badgeColor} border text-xs px-2 py-0.5 rounded-full font-medium">${ev.status}</span>`;
+                if (ev.raisonArrivee) {
+                    statusBadge += `<div class="text-[11px] text-blue-200/80 mt-1">${ev.raisonArrivee}</div>`;
+                }
 
                 tr.innerHTML = `
                     <td class="p-2.5 text-xs text-gray-400 whitespace-nowrap">${ev.dateStr}</td>
@@ -714,7 +743,9 @@
                 return;
             }
 
-            const serialLogs = cachedLogs.filter(l => l.serialNumber === selectedSerial || l.remplacantSerial === selectedSerial);
+            const serialLogs = cachedLogs.filter(
+                l => l.serialNumber === selectedSerial || l.remplacantSerial === selectedSerial || l.receptionNouveauTdp === selectedSerial
+            );
 
             if (serialLogs.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Aucun historique trouvé pour l'appareil ${selectedSerial}.</td></tr>`;
@@ -732,18 +763,24 @@
                 }
 
                 let roleText = `<strong class="text-white">${log.serialNumber}</strong>`;
-                if (log.remplacantSerial === selectedSerial) {
+                if (log.remplacantSerial === selectedSerial && log.serialNumber !== selectedSerial) {
                     roleText = `<strong class="text-amber-300">${log.remplacantSerial}</strong> <span class="text-xs text-gray-400">(Remplaçant)</span>`;
+                } else if (log.receptionNouveauTdp === selectedSerial && log.serialNumber !== selectedSerial) {
+                    roleText = `<strong class="text-emerald-300">${log.receptionNouveauTdp}</strong> <span class="text-xs text-gray-400">(Nouveau TDP reçu)</span>`;
                 }
 
                 let repInfo = '<span class="text-gray-500">-</span>';
                 if (log.enReparation) {
-                    repInfo = `<div class="text-xs text-amber-300">Départ : ${log.dateDepartReparation || 'N/C'}<br>Tracking : ${log.tracking || '-'}<br>Retour : ${log.dateRetourReparation || 'En cours'}<br>Route retour : ${log.routeRetour || '-'}</div>`;
+                    repInfo = `<div class="text-xs text-amber-300">Départ : ${log.dateDepartReparation || 'N/C'}<br>Retour : ${log.dateRetourReparation || 'En cours'}<br>Route retour : ${log.routeRetour || '-'}</div>`;
+                } else if (log.raisonArrivee) {
+                    repInfo = `<div class="text-xs text-blue-300">${log.raisonArrivee}</div>`;
                 }
+
+                const routeLabel = log.route === 'spare' ? 'Route spare' : `Route ${log.route}`;
 
                 tr.innerHTML = `
                     <td class="p-2.5 text-xs text-gray-400 whitespace-nowrap">${dateStr}</td>
-                    <td class="p-2.5 text-blue-400 font-medium">Route ${log.route} ${log.routeRetour ? `<br><span class="text-xs text-emerald-400">-> Route ${log.routeRetour} (Retour)</span>` : ''}</td>
+                    <td class="p-2.5 text-blue-400 font-medium">${routeLabel} ${log.routeRetour ? `<br><span class="text-xs text-emerald-400">-> Route ${log.routeRetour} (Retour)</span>` : ''}</td>
                     <td class="p-2.5 text-gray-300 text-xs">Mise en fct: ${log.miseEnFonction || '-'}<br>Retrait: ${log.dateRetrait || '-'}</td>
                     <td class="p-2.5 text-xs">${repInfo}</td>
                     <td class="p-2.5 text-xs">${roleText}</td>
@@ -757,7 +794,6 @@
             const tbody = document.getElementById('table-body-reparation');
             const badge = document.getElementById('reparation-count-badge');
 
-            // Filtrer les entrées qui sont en réparation et sans date de retour renseignée
             const activeRepairs = cachedLogs.filter(log => log.enReparation && (!log.dateRetourReparation || log.dateRetourReparation.trim() === ""));
 
             badge.textContent = `${activeRepairs.length} en cours`;
@@ -786,11 +822,13 @@
                     }
                 }
 
+                const routeLabel = log.route === 'spare' ? 'Route spare' : `Route ${log.route || '-'}`;
+
                 tr.innerHTML = `
                     <td class="p-2.5 font-semibold text-white">${log.serialNumber || '-'}</td>
-                    <td class="p-2.5 text-blue-400 font-medium">Route ${log.route || '-'}</td>
+                    <td class="p-2.5 text-blue-400 font-medium">${routeLabel}</td>
                     <td class="p-2.5 text-gray-300 text-xs">${log.remplacantSerial || '<span class="text-gray-500">Aucun</span>'}</td>
-                    <td class="p-2.5 text-amber-300 font-mono text-xs">${log.tracking || '<span class="text-gray-500">Non renseigné</span>'}</td>
+                    <td class="p-2.5 text-emerald-300 text-xs">${log.receptionNouveauTdp || '<span class="text-gray-500">-</span>'}</td>
                     <td class="p-2.5 text-gray-300 text-xs">${log.dateDepartReparation || '-'}</td>
                     <td class="p-2.5 text-center font-bold text-amber-300">${joursEcoules}</td>
                 `;
@@ -812,11 +850,8 @@
             rows.forEach(row => {
                 let cols = row.querySelectorAll('th, td');
                 let data = [];
-                cols.forEach((col, index) => {
-                    // Ignorer la colonne Actions (dernière colonne du tableau global)
+                cols.forEach((col) => {
                     if (col.classList.contains('no-print')) return;
-                    
-                    // Nettoyer le texte (enlever les sauts de ligne HTML et guillemets)
                     let text = col.innerText.replace(/(\r\n|\n|\r)/gm, " ").replace(/"/g, '""');
                     data.push(`"${text}"`);
                 });
@@ -881,7 +916,8 @@
             if (log.enReparation) {
                 reparationFields.classList.remove('hidden');
                 document.getElementById('remplacant-serial-input').value = log.remplacantSerial || '';
-                document.getElementById('tracking-input').value = log.tracking || '';
+                document.getElementById('reception-nouveau-tdp-input').value = log.receptionNouveauTdp || '';
+                document.getElementById('date-mise-en-service-nouveau-input').value = log.dateMiseEnServiceNouveau || '';
                 document.getElementById('date-depart-reparation-input').value = log.dateDepartReparation || '';
                 dateRetourInput.value = log.dateRetourReparation || '';
                 if (log.dateRetourReparation) {
@@ -894,7 +930,8 @@
             } else {
                 reparationFields.classList.add('hidden');
                 document.getElementById('remplacant-serial-input').value = '';
-                document.getElementById('tracking-input').value = '';
+                document.getElementById('reception-nouveau-tdp-input').value = '';
+                document.getElementById('date-mise-en-service-nouveau-input').value = '';
                 document.getElementById('date-depart-reparation-input').value = '';
                 dateRetourInput.value = '';
                 routeRetourContainer.classList.add('hidden');
@@ -949,7 +986,8 @@
                 (log.serialNumber && log.serialNumber.toLowerCase().includes(term)) ||
                 (log.route && log.route.toLowerCase().includes(term)) ||
                 (log.remplacantSerial && log.remplacantSerial.toLowerCase().includes(term)) ||
-                (log.tracking && log.tracking.toLowerCase().includes(term))
+                (log.receptionNouveauTdp && log.receptionNouveauTdp.toLowerCase().includes(term)) ||
+                (log.raisonArrivee && log.raisonArrivee.toLowerCase().includes(term))
             );
             renderGlobalTable(filtered);
         });
@@ -984,13 +1022,19 @@
             const dateRetrait = document.getElementById('date-retrait-input').value;
             const enReparation = reparationCheckbox.checked;
             const remplacantSerial = document.getElementById('remplacant-serial-input').value.trim();
-            const tracking = document.getElementById('tracking-input').value.trim();
+            const receptionNouveauTdp = document.getElementById('reception-nouveau-tdp-input').value.trim();
+            const dateMiseEnServiceNouveau = document.getElementById('date-mise-en-service-nouveau-input').value;
             const dateDepartReparation = document.getElementById('date-depart-reparation-input').value;
             const dateRetourReparation = dateRetourInput.value;
             const routeRetour = document.getElementById('route-retour-input').value.trim();
 
             if (enReparation && dateRetourReparation && !routeRetour) {
                 alert("Veuillez indiquer la route associée lors du retour de réparation.");
+                return;
+            }
+
+            if (enReparation && !remplacantSerial) {
+                alert("Veuillez indiquer le nouveau TDP remplaçant pour cette route.");
                 return;
             }
 
@@ -1001,7 +1045,8 @@
                 dateRetrait,
                 enReparation,
                 remplacantSerial: enReparation ? remplacantSerial : "",
-                tracking: enReparation ? tracking : "",
+                receptionNouveauTdp: enReparation ? receptionNouveauTdp : "",
+                dateMiseEnServiceNouveau: enReparation ? dateMiseEnServiceNouveau : "",
                 dateDepartReparation: enReparation ? dateDepartReparation : "",
                 dateRetourReparation: enReparation ? dateRetourReparation : "",
                 routeRetour: (enReparation && dateRetourReparation) ? routeRetour : ""
@@ -1011,16 +1056,76 @@
                 serialNumbersList.push(remplacantSerial);
             }
 
+            if (enReparation && receptionNouveauTdp && !serialNumbersList.includes(receptionNouveauTdp)) {
+                serialNumbersList.push(receptionNouveauTdp);
+            }
+
             try {
                 if (editingId) {
                     await updateDoc(doc(db, "TDP", editingId), entryData);
-                    alert("Fiche mise à jour avec succès !");
                 } else {
                     entryData.timestamp = serverTimestamp();
                     await addDoc(collection(db, "TDP"), entryData);
-                    alert("Scan / Mouvement enregistré avec succès dans Firestore (TDP) !");
                 }
-                
+
+                // 1. Transition du TDP remplaçant de 'spare' vers la route du départ en réparation
+                if (enReparation && remplacantSerial) {
+                    const spareFiche = cachedLogs.find(
+                        l => l.serialNumber === remplacantSerial && (l.route || '').toString().toLowerCase() === 'spare'
+                    );
+
+                    const replacementDate = dateDepartReparation || miseEnFonction || "";
+
+                    if (spareFiche) {
+                        await updateDoc(doc(db, "TDP", spareFiche.id), {
+                            route: route,
+                            miseEnFonction: replacementDate || spareFiche.miseEnFonction || "",
+                            enReparation: false
+                        });
+                    } else {
+                        await addDoc(collection(db, "TDP"), {
+                            serialNumber: remplacantSerial,
+                            route: route,
+                            miseEnFonction: replacementDate,
+                            dateRetrait: "",
+                            enReparation: false,
+                            remplacantSerial: "",
+                            dateDepartReparation: "",
+                            dateRetourReparation: "",
+                            routeRetour: "",
+                            timestamp: serverTimestamp()
+                        });
+                    }
+                }
+
+                // 2. Réception nouveau TDP -> création automatique dans la route 'spare' avec la raison d'arrivée
+                if (enReparation && receptionNouveauTdp) {
+                    const existingNewTdpSpare = cachedLogs.find(
+                        l => l.serialNumber === receptionNouveauTdp && (l.route || '').toString().toLowerCase() === 'spare'
+                    );
+
+                    const motifArrivee = `Réception suite au départ en réparation de ${serialNumber} (Route ${route})`;
+                    const serviceDate = dateMiseEnServiceNouveau || dateDepartReparation || new Date().toISOString().split('T')[0];
+
+                    if (!existingNewTdpSpare) {
+                        await addDoc(collection(db, "TDP"), {
+                            serialNumber: receptionNouveauTdp,
+                            route: "spare",
+                            miseEnFonction: serviceDate,
+                            dateRetrait: "",
+                            enReparation: false,
+                            remplacantSerial: "",
+                            dateDepartReparation: "",
+                            dateRetourReparation: "",
+                            routeRetour: "",
+                            raisonArrivee: motifArrivee,
+                            appareilRemplaceReparation: serialNumber,
+                            timestamp: serverTimestamp()
+                        });
+                    }
+                }
+
+                alert(editingId ? "Fiche mise à jour avec succès !" : "Scan / Mouvement enregistré avec succès dans Firestore (TDP) !");
                 resetForm();
                 loadLogs();
             } catch (error) {
@@ -1031,3 +1136,10 @@
     </script>
 </body>
 </html>
+
+<ElicitationsGroup message="Si vous souhaitez ajuster un détail précis de cette réception :">
+  <Elicitation label="Rendre la date obligatoire" query="La date de mise en service doit-elle être obligatoire si un numéro de nouveau TDP est saisi ?"/>
+  <Elicitation label="Ajouter un champ remarque" query="Veux-tu pouvoir ajouter une note ou un numéro de bon de livraison pour la réception du nouveau TDP ?"/>
+</ElicitationsGroup>
+
+<FollowUp label="Veux-tu rendre la date de mise en service obligatoire quand un nouveau TDP est saisi ?" query="Rends la date de mise en service obligatoire lorsqu'un numéro est entré dans Réception nouveau TDP."/>
