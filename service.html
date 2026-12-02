@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rapport du chauffeur sur les défauts du véhicule — Postes Canada</title>
   
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- html2pdf.js pour la génération et l'export PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <!-- FontAwesome for icons -->
@@ -271,6 +272,16 @@
       </div>
     </div>
 
+    <!-- Code QR du véhicule au bas de la feuille (inclus à l'impression et dans le PDF) -->
+    <div id="qrFooterSection" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #94a3b8; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+      <div style="text-align: right; font-size: 9px; color: #334155;">
+        <div style="font-weight: bold; text-transform: uppercase;">Suivi Garage QR</div>
+        <div id="qrCamionLabel" style="font-size: 11px; font-weight: bold; color: #000;">Véhicule : —</div>
+        <div style="font-size: 8px; color: #64748b;">Scanner pour entrée / sortie</div>
+      </div>
+      <div id="qrServiceContainer" style="width: 68px; height: 68px; padding: 3px; border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;"></div>
+    </div>
+
   </div>
 
   <!-- ZONE DE SUIVI OPÉRATIONNEL (HORS IMPRESSION ET HORS PDF) -->
@@ -325,6 +336,34 @@
     // Conserve l'ID du document Firestore actif pour éviter les doublons lors des mises à jour
     let currentDocId = null;
 
+
+    function mettreAJourQRService() {
+      const num = (document.getElementById('numVehicule')?.value || '').trim();
+      const container = document.getElementById('qrServiceContainer');
+      const label = document.getElementById('qrCamionLabel');
+      const section = document.getElementById('qrFooterSection');
+      if (!container || !label || !section) return;
+
+      container.innerHTML = '';
+      if (!num) {
+        label.textContent = 'Véhicule : —';
+        section.style.opacity = '0.35';
+        return;
+      }
+
+      section.style.opacity = '1';
+      label.textContent = `Véhicule #${num}`;
+      const urlGarage = `https://martinlefebvre73-bit.github.io/postes/garage.html?camion=${encodeURIComponent(num)}`;
+      new QRCode(container, {
+        text: urlGarage,
+        width: 60,
+        height: 60,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
     function majBadgeDossier() {
       const badge = document.getElementById('badgeDossierActif');
       if (badge) {
@@ -363,6 +402,7 @@
       document.getElementById('returned').checked = !!docData.formulaireRetourne;
       document.getElementById('dateDepart').value = docData.dateDepart || '';
       document.getElementById('dateRetour').value = docData.dateRetour || '';
+      mettreAJourQRService();
     }
 
     // Bouton Nouveau (réinitialise le formulaire et détache le docId)
@@ -384,6 +424,7 @@
       document.getElementById('supervisorDate').value = '';
       document.getElementById('dateDepart').value = '';
       document.getElementById('dateRetour').value = '';
+      mettreAJourQRService();
       showToast("Nouveau formulaire vierge prêt.");
     });
 
@@ -589,11 +630,15 @@
       }
     });
 
+    document.getElementById('numVehicule').addEventListener('input', mettreAJourQRService);
+    document.getElementById('numVehicule').addEventListener('change', mettreAJourQRService);
+
     // Initialisation au chargement : supporte ?docId=... ET ?camion=...
     document.addEventListener("DOMContentLoaded", async () => {
       document.querySelectorAll('.champ-date-aujourdhui').forEach(input => {
         input.value = '';
       });
+      mettreAJourQRService();
 
       const params = new URLSearchParams(window.location.search);
       const docIdUrl = params.get("docId");
