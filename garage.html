@@ -144,6 +144,7 @@
 
       await updateDoc(doc(db, "camion", docId), {
         dateRetour: horodatageRetour,
+        anomalieReglee: true,
         statutGarage: "retourne",
         modifieLe: serverTimestamp()
       });
@@ -179,7 +180,8 @@
         let ficheOuverte = null;
         snap.forEach((d) => {
           const data = d.data();
-          if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
+          const estReglee = !!data.anomalieReglee || !!(data.dateRetour && data.dateRetour.trim() !== "");
+          if (data.dateDepart && !estReglee) {
             if (!ficheOuverte || (data.dateDepart > ficheOuverte.data.dateDepart)) {
               ficheOuverte = { id: d.id, data };
             }
@@ -212,6 +214,10 @@
             formulaireRetourne: false,
             dateDepart: horodatage,
             dateRetour: "",
+            anomalieMineure: false,
+            anomalieMajeure: false,
+            categorieAnomalie: "non_classe",
+            anomalieReglee: false,
             statutGarage: "en_cours",
             creeLe: serverTimestamp()
           };
@@ -297,6 +303,17 @@
       return `${String(tsSeconds).padStart(12, "0")}_${dateRef}`;
     }
 
+    function construireBadgeCategorie(data) {
+      const cat = (data.categorieAnomalie || "").toLowerCase();
+      if (data.anomalieMajeure || cat === "majeur") {
+        return `<span style="background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">MAJEUR</span>`;
+      }
+      if (data.anomalieMineure || cat === "mineur") {
+        return `<span style="background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">MINEUR</span>`;
+      }
+      return `<span style="background:rgba(148,163,184,0.15); color:#94a3b8; padding:2px 6px; border-radius:4px; font-size:10px; white-space:nowrap;">Non classé</span>`;
+    }
+
     async function chargerListeEnCours() {
       const conteneur = document.getElementById("listeEnCours");
       try {
@@ -315,7 +332,8 @@
             }
           }
 
-          if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
+          const estReglee = !!data.anomalieReglee || !!(data.dateRetour && data.dateRetour.trim() !== "");
+          if (data.dateDepart && !estReglee) {
             enCours.push({ id: d.id, ...data });
           }
         });
@@ -328,16 +346,18 @@
         }
 
         let html = `<table>
-          <thead><tr><th>Camion</th><th>Entrée</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
+          <thead><tr><th>Camion</th><th>Catégorie</th><th>Entrée</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
 
         for (const item of enCours) {
           const num = (item.numVehicule || "").trim();
           const dossierRecent = plusRecentParCamion.get(num) || item;
           const cibleDocId = dossierRecent.id;
+          const badgeHtml = construireBadgeCategorie(dossierRecent);
           const defautCourt = (dossierRecent.descriptionDefaut || item.descriptionDefaut || "Non saisi").slice(0, 32);
           html += `<tr>
             <td><strong>#${num}</strong></td>
-            <td>${(item.dateDepart || "").replace("T", " ")}</td>
+            <td>${badgeHtml}</td>
+            <td style="white-space:nowrap;">${(item.dateDepart || "").replace("T", " ")}</td>
             <td>${defautCourt}</td>
             <td>
               <div class="row" style="gap:5px; flex-wrap:nowrap;">
