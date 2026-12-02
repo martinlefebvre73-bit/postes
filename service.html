@@ -477,9 +477,17 @@
       }
     });
 
-    // Search from Firebase Firestore (Sans orderBy composite pour éviter les erreurs d'index)
+    function normaliserCamion(valeur) {
+      return String(valeur ?? "").replace(/\s+/g, "").trim().toLowerCase();
+    }
+
+    function obtenirTimestampDoc(data) {
+      return data.modifieLe?.seconds || data.creeLe?.seconds || 0;
+    }
+
+    // Search from Firebase Firestore (Exacte puis souple : préfixes, espaces et casse)
     document.getElementById('btnRecherche').addEventListener('click', async () => {
-      const saisieRecherche = prompt("Entrez un numéro de véhicule (ex: 7299) ou une date (AAAA-MM-JJ) :");
+      const saisieRecherche = prompt("Entrez un numéro de véhicule (ex: 7299 ou LC7276) ou une date (AAAA-MM-JJ) :");
       if (!saisieRecherche || saisieRecherche.trim() === '') return;
 
       const critere = saisieRecherche.trim();
@@ -489,34 +497,60 @@
 
       try {
         const camionRef = collection(db, "camion");
-        let q;
+        let correspondances = [];
 
         if (critere.includes('-')) {
-          q = query(camionRef, where("driverDate", "==", critere));
+          let q = query(camionRef, where("driverDate", "==", critere));
+          let querySnapshot = await getDocs(q);
+
+          if (querySnapshot.empty) {
+            const q2 = query(camionRef, where("dateDepart", ">=", critere + "T00:00"), where("dateDepart", "<=", critere + "T23:59"));
+            querySnapshot = await getDocs(q2);
+          }
+
+          correspondances = querySnapshot.docs;
         } else {
-          q = query(camionRef, where("numVehicule", "==", critere));
+          // 1. Recherche exacte d'abord
+          const qExact = query(camionRef, where("numVehicule", "==", critere));
+          const snapExact = await getDocs(qExact);
+          correspondances = snapExact.docs;
+
+          // 2. Repli souple : ignore espaces, casse et retrouve les préfixes (ex. 7276 trouve LC7276 ou lc 7276)
+          if (correspondances.length === 0) {
+            const critereNorm = normaliserCamion(critere);
+            const allSnap = await getDocs(camionRef);
+
+            // Priorité aux correspondances normalisées égales, puis aux inclusions (préfixe/suffixe)
+            const egalesNorm = [];
+            const partiellesNorm = [];
+
+            allSnap.forEach((docSnap) => {
+              const numStockeNorm = normaliserCamion(docSnap.data().numVehicule);
+              if (!numStockeNorm) return;
+              if (numStockeNorm === critereNorm) {
+                egalesNorm.push(docSnap);
+              } else if (numStockeNorm.includes(critereNorm) || critereNorm.includes(numStockeNorm)) {
+                partiellesNorm.push(docSnap);
+              }
+            });
+
+            correspondances = egalesNorm.length > 0 ? egalesNorm : partiellesNorm;
+          }
         }
 
-        let querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty && critere.includes('-')) {
-          const q2 = query(camionRef, where("dateDepart", ">=", critere + "T00:00"), where("dateDepart", "<=", critere + "T23:59"));
-          querySnapshot = await getDocs(q2);
-        }
-
-        if (querySnapshot.empty) {
+        if (correspondances.length === 0) {
           showToast(`Aucune fiche trouvée pour : "${critere}".`, true);
         } else {
-          // Trier côté client pour récupérer la plus récente
-          const docsTries = querySnapshot.docs.sort((a, b) => {
-            const ta = a.data().creeLe?.seconds || 0;
-            const tb = b.data().creeLe?.seconds || 0;
+          const docsTries = correspondances.sort((a, b) => {
+            const ta = obtenirTimestampDoc(a.data());
+            const tb = obtenirTimestampDoc(b.data());
             return tb - ta;
           });
 
           const plusRecent = docsTries[0];
           remplirFormulaire(plusRecent.id, plusRecent.data());
-          showToast(`Fiche chargée avec succès pour "${critere}" !`);
+          const numTrouve = plusRecent.data().numVehicule || critere;
+          showToast(`Fiche chargée avec succès pour "${numTrouve}" !`);
         }
       } catch (error) {
         console.error("Erreur de recherche Firebase :", error);
