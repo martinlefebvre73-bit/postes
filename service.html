@@ -48,6 +48,12 @@
         <span>Véhicules partis</span>
       </button>
 
+      <!-- Rapport Anomalies Button -->
+      <button id="btnRapportAnomalies" type="button" class="btn" style="background-color: #d97706; color: #fff;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Rapport anomalies</span>
+      </button>
+
       <!-- Save to Firebase Button -->
       <button id="btnEnregistrer" type="button" class="btn btn-enregistrer">
         <i class="fa-solid fa-floppy-disk"></i>
@@ -272,14 +278,40 @@
       </div>
     </div>
 
-    <!-- Code QR du véhicule au bas de la feuille (inclus à l'impression et dans le PDF) -->
-    <div id="qrFooterSection" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #94a3b8; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-      <div style="text-align: right; font-size: 9px; color: #334155;">
-        <div style="font-weight: bold; text-transform: uppercase;">Suivi Garage QR</div>
-        <div id="qrCamionLabel" style="font-size: 11px; font-weight: bold; color: #000;">Véhicule : —</div>
-        <div style="font-size: 8px; color: #64748b;">Scanner pour entrée / sortie</div>
+    <!-- Pied de page bas : Cases Mineur / Majeur / Réglé à gauche + Code QR à droite -->
+    <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #94a3b8; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      
+      <!-- En bas à gauche : Catégorie d'anomalie et statut Réglé -->
+      <div style="display: flex; flex-direction: column; gap: 5px; font-size: 10px; color: #0f172a;">
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 9px; color: #334155;">
+          Classification &amp; suivi de l'anomalie :
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold;">
+            <input type="checkbox" id="chkMineur" style="width: 14px; height: 14px; cursor: pointer;">
+            <span>Mineur</span>
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #b91c1c;">
+            <input type="checkbox" id="chkMajeur" style="width: 14px; height: 14px; cursor: pointer;">
+            <span>Majeur</span>
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #15803d; padding-left: 8px; border-left: 1px solid #cbd5e1;">
+            <input type="checkbox" id="chkRegle" style="width: 14px; height: 14px; cursor: pointer;">
+            <span>Réglé</span>
+          </label>
+        </div>
       </div>
-      <div id="qrServiceContainer" style="width: 68px; height: 68px; padding: 3px; border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;"></div>
+
+      <!-- En bas à droite : Code QR du véhicule -->
+      <div id="qrFooterSection" style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+        <div style="text-align: right; font-size: 9px; color: #334155;">
+          <div style="font-weight: bold; text-transform: uppercase;">Suivi Garage QR</div>
+          <div id="qrCamionLabel" style="font-size: 11px; font-weight: bold; color: #000;">Véhicule : —</div>
+          <div style="font-size: 8px; color: #64748b;">Scanner pour entrée / sortie</div>
+        </div>
+        <div id="qrServiceContainer" style="width: 68px; height: 68px; padding: 3px; border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;"></div>
+      </div>
+
     </div>
 
   </div>
@@ -311,6 +343,33 @@
       <button onclick="document.getElementById('modalListePartis').classList.add('hidden')" style="background:none; border:none; font-weight:bold; cursor:pointer; font-size: 14px;">&times;</button>
     </div>
     <div id="contenuListePartis" style="max-height: 200px; overflow-y: auto; font-size: 10px;">
+      <!-- Rempli dynamiquement -->
+    </div>
+  </div>
+
+  <!-- Modal / Conteneur du Rapport des Anomalies (Hors impression) -->
+  <div id="modalRapportAnomalies" class="no-print hidden" style="width: 100%; max-width: 790px; margin-top: 10px; background: #fff; border: 2px solid #d97706; padding: 12px; border-radius: 6px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+      <h3 style="font-size: 12px; color: #b45309; text-transform: uppercase; margin: 0;">
+        <i class="fa-solid fa-triangle-exclamation"></i> Rapport d'anomalies (Demandes non réglées)
+      </h3>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <input type="text" id="rechercheCamionAnomalie" placeholder="N° camion..." style="font-size: 11px; padding: 3px 7px; border: 1px solid #cbd5e1; border-radius: 4px; background: #ffffff; width: 105px;">
+        <label for="filtreCategorieAnomalie" style="font-size: 10px; font-weight: bold; color: #334155;">Catégorie :</label>
+        <select id="filtreCategorieAnomalie" style="font-size: 11px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">
+          <option value="toutes" selected>Toutes les anomalies</option>
+          <option value="mineur">Mineur</option>
+          <option value="majeur">Majeur</option>
+          <option value="non_classe">Non classé</option>
+        </select>
+        <button type="button" id="btnImprimerAnomalies" style="background: #0f172a; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 10px; cursor: pointer;">
+          <i class="fa-solid fa-print"></i> Imprimer liste
+        </button>
+        <button onclick="document.getElementById('modalRapportAnomalies').classList.add('hidden')" style="background:none; border:none; font-weight:bold; cursor:pointer; font-size: 15px;">&times;</button>
+      </div>
+    </div>
+    <div id="resumeAnomalies" style="font-size: 10px; color: #475569; margin-bottom: 6px; font-weight: bold;"></div>
+    <div id="contenuRapportAnomalies" style="max-height: 280px; overflow-y: auto; font-size: 10px;">
       <!-- Rempli dynamiquement -->
     </div>
   </div>
@@ -401,6 +460,13 @@
       document.getElementById('returned').checked = !!docData.formulaireRetourne;
       document.getElementById('dateDepart').value = docData.dateDepart || '';
       document.getElementById('dateRetour').value = docData.dateRetour || '';
+
+      const cat = (docData.categorieAnomalie || '').toLowerCase();
+      document.getElementById('chkMineur').checked = !!docData.anomalieMineure || cat === 'mineur';
+      document.getElementById('chkMajeur').checked = !!docData.anomalieMajeure || cat === 'majeur';
+      const estRegle = !!docData.anomalieReglee || !!(docData.dateRetour && docData.dateRetour.trim() !== '');
+      document.getElementById('chkRegle').checked = estRegle;
+
       mettreAJourQRService();
     }
 
@@ -423,6 +489,9 @@
       document.getElementById('supervisorDate').value = '';
       document.getElementById('dateDepart').value = '';
       document.getElementById('dateRetour').value = '';
+      document.getElementById('chkMineur').checked = false;
+      document.getElementById('chkMajeur').checked = false;
+      document.getElementById('chkRegle').checked = false;
       mettreAJourQRService();
       showToast("Nouveau formulaire vierge prêt.");
     });
@@ -435,6 +504,14 @@
 
       try {
         const dateRetourVal = document.getElementById('dateRetour').value;
+        const estMineur = document.getElementById('chkMineur').checked;
+        const estMajeur = document.getElementById('chkMajeur').checked;
+        const retourGarageRenseigne = !!(dateRetourVal && dateRetourVal.trim() !== '');
+        const estRegle = document.getElementById('chkRegle').checked || retourGarageRenseigne;
+        document.getElementById('chkRegle').checked = estRegle;
+
+        const categorieAnomalie = estMajeur ? 'majeur' : (estMineur ? 'mineur' : 'non_classe');
+
         const donneesRapport = {
           numVehicule: document.getElementById('numVehicule').value.trim(),
           depotChauffeur: document.getElementById('depotChauffeur').value,
@@ -454,7 +531,11 @@
           formulaireRetourne: document.getElementById('returned').checked,
           dateDepart: document.getElementById('dateDepart').value,
           dateRetour: dateRetourVal,
-          statutGarage: dateRetourVal && dateRetourVal.trim() !== '' ? 'retourne' : 'en_cours',
+          anomalieMineure: estMineur,
+          anomalieMajeure: estMajeur,
+          categorieAnomalie: categorieAnomalie,
+          anomalieReglee: estRegle,
+          statutGarage: estRegle ? 'retourne' : 'en_cours',
           modifieLe: serverTimestamp()
         };
 
@@ -661,6 +742,180 @@
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-envelope"></i> Expédier';
       }
+    });
+
+
+    // Gestion des cases Mineur / Majeur / Réglé et synchronisation avec dateRetour
+    document.getElementById('chkMineur').addEventListener('change', (e) => {
+      if (e.target.checked) document.getElementById('chkMajeur').checked = false;
+    });
+    document.getElementById('chkMajeur').addEventListener('change', (e) => {
+      if (e.target.checked) document.getElementById('chkMineur').checked = false;
+    });
+    document.getElementById('dateRetour').addEventListener('change', (e) => {
+      if (e.target.value && e.target.value.trim() !== '') {
+        document.getElementById('chkRegle').checked = true;
+      }
+    });
+
+    // Rapport des anomalies (toutes les demandes non réglées, filtrables par catégorie)
+    let cacheAnomaliesOuvertes = [];
+
+    function determinerCategorieDoc(d) {
+      const cat = (d.categorieAnomalie || '').toLowerCase();
+      if (d.anomalieMajeure || cat === 'majeur') return 'majeur';
+      if (d.anomalieMineure || cat === 'mineur') return 'mineur';
+      return 'non_classe';
+    }
+
+    function afficherTableauAnomalies() {
+      const filtre = document.getElementById('filtreCategorieAnomalie').value;
+      const rechercheRaw = normaliserCamion(document.getElementById('rechercheCamionAnomalie')?.value || '');
+      const conteneur = document.getElementById('contenuRapportAnomalies');
+      const resume = document.getElementById('resumeAnomalies');
+
+      const filtrees = cacheAnomaliesOuvertes.filter((item) => {
+        const matchCat = filtre === 'toutes' || item.categorie === filtre;
+        const numCamNorm = normaliserCamion(item.data.numVehicule || '');
+        const matchCam = !rechercheRaw || numCamNorm.includes(rechercheRaw);
+        return matchCat && matchCam;
+      });
+
+      const nbMineur = cacheAnomaliesOuvertes.filter((i) => i.categorie === 'mineur').length;
+      const nbMajeur = cacheAnomaliesOuvertes.filter((i) => i.categorie === 'majeur').length;
+      const nbNonClasse = cacheAnomaliesOuvertes.filter((i) => i.categorie === 'non_classe').length;
+
+      resume.innerText = `Total non réglées : ${cacheAnomaliesOuvertes.length} (Majeur : ${nbMajeur} | Mineur : ${nbMineur} | Non classé : ${nbNonClasse}) — Affichées : ${filtrees.length}`;
+
+      if (filtrees.length === 0) {
+        conteneur.innerHTML = '<p style="padding: 8px; color: #64748b;">Aucune anomalie ouverte pour cette catégorie.</p>';
+        return;
+      }
+
+      let htmlTable = `<table style="width:100%; border-collapse: collapse; text-align: left;">
+        <thead>
+          <tr style="border-bottom: 1px solid #d97706; background: #fef3c7;">
+            <th style="padding: 5px;">Véhicule</th>
+            <th style="padding: 5px;">Catégorie</th>
+            <th style="padding: 5px;">Date / Départ</th>
+            <th style="padding: 5px;">Exposé du problème</th>
+            <th style="padding: 5px;">Actions</th>
+          </tr>
+        </thead><tbody>`;
+
+      for (const item of filtrees) {
+        const d = item.data;
+        let badgeCat = '<span style="background:#e2e8f0; color:#334155; padding:2px 6px; border-radius:4px; font-weight:bold;">Non classé</span>';
+        if (item.categorie === 'majeur') {
+          badgeCat = '<span style="background:#fee2e2; color:#b91c1c; padding:2px 6px; border-radius:4px; font-weight:bold;">MAJEUR</span>';
+        } else if (item.categorie === 'mineur') {
+          badgeCat = '<span style="background:#fef9c3; color:#854d0e; padding:2px 6px; border-radius:4px; font-weight:bold;">MINEUR</span>';
+        }
+
+        const dateAff = (d.dateDepart || d.driverDate || 'N/A').replace('T', ' ');
+        const desc = (d.descriptionDefaut || 'Aucun détail saisi').replace(/</g, '&lt;');
+
+        htmlTable += `<tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 5px; font-weight: bold;">#${d.numVehicule || 'N/A'}</td>
+          <td style="padding: 5px;">${badgeCat}</td>
+          <td style="padding: 5px; white-space: nowrap;">${dateAff}</td>
+          <td style="padding: 5px;">${desc}</td>
+          <td style="padding: 5px; white-space: nowrap;">
+            <button type="button" class="btn-ouvrir-anomalie" data-id="${item.id}" style="background:#0284c7; color:#fff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; margin-right:4px;">Ouvrir</button>
+            <button type="button" class="btn-regler-anomalie" data-id="${item.id}" data-camion="${d.numVehicule || ''}" style="background:#16a34a; color:#fff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer;">Régler</button>
+          </td>
+        </tr>`;
+      }
+
+      htmlTable += `</tbody></table>`;
+      conteneur.innerHTML = htmlTable;
+
+      document.querySelectorAll('.btn-ouvrir-anomalie').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const snap = await getDoc(doc(db, "camion", b.dataset.id));
+          if (snap.exists()) {
+            remplirFormulaire(snap.id, snap.data());
+            document.getElementById('modalRapportAnomalies').classList.add('hidden');
+            showToast(`Anomalie #${snap.data().numVehicule || ''} chargée.`);
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-regler-anomalie').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const docId = b.dataset.id;
+          const numCam = b.dataset.camion;
+          await updateDoc(doc(db, "camion", docId), {
+            anomalieReglee: true,
+            statutGarage: 'retourne',
+            modifieLe: serverTimestamp()
+          });
+          if (currentDocId === docId) {
+            document.getElementById('chkRegle').checked = true;
+          }
+          cacheAnomaliesOuvertes = cacheAnomaliesOuvertes.filter((x) => x.id !== docId);
+          afficherTableauAnomalies();
+          showToast(`Anomalie du véhicule #${numCam} marquée comme réglée.`);
+        });
+      });
+    }
+
+    document.getElementById('btnRapportAnomalies').addEventListener('click', async () => {
+      const btn = document.getElementById('btnRapportAnomalies');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Chargement...';
+
+      try {
+        const snap = await getDocs(collection(db, "camion"));
+        const nonReglees = [];
+
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const retourPresent = !!(d.dateRetour && d.dateRetour.trim() !== '');
+          const estReglee = !!d.anomalieReglee || retourPresent;
+          if (!estReglee) {
+            nonReglees.push({
+              id: docSnap.id,
+              data: d,
+              categorie: determinerCategorieDoc(d)
+            });
+          }
+        });
+
+        nonReglees.sort((a, b) => {
+          const ta = obtenirTimestampDoc(a.data);
+          const tb = obtenirTimestampDoc(b.data);
+          return tb - ta;
+        });
+
+        const champFiltreCam = document.getElementById('rechercheCamionAnomalie');
+        if (champFiltreCam) champFiltreCam.value = '';
+        cacheAnomaliesOuvertes = nonReglees;
+        afficherTableauAnomalies();
+        document.getElementById('modalRapportAnomalies').classList.remove('hidden');
+        showToast(`${nonReglees.length} anomalie(s) en cours trouvée(s).`);
+      } catch (error) {
+        console.error("Erreur rapport anomalies :", error);
+        showToast("Erreur lors du chargement du rapport d'anomalies.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Rapport anomalies';
+      }
+    });
+
+    document.getElementById('filtreCategorieAnomalie').addEventListener('change', afficherTableauAnomalies);
+    document.getElementById('rechercheCamionAnomalie').addEventListener('input', afficherTableauAnomalies);
+
+    document.getElementById('btnImprimerAnomalies').addEventListener('click', () => {
+      const contenu = document.getElementById('contenuRapportAnomalies').innerHTML;
+      const resume = document.getElementById('resumeAnomalies').innerText;
+      const fen = window.open('', '_blank', 'width=850,height=650');
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport d'anomalies</title>
+        <style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px;}h2{margin:0 0 6px;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;}th{background:#f1f5f9;}button{display:none;}</style>
+        </head><body><h2>Postes Canada — Rapport d'anomalies (Demandes non réglées)</h2><div>${resume}</div>${contenu}</body></html>`);
+      fen.document.close();
+      fen.focus();
+      fen.print();
     });
 
     document.getElementById('numVehicule').addEventListener('input', mettreAJourQRService);
