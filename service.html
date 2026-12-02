@@ -10,19 +10,31 @@
   <!-- FontAwesome for icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
-  <!-- Liaison exclusive vers style.css -->
+  <!-- Liaison exclusive vers style6.css -->
   <link rel="stylesheet" href="style6.css">
 </head>
 <body>
 
   <!-- Top Toolbar (No print) -->
   <div class="no-print toolbar">
-    <button onclick="window.location.href='index.html'" class="btn btn-retour">
-      <i class="fa-solid fa-arrow-left"></i>
-      <span>Retour au menu</span>
-    </button>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button onclick="window.location.href='index.html'" class="btn btn-retour">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Menu</span>
+      </button>
+      <button onclick="window.location.href='garage.html'" class="btn" style="background-color: #0284c7; color: #fff;">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>Scan Garage</span>
+      </button>
+    </div>
     
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <!-- Nouveau rapport -->
+      <button id="btnNouveau" type="button" class="btn" style="background-color: #475569; color: #fff;">
+        <i class="fa-solid fa-file-circle-plus"></i>
+        <span>Nouveau</span>
+      </button>
+
       <!-- Search Button -->
       <button id="btnRecherche" type="button" class="btn btn-recherche">
         <i class="fa-solid fa-magnifying-glass"></i>
@@ -263,16 +275,19 @@
 
   <!-- ZONE DE SUIVI OPÉRATIONNEL (HORS IMPRESSION ET HORS PDF) -->
   <div class="no-print tracking-container" style="width: 100%; max-width: 790px; margin-top: 15px; background: #ffffff; border: 2px dashed #0284c7; padding: 12px; border-radius: 6px;">
-    <h3 style="font-size: 11px; text-transform: uppercase; color: #0369a1; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-      <i class="fa-solid fa-clock-rotate-left"></i> Suivi des dates de départ et de retour (Interne - Hors impression)
-    </h3>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <h3 style="font-size: 11px; text-transform: uppercase; color: #0369a1; display: flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-clock-rotate-left"></i> Suivi des dates de départ et de retour (Interne - Hors impression)
+      </h3>
+      <span id="badgeDossierActif" style="font-size: 10px; font-weight: bold; color: #0284c7;">Nouveau dossier</span>
+    </div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
       <div>
-        <label style="display: block; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-bottom: 3px;">Date et heure de départ / Departure</label>
+        <label style="display: block; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-bottom: 3px;">Date et heure d'entrée / Départ</label>
         <input type="datetime-local" id="dateDepart" class="form-input" style="border: 1px solid #cbd5e1; padding: 4px; border-radius: 4px; background: #f8fafc;">
       </div>
       <div>
-        <label style="display: block; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-bottom: 3px;">Date et heure de retour / Return</label>
+        <label style="display: block; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-bottom: 3px;">Date et heure de sortie / Retour</label>
         <input type="datetime-local" id="dateRetour" class="form-input" style="border: 1px solid #cbd5e1; padding: 4px; border-radius: 4px; background: #f8fafc;">
       </div>
     </div>
@@ -292,7 +307,7 @@
   <!-- Firebase SDK Integration & Core Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, query, where, orderBy, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, getDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
@@ -307,6 +322,16 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // Conserve l'ID du document Firestore actif pour éviter les doublons lors des mises à jour
+    let currentDocId = null;
+
+    function majBadgeDossier() {
+      const badge = document.getElementById('badgeDossierActif');
+      if (badge) {
+        badge.innerText = currentDocId ? `Dossier lié : ${currentDocId}` : 'Nouveau dossier';
+      }
+    }
+
     function showToast(message, isError = false) {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toast-msg');
@@ -316,13 +341,60 @@
       setTimeout(() => { toast.classList.add('hidden'); }, 5000);
     }
 
-    // Save to Firebase Firestore (Incluant les dates de départ et retour)
+    function remplirFormulaire(docId, docData) {
+      currentDocId = docId;
+      majBadgeDossier();
+
+      document.getElementById('numVehicule').value = docData.numVehicule || '';
+      document.getElementById('depotChauffeur').value = docData.depotChauffeur || 'aeroport';
+      document.getElementById('odometerReading').value = docData.odometerReading || '';
+      document.getElementById('descriptionDefaut').value = docData.descriptionDefaut || '';
+      document.getElementById('reparationEffectuee').value = docData.reparationEffectuee || '';
+      document.getElementById('certify').checked = !!docData.certifieCorrection;
+      document.getElementById('driverName').value = docData.driverName || '';
+      document.getElementById('driverTime').value = docData.driverTime || '';
+      document.getElementById('driverDate').value = docData.driverDate || '';
+      document.getElementById('mechanicName').value = docData.mechanicName || '';
+      document.getElementById('mechanicTime').value = docData.mechanicTime || '';
+      document.getElementById('mechanicDate').value = docData.mechanicDate || '';
+      document.getElementById('supervisorName').value = docData.supervisorName || 'Martin Lefebvre';
+      document.getElementById('supervisorTime').value = docData.supervisorTime || '';
+      document.getElementById('supervisorDate').value = docData.supervisorDate || '';
+      document.getElementById('returned').checked = !!docData.formulaireRetourne;
+      document.getElementById('dateDepart').value = docData.dateDepart || '';
+      document.getElementById('dateRetour').value = docData.dateRetour || '';
+    }
+
+    // Bouton Nouveau (réinitialise le formulaire et détache le docId)
+    document.getElementById('btnNouveau').addEventListener('click', () => {
+      currentDocId = null;
+      majBadgeDossier();
+      document.getElementById('numVehicule').value = '';
+      document.getElementById('odometerReading').value = '';
+      document.getElementById('descriptionDefaut').value = '';
+      document.getElementById('reparationEffectuee').value = '';
+      document.getElementById('driverSignature').value = '';
+      document.getElementById('driverTime').value = '';
+      document.getElementById('driverDate').value = '';
+      document.getElementById('mechanicSignature').value = '';
+      document.getElementById('mechanicTime').value = '';
+      document.getElementById('mechanicDate').value = '';
+      document.getElementById('supervisorSignature').value = '';
+      document.getElementById('supervisorTime').value = '';
+      document.getElementById('supervisorDate').value = '';
+      document.getElementById('dateDepart').value = '';
+      document.getElementById('dateRetour').value = '';
+      showToast("Nouveau formulaire vierge prêt.");
+    });
+
+    // Save or Update to Firebase Firestore
     document.getElementById('btnEnregistrer').addEventListener('click', async () => {
       const btn = document.getElementById('btnEnregistrer');
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enregistrement...';
 
       try {
+        const dateRetourVal = document.getElementById('dateRetour').value;
         const donneesRapport = {
           numVehicule: document.getElementById('numVehicule').value.trim(),
           depotChauffeur: document.getElementById('depotChauffeur').value,
@@ -340,14 +412,22 @@
           supervisorTime: document.getElementById('supervisorTime').value,
           supervisorDate: document.getElementById('supervisorDate').value,
           formulaireRetourne: document.getElementById('returned').checked,
-          // Nouveaux champs de suivi (hors zone d'impression)
           dateDepart: document.getElementById('dateDepart').value,
-          dateRetour: document.getElementById('dateRetour').value,
-          creeLe: serverTimestamp()
+          dateRetour: dateRetourVal,
+          statutGarage: dateRetourVal && dateRetourVal.trim() !== '' ? 'retourne' : 'en_cours',
+          modifieLe: serverTimestamp()
         };
 
-        const docRef = await addDoc(collection(db, "camion"), donneesRapport);
-        showToast(`Rapport enregistré avec succès dans Firebase ! ID : ${docRef.id}`);
+        if (currentDocId) {
+          await updateDoc(doc(db, "camion", currentDocId), donneesRapport);
+          showToast(`Dossier mis à jour dans Firebase ! ID : ${currentDocId}`);
+        } else {
+          donneesRapport.creeLe = serverTimestamp();
+          const docRef = await addDoc(collection(db, "camion"), donneesRapport);
+          currentDocId = docRef.id;
+          majBadgeDossier();
+          showToast(`Nouveau rapport enregistré dans Firebase ! ID : ${docRef.id}`);
+        }
       } catch (error) {
         console.error("Erreur d'enregistrement Firebase :", error);
         showToast("Erreur lors de l'enregistrement : " + error.message, true);
@@ -357,7 +437,7 @@
       }
     });
 
-    // Search from Firebase Firestore (Par numéro de camion ou par date)
+    // Search from Firebase Firestore (Sans orderBy composite pour éviter les erreurs d'index)
     document.getElementById('btnRecherche').addEventListener('click', async () => {
       const saisieRecherche = prompt("Entrez un numéro de véhicule (ex: 7299) ou une date (AAAA-MM-JJ) :");
       if (!saisieRecherche || saisieRecherche.trim() === '') return;
@@ -371,16 +451,14 @@
         const camionRef = collection(db, "camion");
         let q;
 
-        // Déterminer si la recherche est une date (contient des tirets) ou un numéro de camion
         if (critere.includes('-')) {
-          q = query(camionRef, where("driverDate", "==", critere), orderBy("creeLe", "desc"));
+          q = query(camionRef, where("driverDate", "==", critere));
         } else {
-          q = query(camionRef, where("numVehicule", "==", critere), orderBy("creeLe", "desc"));
+          q = query(camionRef, where("numVehicule", "==", critere));
         }
 
         let querySnapshot = await getDocs(q);
 
-        // Si aucune correspondance exacte sur driverDate, essayer sur dateDepart
         if (querySnapshot.empty && critere.includes('-')) {
           const q2 = query(camionRef, where("dateDepart", ">=", critere + "T00:00"), where("dateDepart", "<=", critere + "T23:59"));
           querySnapshot = await getDocs(q2);
@@ -389,27 +467,15 @@
         if (querySnapshot.empty) {
           showToast(`Aucune fiche trouvée pour : "${critere}".`, true);
         } else {
-          const docData = querySnapshot.docs[0].data();
+          // Trier côté client pour récupérer la plus récente
+          const docsTries = querySnapshot.docs.sort((a, b) => {
+            const ta = a.data().creeLe?.seconds || 0;
+            const tb = b.data().creeLe?.seconds || 0;
+            return tb - ta;
+          });
 
-          document.getElementById('numVehicule').value = docData.numVehicule || '';
-          document.getElementById('depotChauffeur').value = docData.depotChauffeur || '';
-          document.getElementById('odometerReading').value = docData.odometerReading || '';
-          document.getElementById('descriptionDefaut').value = docData.descriptionDefaut || '';
-          document.getElementById('reparationEffectuee').value = docData.reparationEffectuee || '';
-          document.getElementById('certify').checked = !!docData.certifieCorrection;
-          document.getElementById('driverName').value = docData.driverName || '';
-          document.getElementById('driverTime').value = docData.driverTime || '';
-          document.getElementById('driverDate').value = docData.driverDate || '';
-          document.getElementById('mechanicName').value = docData.mechanicName || '';
-          document.getElementById('mechanicTime').value = docData.mechanicTime || '';
-          document.getElementById('mechanicDate').value = docData.mechanicDate || '';
-          document.getElementById('supervisorName').value = docData.supervisorName || 'Martin Lefebvre';
-          document.getElementById('supervisorTime').value = docData.supervisorTime || '';
-          document.getElementById('supervisorDate').value = docData.supervisorDate || '';
-          document.getElementById('returned').checked = !!docData.formulaireRetourne;
-          document.getElementById('dateDepart').value = docData.dateDepart || '';
-          document.getElementById('dateRetour').value = docData.dateRetour || '';
-
+          const plusRecent = docsTries[0];
+          remplirFormulaire(plusRecent.id, plusRecent.data());
           showToast(`Fiche chargée avec succès pour "${critere}" !`);
         }
       } catch (error) {
@@ -421,7 +487,7 @@
       }
     });
 
-    // Générer la liste des véhicules partis (sans date de retour renseignée ou ayant une date de départ valide)
+    // Générer la liste des véhicules partis
     document.getElementById('btnListePartis').addEventListener('click', async () => {
       const btn = document.getElementById('btnListePartis');
       btn.disabled = true;
@@ -438,20 +504,21 @@
             <th style="padding: 4px;">Véhicule</th>
             <th style="padding: 4px;">Chauffeur</th>
             <th style="padding: 4px;">Départ</th>
-            <th style="padding: 4px;">Retour</th>
+            <th style="padding: 4px;">Action</th>
           </tr>`;
 
         let countPartis = 0;
-        querySnapshot.forEach((doc) => {
-          const d = doc.data();
-          // Considéré comme parti si dateDepart existe et (dateRetour est vide ou non renseignée)
+        querySnapshot.forEach((docSnap) => {
+          const d = docSnap.data();
           if (d.dateDepart && (!d.dateRetour || d.dateRetour.trim() === '')) {
             countPartis++;
             htmlTable += `<tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 4px; font-weight: bold;">#${d.numVehicule || 'N/A'}</td>
               <td style="padding: 4px;">${d.driverName || 'N/A'}</td>
               <td style="padding: 4px;">${d.dateDepart.replace('T', ' ')}</td>
-              <td style="padding: 4px; color: #dc2626; font-weight: bold;">En route / Non retourné</td>
+              <td style="padding: 4px;">
+                <button type="button" class="btn-charger-dossier" data-id="${docSnap.id}" style="background:#0284c7; color:#fff; border:none; border-radius:4px; padding:2px 6px; cursor:pointer;">Ouvrir</button>
+              </td>
             </tr>`;
           }
         });
@@ -462,6 +529,16 @@
           conteneurListe.innerHTML = '<p style="padding: 6px; color: #64748b;">Aucun véhicule actuellement enregistré comme étant en déplacement (tous sont retournés).</p>';
         } else {
           conteneurListe.innerHTML = htmlTable;
+          document.querySelectorAll('.btn-charger-dossier').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const snap = await getDoc(doc(db, "camion", b.dataset.id));
+              if (snap.exists()) {
+                remplirFormulaire(snap.id, snap.data());
+                document.getElementById('modalListePartis').classList.add('hidden');
+                showToast(`Dossier #${snap.data().numVehicule} chargé.`);
+              }
+            });
+          });
         }
 
         document.getElementById('modalListePartis').classList.remove('hidden');
@@ -511,47 +588,71 @@
         btn.innerHTML = '<i class="fa-solid fa-envelope"></i> Expédier';
       }
     });
-  </script>
 
-  <!-- Script pour initialiser les champs dates et lire le paramètre QR (?camion=...) -->
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      // 1. Les champs dates démarrent vides à l'ouverture du fichier
+    // Initialisation au chargement : supporte ?docId=... ET ?camion=...
+    document.addEventListener("DOMContentLoaded", async () => {
       document.querySelectorAll('.champ-date-aujourdhui').forEach(input => {
         input.value = '';
       });
 
-      // 2. Lecture automatique du paramètre "?camion=..." transmis par le scan QR
       const params = new URLSearchParams(window.location.search);
+      const docIdUrl = params.get("docId");
       const camionScanne = params.get("camion");
 
+      // 1. Si un docId précis est passé depuis garage.html, on charge directement ce dossier
+      if (docIdUrl) {
+        try {
+          const snap = await getDoc(doc(db, "camion", docIdUrl.trim()));
+          if (snap.exists()) {
+            remplirFormulaire(snap.id, snap.data());
+            showToast(`Dossier garage chargé pour le véhicule #${snap.data().numVehicule}.`);
+            document.getElementById("odometerReading")?.focus();
+            return;
+          }
+        } catch (err) {
+          console.error("Erreur chargement docId:", err);
+        }
+      }
+
+      // 2. Sinon, si ?camion=... est présent, vérifier s'il y a déjà un dossier ouvert pour ce camion
       if (camionScanne) {
+        const num = camionScanne.trim();
+        try {
+          const q = query(collection(db, "camion"), where("numVehicule", "==", num));
+          const snap = await getDocs(q);
+          let ficheOuverte = null;
+          snap.forEach((d) => {
+            const data = d.data();
+            if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
+              ficheOuverte = { id: d.id, data };
+            }
+          });
+
+          if (ficheOuverte) {
+            remplirFormulaire(ficheOuverte.id, ficheOuverte.data());
+            showToast(`Dossier en cours trouvé et lié pour le véhicule #${num}.`);
+            document.getElementById("odometerReading")?.focus();
+            return;
+          }
+        } catch (err) {
+          console.error("Erreur recherche dossier ouvert:", err);
+        }
+
+        // Aucun dossier ouvert : préremplir uniquement le numéro de véhicule
         const champVehicule = document.getElementById("numVehicule");
         if (champVehicule) {
-          champVehicule.value = camionScanne.trim();
+          champVehicule.value = num;
           champVehicule.dispatchEvent(new Event("input", { bubbles: true }));
           champVehicule.dispatchEvent(new Event("change", { bubbles: true }));
-
-          // Place automatiquement le curseur sur le champ suivant (Indication du compteur)
-          const champCompteur = document.getElementById("odometerReading");
-          if (champCompteur) {
-            champCompteur.focus();
-          }
-
-          // Affiche une bannière de confirmation
-          const toast = document.getElementById("toast");
-          const toastMsg = document.getElementById("toast-msg");
-          if (toast && toastMsg) {
-            toastMsg.innerText = `Véhicule #${camionScanne.trim()} chargé automatiquement via code QR.`;
-            toast.className = "toast";
-            toast.classList.remove("hidden");
-            setTimeout(() => { toast.classList.add("hidden"); }, 4000);
-          }
+          document.getElementById("odometerReading")?.focus();
+          showToast(`Véhicule #${num} chargé automatiquement via code QR.`);
         }
       }
     });
+  </script>
 
-    // Voice Dictation (Web Speech API)
+  <!-- Voice Dictation (Web Speech API) -->
+  <script>
     function activerDictee(idElement, bouton) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
