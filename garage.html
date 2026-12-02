@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mouvements Garage QR — Postes Canada</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #0f172a;
+      --border: #1e293b;
+      --gold: #f59e0b;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 720px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    header h1 { font-size: 16px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+    .btn { border: none; border-radius: 6px; padding: 9px 13px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-gold { background: var(--gold); color: #090d16; }
+    .btn-blue { background: var(--blue); color: #090d16; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .card h2 { font-size: 13px; color: var(--blue); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { background: #090e1a; border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 6px; font-size: 14px; flex: 1; min-width: 140px; }
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 10px; }
+    .status-box { padding: 12px; border-radius: 8px; margin-top: 10px; border-left: 4px solid var(--blue); background: #091224; }
+    .status-in { border-left-color: var(--gold); }
+    .status-out { border-left-color: var(--green); }
+    .badge { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-garage { background: rgba(245, 158, 11, 0.2); color: var(--gold); }
+    .badge-service { background: rgba(16, 185, 129, 0.2); color: var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1><i class="fa-solid fa-warehouse"></i> Contrôle Garage QR</h1>
+      <div style="font-size: 11px; color: var(--muted);">Dépôt Aéroport — Entrées / Sorties automatisées</div>
+    </div>
+    <a href="service.html" class="btn btn-outline"><i class="fa-solid fa-file-lines"></i> Rapport défaut</a>
+  </header>
+
+  <!-- Zone Caméra / Scan -->
+  <div class="card">
+    <h2><i class="fa-solid fa-qrcode"></i> Scan camion (Caméra ou Manuel)</h2>
+    <div class="row">
+      <button id="btnStartScan" class="btn btn-gold"><i class="fa-solid fa-camera"></i> Ouvrir caméra</button>
+      <button id="btnStopScan" class="btn btn-outline hidden"><i class="fa-solid fa-stop"></i> Arrêter</button>
+      <input type="text" id="manualCamion" placeholder="N° camion (ex: 7299)">
+      <button id="btnManualGo" class="btn btn-blue"><i class="fa-solid fa-arrow-right"></i> Valider</button>
+    </div>
+    <div id="reader" class="hidden"></div>
+
+    <!-- Résultat automatique du scan -->
+    <div id="scanResult" class="status-box hidden"></div>
+  </div>
+
+  <!-- Véhicules actuellement au garage / partis -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h2 style="margin:0;"><i class="fa-solid fa-truck"></i> Véhicules en cours (Sans retour)</h2>
+      <button id="btnRefresh" class="btn btn-outline" style="padding:5px 9px; font-size:11px;"><i class="fa-solid fa-rotate"></i> Actualiser</button>
+    </div>
+    <div id="listeEnCours" style="overflow-x:auto;">Chargement...</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, updateDoc, doc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
+      authDomain: "postes-26884.firebaseapp.com",
+      projectId: "postes-26884",
+      storageBucket: "postes-26884.firebasestorage.app",
+      messagingSenderId: "75974397689",
+      appId: "1:75974397689:web:5fd12942788612c62b1c28",
+      measurementId: "G-83YPF62ET5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    let html5QrCode = null;
+
+    function maintenantLocalISO() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      return now.toISOString().slice(0, 16);
+    }
+
+    function extraireNumeroCamion(texte) {
+      const propre = (texte || "").trim();
+      try {
+        if (propre.startsWith("http")) {
+          const u = new URL(propre);
+          const p = u.searchParams.get("camion");
+          if (p) return p.trim();
+        }
+      } catch (_) {}
+      const match = propre.match(/camion=([A-Za-z0-9_-]+)/i);
+      if (match) return match[1];
+      return propre;
+    }
+
+    async function traiterScanCamion(rawTexte) {
+      const numCamion = extraireNumeroCamion(rawTexte);
+      if (!numCamion) return;
+
+      const box = document.getElementById("scanResult");
+      box.classList.remove("hidden", "status-in", "status-out");
+      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du camion <strong>#${numCamion}</strong>...`;
+
+      try {
+        const q = query(collection(db, "camion"), where("numVehicule", "==", numCamion));
+        const snap = await getDocs(q);
+
+        let ficheOuverte = null;
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
+            if (!ficheOuverte || (data.dateDepart > ficheOuverte.data.dateDepart)) {
+              ficheOuverte = { id: d.id, data };
+            }
+          }
+        });
+
+        const horodatage = maintenantLocalISO();
+
+        if (ficheOuverte) {
+          // SORTIE / RETOUR AUTOMATIQUE
+          await updateDoc(doc(db, "camion", ficheOuverte.id), {
+            dateRetour: horodatage,
+            statutGarage: "retourne",
+            modifieLe: serverTimestamp()
+          });
+
+          box.classList.add("status-out");
+          box.innerHTML = `
+            <div style="font-size:15px; font-weight:700; color:var(--green); margin-bottom:4px;">
+              <i class="fa-solid fa-circle-check"></i> SORTIE / RETOUR ENREGISTRÉ — Camion #${numCamion}
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Entrée : ${ficheOuverte.data.dateDepart.replace("T", " ")} &rarr; Sortie : <strong>${horodatage.replace("T", " ")}</strong>
+            </div>
+            <div class="row">
+              <a href="service.html?camion=${encodeURIComponent(numCamion)}&docId=${encodeURIComponent(ficheOuverte.id)}" class="btn btn-blue">
+                <i class="fa-solid fa-file-pen"></i> Compléter / Voir le rapport de service
+              </a>
+            </div>
+          `;
+        } else {
+          // ENTRÉE / DÉPART AUTOMATIQUE
+          const nouvelleFiche = {
+            numVehicule: numCamion,
+            depotChauffeur: "aeroport",
+            odometerReading: "",
+            descriptionDefaut: "",
+            reparationEffectuee: "",
+            certifieCorrection: false,
+            driverName: "Martin Lefebvre",
+            driverTime: horodatage.slice(11, 16),
+            driverDate: horodatage.slice(0, 10),
+            mechanicName: "Luc Bouchard",
+            mechanicTime: "",
+            mechanicDate: "",
+            supervisorName: "Martin Lefebvre",
+            supervisorTime: "",
+            supervisorDate: "",
+            formulaireRetourne: false,
+            dateDepart: horodatage,
+            dateRetour: "",
+            statutGarage: "en_cours",
+            creeLe: serverTimestamp()
+          };
+
+          const docRef = await addDoc(collection(db, "camion"), nouvelleFiche);
+
+          box.classList.add("status-in");
+          box.innerHTML = `
+            <div style="font-size:15px; font-weight:700; color:var(--gold); margin-bottom:4px;">
+              <i class="fa-solid fa-truck-arrow-right"></i> ENTRÉE GARAGE ENREGISTRÉE — Camion #${numCamion}
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              Heure d'entrée : <strong>${horodatage.replace("T", " ")}</strong> — Dossier créé automatiquement.
+            </div>
+            <div class="row">
+              <a href="service.html?camion=${encodeURIComponent(numCamion)}&docId=${encodeURIComponent(docRef.id)}" class="btn btn-gold">
+                <i class="fa-solid fa-wrench"></i> Ouvrir la demande de service (Défaut)
+              </a>
+            </div>
+          `;
+        }
+
+        await chargerListeEnCours();
+      } catch (err) {
+        console.error(err);
+        box.innerHTML = `<span style="color:var(--red);">Erreur Firebase : ${err.message}</span>`;
+      }
+    }
+
+    async function chargerListeEnCours() {
+      const conteneur = document.getElementById("listeEnCours");
+      try {
+        const snap = await getDocs(collection(db, "camion"));
+        const enCours = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
+            enCours.push({ id: d.id, ...data });
+          }
+        });
+
+        enCours.sort((a, b) => (b.dateDepart || "").localeCompare(a.dateDepart || ""));
+
+        if (enCours.length === 0) {
+          conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun véhicule actuellement en cours au garage.</p>`;
+          return;
+        }
+
+        let html = `<table>
+          <thead><tr><th>Camion</th><th>Entrée</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
+
+        for (const item of enCours) {
+          const defautCourt = (item.descriptionDefaut || "Non saisi").slice(0, 32);
+          html += `<tr>
+            <td><strong>#${item.numVehicule}</strong></td>
+            <td>${(item.dateDepart || "").replace("T", " ")}</td>
+            <td>${defautCourt}</td>
+            <td class="row" style="gap:4px;">
+              <a href="service.html?camion=${encodeURIComponent(item.numVehicule)}&docId=${encodeURIComponent(item.id)}" class="btn btn-blue" style="padding:4px 8px; font-size:11px;">Service</a>
+              <button data-camion="${item.numVehicule}" class="btn btn-green btn-sortie-rapide" style="padding:4px 8px; font-size:11px;">Sortie</button>
+            </td>
+          </tr>`;
+        }
+        html += `</tbody></table>`;
+        conteneur.innerHTML = html;
+
+        document.querySelectorAll(".btn-sortie-rapide").forEach((btn) => {
+          btn.addEventListener("click", () => traiterScanCamion(btn.dataset.camion));
+        });
+      } catch (err) {
+        conteneur.innerHTML = `<p style="color:var(--red);">Erreur : ${err.message}</p>`;
+      }
+    }
+
+    // Caméra intégrée
+    document.getElementById("btnStartScan").addEventListener("click", async () => {
+      const readerEl = document.getElementById("reader");
+      readerEl.classList.remove("hidden");
+      document.getElementById("btnStartScan").classList.add("hidden");
+      document.getElementById("btnStopScan").classList.remove("hidden");
+
+      html5QrCode = new Html5Qrcode("reader");
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          async (decodedText) => {
+            await html5QrCode.stop();
+            readerEl.classList.add("hidden");
+            document.getElementById("btnStartScan").classList.remove("hidden");
+            document.getElementById("btnStopScan").classList.add("hidden");
+            await traiterScanCamion(decodedText);
+          }
+        );
+      } catch (err) {
+        alert("Impossible d'accéder à la caméra : " + err);
+      }
+    });
+
+    document.getElementById("btnStopScan").addEventListener("click", async () => {
+      if (html5QrCode) {
+        await html5QrCode.stop();
+      }
+      document.getElementById("reader").classList.add("hidden");
+      document.getElementById("btnStartScan").classList.remove("hidden");
+      document.getElementById("btnStopScan").classList.add("hidden");
+    });
+
+    document.getElementById("btnManualGo").addEventListener("click", () => {
+      const val = document.getElementById("manualCamion").value;
+      if (val) traiterScanCamion(val);
+    });
+
+    document.getElementById("btnRefresh").addEventListener("click", chargerListeEnCours);
+
+    // Exécution automatique si ouvert directement par l'appareil photo du cellulaire (?camion=7299)
+    document.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(window.location.search);
+      const camionUrl = params.get("camion");
+      if (camionUrl) {
+        await traiterScanCamion(camionUrl);
+      } else {
+        await chargerListeEnCours();
+      }
+    });
+  </script>
+</body>
+</html>
