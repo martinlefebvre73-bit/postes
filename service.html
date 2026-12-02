@@ -97,8 +97,9 @@
         <h1>Driver's Vehicle Defect Report</h1>
         <h2>Rapport du chauffeur sur les défauts du véhicule</h2>
       </div>
-      <div class="form-ref">
-        34-093-200 (17-02)
+      <div class="form-ref" style="text-align: right;">
+        <div>34-093-200 (17-02)</div>
+        <div id="dateDemandeRapport" style="margin-top: 4px; font-size: 9px; font-weight: bold; color: #0f172a;">Date demande : —</div>
       </div>
     </div>
 
@@ -240,11 +241,11 @@
       <div class="names-bottom-grid">
         <div class="name-field-item">
           <label>Driver's Name / Nom du conducteur</label>
-          <input type="text" id="driverName" value="martin lefebvre" class="form-input" style="font-size: 11px;">
+          <input type="text" id="driverName" value="" placeholder="Nom du conducteur" class="form-input" style="font-size: 11px;">
         </div>
         <div class="name-field-item">
           <label>Mechanic's name / Nom du mécanicien</label>
-          <input type="text" id="mechanicName" value="Luc Bouchard" class="form-input" style="font-size: 11px;">
+          <input type="text" id="mechanicName" value="" placeholder="Nom du mécanicien" class="form-input" style="font-size: 11px;">
         </div>
         <div class="name-field-item" style="background-color: rgba(254, 242, 242, 0.5); padding: 2px; border-radius: 3px;">
           <label style="color: #7f1d1d;">Supervisor's Name / Nom du surveillant *</label>
@@ -348,28 +349,27 @@
   </div>
 
   <!-- Modal / Conteneur du Rapport des Anomalies (Hors impression) -->
-  <div id="modalRapportAnomalies" class="no-print hidden" style="width: 100%; max-width: 790px; margin-top: 10px; background: #fff; border: 2px solid #d97706; padding: 12px; border-radius: 6px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 6px; flex-wrap: wrap; gap: 8px;">
-      <h3 style="font-size: 12px; color: #b45309; text-transform: uppercase; margin: 0;">
-        <i class="fa-solid fa-triangle-exclamation"></i> Rapport d'anomalies (Demandes non réglées)
-      </h3>
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <input type="text" id="rechercheCamionAnomalie" placeholder="N° camion..." style="font-size: 11px; padding: 3px 7px; border: 1px solid #cbd5e1; border-radius: 4px; background: #ffffff; width: 105px;">
-        <label for="filtreCategorieAnomalie" style="font-size: 10px; font-weight: bold; color: #334155;">Catégorie :</label>
-        <select id="filtreCategorieAnomalie" style="font-size: 11px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">
+  <div id="modalRapportAnomalies" class="no-print hidden" style="width: 100%; max-width: 960px; margin-top: 10px; background: #fff; border: 2px solid #d97706; padding: 14px; border-radius: 6px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #cbd5e1; overflow-x: auto; white-space: nowrap;">
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
+        <input type="text" id="rechercheCamionAnomalie" placeholder="Rechercher N° camion..." style="font-size: 12px; padding: 5px 9px; border: 1px solid #94a3b8; border-radius: 4px; background: #ffffff; flex: 1; min-width: 140px; max-width: 240px;">
+        <label for="filtreCategorieAnomalie" style="font-size: 11px; font-weight: bold; color: #334155;">Catégorie :</label>
+        <select id="filtreCategorieAnomalie" style="font-size: 12px; padding: 5px 8px; border: 1px solid #94a3b8; border-radius: 4px; background: #f8fafc;">
           <option value="toutes" selected>Toutes les anomalies</option>
           <option value="mineur">Mineur</option>
           <option value="majeur">Majeur</option>
           <option value="non_classe">Non classé</option>
         </select>
-        <button type="button" id="btnImprimerAnomalies" style="background: #0f172a; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 10px; cursor: pointer;">
-          <i class="fa-solid fa-print"></i> Imprimer liste
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+        <button type="button" id="btnImprimerAnomalies" style="background: #0f172a; color: #fff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+          <i class="fa-solid fa-print"></i> Imprimer
         </button>
-        <button onclick="document.getElementById('modalRapportAnomalies').classList.add('hidden')" style="background:none; border:none; font-weight:bold; cursor:pointer; font-size: 15px;">&times;</button>
+        <button onclick="document.getElementById('modalRapportAnomalies').classList.add('hidden')" style="background:none; border:none; font-weight:bold; cursor:pointer; font-size: 16px; padding: 0 4px;">&times;</button>
       </div>
     </div>
-    <div id="resumeAnomalies" style="font-size: 10px; color: #475569; margin-bottom: 6px; font-weight: bold;"></div>
-    <div id="contenuRapportAnomalies" style="max-height: 280px; overflow-y: auto; font-size: 10px;">
+    <div id="resumeAnomalies" style="font-size: 11px; color: #334155; margin: 8px 0; font-weight: bold;"></div>
+    <div id="contenuRapportAnomalies" style="max-height: 460px; overflow-y: auto; font-size: 11px;">
       <!-- Rempli dynamiquement -->
     </div>
   </div>
@@ -422,6 +422,42 @@
       });
     }
 
+    function obtenirDateJourLocale() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      return now.toISOString().slice(0, 10);
+    }
+
+    function mettreAJourDateDemande(docData = null) {
+      const el = document.getElementById('dateDemandeRapport');
+      if (!el) return;
+
+      let dateRef = '';
+      if (docData) {
+        if (docData.dateDemande && String(docData.dateDemande).trim() !== '') {
+          dateRef = String(docData.dateDemande).trim();
+        } else if (docData.dateDepart && String(docData.dateDepart).trim() !== '') {
+          dateRef = String(docData.dateDepart).trim().slice(0, 10);
+        } else if (docData.driverDate && String(docData.driverDate).trim() !== '') {
+          dateRef = String(docData.driverDate).trim().slice(0, 10);
+        } else if (docData.supervisorDate && String(docData.supervisorDate).trim() !== '') {
+          dateRef = String(docData.supervisorDate).trim().slice(0, 10);
+        } else if (docData.creeLe?.seconds) {
+          const d = new Date(docData.creeLe.seconds * 1000);
+          d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+          dateRef = d.toISOString().slice(0, 10);
+        }
+      }
+
+      if (!dateRef) {
+        dateRef = document.getElementById('supervisorDate')?.value.trim()
+          || document.getElementById('driverDate')?.value.trim()
+          || obtenirDateJourLocale();
+      }
+
+      el.textContent = `Date demande : ${dateRef}`;
+    }
+
     function majBadgeDossier() {
       const badge = document.getElementById('badgeDossierActif');
       if (badge) {
@@ -467,6 +503,11 @@
       const estRegle = !!docData.anomalieReglee || !!(docData.dateRetour && docData.dateRetour.trim() !== '');
       document.getElementById('chkRegle').checked = estRegle;
 
+      if (!document.getElementById('supervisorDate').value.trim()) {
+        document.getElementById('supervisorDate').value = docData.dateDemande || (docData.dateDepart ? docData.dateDepart.slice(0, 10) : '') || obtenirDateJourLocale();
+      }
+
+      mettreAJourDateDemande(docData);
       mettreAJourQRService();
     }
 
@@ -489,9 +530,13 @@
       document.getElementById('supervisorDate').value = '';
       document.getElementById('dateDepart').value = '';
       document.getElementById('dateRetour').value = '';
+      document.getElementById('driverName').value = '';
+      document.getElementById('mechanicName').value = '';
       document.getElementById('chkMineur').checked = false;
       document.getElementById('chkMajeur').checked = false;
       document.getElementById('chkRegle').checked = false;
+      document.getElementById('supervisorDate').value = obtenirDateJourLocale();
+      mettreAJourDateDemande(null);
       mettreAJourQRService();
       showToast("Nouveau formulaire vierge prêt.");
     });
@@ -540,13 +585,29 @@
         };
 
         if (currentDocId) {
+          const existSnap = await getDoc(doc(db, "camion", currentDocId));
+          const existData = existSnap.exists() ? existSnap.data() : {};
+          const dateInitiale = existData.dateDemande || existData.supervisorDate || donneesRapport.supervisorDate || obtenirDateJourLocale();
+          donneesRapport.dateDemande = dateInitiale;
+          if (!existData.supervisorDate && !document.getElementById('supervisorDate').value.trim()) {
+            donneesRapport.supervisorDate = dateInitiale;
+            document.getElementById('supervisorDate').value = dateInitiale;
+          }
           await updateDoc(doc(db, "camion", currentDocId), donneesRapport);
+          mettreAJourDateDemande({ ...existData, ...donneesRapport });
           showToast(`Dossier mis à jour dans Firebase ! ID : ${currentDocId}`);
         } else {
+          const dateJour = obtenirDateJourLocale();
+          const supDateChamp = document.getElementById('supervisorDate').value.trim();
+          const dateInitiale = supDateChamp || dateJour;
+          document.getElementById('supervisorDate').value = dateInitiale;
+          donneesRapport.supervisorDate = dateInitiale;
+          donneesRapport.dateDemande = dateInitiale;
           donneesRapport.creeLe = serverTimestamp();
           const docRef = await addDoc(collection(db, "camion"), donneesRapport);
           currentDocId = docRef.id;
           majBadgeDossier();
+          mettreAJourDateDemande(donneesRapport);
           showToast(`Nouveau rapport enregistré dans Firebase ! ID : ${docRef.id}`);
         }
       } catch (error) {
@@ -794,12 +855,12 @@
 
       let htmlTable = `<table style="width:100%; border-collapse: collapse; text-align: left;">
         <thead>
-          <tr style="border-bottom: 1px solid #d97706; background: #fef3c7;">
-            <th style="padding: 5px;">Véhicule</th>
-            <th style="padding: 5px;">Catégorie</th>
-            <th style="padding: 5px;">Date / Départ</th>
-            <th style="padding: 5px;">Exposé du problème</th>
-            <th style="padding: 5px;">Actions</th>
+          <tr style="border-bottom: 2px solid #d97706; background: #fef3c7;">
+            <th style="padding: 7px 8px; width: 90px;">Véhicule</th>
+            <th style="padding: 7px 8px; width: 95px;">Catégorie</th>
+            <th style="padding: 7px 8px; width: 125px;">Date / Départ</th>
+            <th style="padding: 7px 8px;">Exposé du problème</th>
+            <th style="padding: 7px 8px; width: 125px;">Actions</th>
           </tr>
         </thead><tbody>`;
 
@@ -813,16 +874,16 @@
         }
 
         const dateAff = (d.dateDepart || d.driverDate || 'N/A').replace('T', ' ');
-        const desc = (d.descriptionDefaut || 'Aucun détail saisi').replace(/</g, '&lt;');
+        const desc = (d.descriptionDefaut || 'Aucun détail saisi').replace(/</g, '&lt;').replace(/\n/g, '<br>');
 
         htmlTable += `<tr style="border-bottom: 1px solid #e2e8f0;">
-          <td style="padding: 5px; font-weight: bold;">#${d.numVehicule || 'N/A'}</td>
-          <td style="padding: 5px;">${badgeCat}</td>
-          <td style="padding: 5px; white-space: nowrap;">${dateAff}</td>
-          <td style="padding: 5px;">${desc}</td>
-          <td style="padding: 5px; white-space: nowrap;">
-            <button type="button" class="btn-ouvrir-anomalie" data-id="${item.id}" style="background:#0284c7; color:#fff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; margin-right:4px;">Ouvrir</button>
-            <button type="button" class="btn-regler-anomalie" data-id="${item.id}" data-camion="${d.numVehicule || ''}" style="background:#16a34a; color:#fff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer;">Régler</button>
+          <td style="padding: 8px; font-weight: bold; vertical-align: top;">#${d.numVehicule || 'N/A'}</td>
+          <td style="padding: 8px; vertical-align: top;">${badgeCat}</td>
+          <td style="padding: 8px; white-space: nowrap; vertical-align: top;">${dateAff}</td>
+          <td style="padding: 8px; line-height: 1.45; word-break: break-word; vertical-align: top;">${desc}</td>
+          <td style="padding: 8px; white-space: nowrap; vertical-align: top;">
+            <button type="button" class="btn-ouvrir-anomalie" data-id="${item.id}" style="background:#0284c7; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer; margin-right:4px;">Ouvrir</button>
+            <button type="button" class="btn-regler-anomalie" data-id="${item.id}" data-camion="${d.numVehicule || ''}" style="background:#16a34a; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">Régler</button>
           </td>
         </tr>`;
       }
@@ -926,6 +987,11 @@
       document.querySelectorAll('.champ-date-aujourdhui').forEach(input => {
         input.value = '';
       });
+      document.getElementById('driverName').value = '';
+      document.getElementById('mechanicName').value = '';
+      const dateJourInit = obtenirDateJourLocale();
+      document.getElementById('supervisorDate').value = dateJourInit;
+      mettreAJourDateDemande(null);
       mettreAJourQRService();
 
       const params = new URLSearchParams(window.location.search);
