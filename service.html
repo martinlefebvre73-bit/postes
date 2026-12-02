@@ -336,7 +336,6 @@
     // Conserve l'ID du document Firestore actif pour éviter les doublons lors des mises à jour
     let currentDocId = null;
 
-
     function mettreAJourQRService() {
       const num = (document.getElementById('numVehicule')?.value || '').trim();
       const container = document.getElementById('qrServiceContainer');
@@ -644,7 +643,44 @@
       const docIdUrl = params.get("docId");
       const camionScanne = params.get("camion");
 
-      // 1. Si un docId précis est passé depuis garage.html, on charge directement ce dossier
+      // Helper pour trouver la demande de service la plus récente d'un camion
+      async function chargerPlusRecentCamion(numCamion) {
+        const q = query(collection(db, "camion"), where("numVehicule", "==", numCamion));
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+
+        let plusRecent = null;
+        let meilleureCle = "";
+        snap.forEach((d) => {
+          const data = d.data();
+          const ts = data.modifieLe?.seconds || data.creeLe?.seconds || 0;
+          const dateRef = data.dateDepart || data.driverDate || "";
+          const cle = `${String(ts).padStart(12, "0")}_${dateRef}`;
+          if (!plusRecent || cle > meilleureCle) {
+            meilleureCle = cle;
+            plusRecent = { id: d.id, data };
+          }
+        });
+        return plusRecent;
+      }
+
+      // 1. Si ?camion=... est présent, charger en priorité la demande la plus récente pour ce camion
+      if (camionScanne) {
+        const num = camionScanne.trim();
+        try {
+          const recent = await chargerPlusRecentCamion(num);
+          if (recent) {
+            remplirFormulaire(recent.id, recent.data);
+            showToast(`Demande de service la plus récente chargée pour le véhicule #${num}.`);
+            document.getElementById("odometerReading")?.focus();
+            return;
+          }
+        } catch (err) {
+          console.error("Erreur recherche demande récente:", err);
+        }
+      }
+
+      // 2. Sinon, si un docId précis est passé, charger ce dossier
       if (docIdUrl) {
         try {
           const snap = await getDoc(doc(db, "camion", docIdUrl.trim()));
@@ -659,31 +695,9 @@
         }
       }
 
-      // 2. Sinon, si ?camion=... est présent, vérifier s'il y a déjà un dossier ouvert pour ce camion
+      // 3. Si ?camion=... est présent mais qu'aucun dossier n'existe encore, préremplir le numéro
       if (camionScanne) {
         const num = camionScanne.trim();
-        try {
-          const q = query(collection(db, "camion"), where("numVehicule", "==", num));
-          const snap = await getDocs(q);
-          let ficheOuverte = null;
-          snap.forEach((d) => {
-            const data = d.data();
-            if (data.dateDepart && (!data.dateRetour || data.dateRetour.trim() === "")) {
-              ficheOuverte = { id: d.id, data };
-            }
-          });
-
-          if (ficheOuverte) {
-            remplirFormulaire(ficheOuverte.id, ficheOuverte.data());
-            showToast(`Dossier en cours trouvé et lié pour le véhicule #${num}.`);
-            document.getElementById("odometerReading")?.focus();
-            return;
-          }
-        } catch (err) {
-          console.error("Erreur recherche dossier ouvert:", err);
-        }
-
-        // Aucun dossier ouvert : préremplir uniquement le numéro de véhicule
         const champVehicule = document.getElementById("numVehicule");
         if (champVehicule) {
           champVehicule.value = num;
