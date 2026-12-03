@@ -75,15 +75,6 @@
     <div id="scanResult" class="status-box hidden"></div>
   </div>
 
-  <!-- Véhicules actuellement partis au garage (Sans retour) -->
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <h2 style="margin:0;"><i class="fa-solid fa-truck"></i> Camions partis au garage (Sans retour)</h2>
-      <button id="btnRefresh" class="btn btn-outline" style="padding:5px 9px; font-size:11px;"><i class="fa-solid fa-rotate"></i> Actualiser</button>
-    </div>
-    <div id="listeEnCours" style="overflow-x:auto;">Chargement...</div>
-  </div>
-
   <!-- Recherche par date ou camion -->
   <div class="card">
     <h2><i class="fa-solid fa-magnifying-glass"></i> Recherche (Date ou Camion)</h2>
@@ -94,6 +85,15 @@
       <button id="btnEffacerRecherche" type="button" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Effacer</button>
     </div>
     <div id="resultatsRecherche" style="overflow-x:auto; margin-top:10px;"></div>
+  </div>
+
+  <!-- Véhicules actuellement partis au garage (Sans retour) -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h2 style="margin:0;"><i class="fa-solid fa-truck"></i> Camions partis au garage (Sans retour)</h2>
+      <button id="btnRefresh" class="btn btn-outline" style="padding:5px 9px; font-size:11px;"><i class="fa-solid fa-rotate"></i> Actualiser</button>
+    </div>
+    <div id="listeEnCours" style="overflow-x:auto;">Chargement...</div>
   </div>
 
   <!-- Modal Retour Manuel -->
