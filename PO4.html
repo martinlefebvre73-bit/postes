@@ -1454,22 +1454,33 @@
             if (!tbody) return;
             tbody.innerHTML = '';
             const bons = weekState.bons || [];
-            if (bons.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">Aucun bon enregistré pour cette semaine.</td><td class="bons-action-col"></td></tr>`;
-                return;
-            }
-            bons.forEach((b, i) => {
+            const minVisibleRows = 4;
+            const totalRows = Math.max(minVisibleRows, bons.length);
+
+            for (let i = 0; i < totalRows; i++) {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${b.date || '-'}</td>
-                    <td style="font-weight:600;">${b.nom}</td>
-                    <td>${b.raison || '-'}</td>
-                    <td>${b.details || '-'}</td>
-                    <td><strong>${b.numero || '-'}</strong></td>
-                    <td class="bons-action-col" style="text-align:center;"><button class="btn btn-danger btn-sm" onclick="supprimerBon(${i})">Suppr.</button></td>
-                `;
+                const b = bons[i];
+                if (b) {
+                    tr.innerHTML = `
+                        <td>${b.date || '-'}</td>
+                        <td style="font-weight:600;">${b.nom}</td>
+                        <td>${b.raison || '-'}</td>
+                        <td>${b.details || '-'}</td>
+                        <td><strong>${b.numero || '-'}</strong></td>
+                        <td class="bons-action-col" style="text-align:center;"><button class="btn btn-danger btn-sm" onclick="supprimerBon(${i})">Suppr.</button></td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td style="height:28px;">&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td class="bons-action-col">&nbsp;</td>
+                    `;
+                }
                 tbody.appendChild(tr);
-            });
+            }
         }
 
         // =========================================================================
