@@ -348,6 +348,11 @@
         .code-PR { background-color: #ffedd5; color: #9a3412; }
         .code-PP { background-color: #fce7f3; color: #9d174d; }
         .code-SW { background-color: #ccfbf1; color: #115e59; }
+        .code-JP { background-color: #e0e7ff; color: #3730a3; }
+        .code-CA { background-color: #ffe4e6; color: #9f1239; }
+        .ot-A { background-color: #fee2e2; color: #991b1b; }
+        .ot-X { background-color: #fef3c7; color: #92400e; }
+        .ot-Z { background-color: #dcfce7; color: #166534; }
         .code-OTHER { background-color: #e2e8f0; color: #1e293b; }
 
         .versus-select {
@@ -666,6 +671,22 @@
                 margin-bottom: 4px !important;
                 color: #1e3a8a !important;
             }
+            body.print-mode-veve .egalite-print-section {
+                display: block !important;
+                break-before: page !important;
+                page-break-before: always !important;
+                background: white !important;
+                border: 1.5px solid #1e3a8a !important;
+                border-radius: 0 !important;
+                padding: 8px 10px !important;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+            }
+            body.print-mode-veve .egalite-print-section h3 {
+                font-size: 0.82rem !important;
+                margin-bottom: 4px !important;
+                color: #1e3a8a !important;
+            }
 
             /* Mode impression Plan Commis Dispatch */
             body:not(.print-mode-veve) .tab-panel { display: none !important; }
@@ -750,7 +771,21 @@
         const DAYS = ["L", "M", "Me", "J", "V"];
         const DAY_LABELS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
         const BASE_HOURS_PER_DAY = { L: 70.75, M: 64, Me: 64, J: 64, V: 64 };
-        const ABSENCE_CODES = ["", "A", "PA", "SS", "TN", "PR", "PP", "SW", "A2", "A3"];
+        const ABSENCE_CODES = ["", "A", "PA", "SS", "TN", "PR", "PP", "JP", "CA", "SW", "A2", "A3"];
+        const ABSENCE_LABELS = {
+            "": "",
+            "A": "A (Absence)",
+            "PA": "PA (PAICD)",
+            "SS": "SS (Maladie / Invalidité)",
+            "TN": "TN (Travail nuit)",
+            "PR": "PR (Personnel)",
+            "PP": "PP (Prêté)",
+            "JP": "JP (Congé perso)",
+            "CA": "CA (Congé perso urgent)",
+            "SW": "SW (Maladie sans solde)",
+            "A2": "A2",
+            "A3": "A3"
+        };
 
         const DISPATCH_ZONES = [
             { key: "FA", title: "FA (Fact. Assistant)", colorClass: "zone-amber", tasks: ["Support facteurs", "Préparation FA"] },
@@ -811,6 +846,7 @@
                 versus: {},     // { clerkId: "GEDDES" }
                 dayVersus: {},  // { clerkId: { L: "GEDDES", M: "MASSE" } }
                 bons: [],       // [ { date, nom, raison, details, numero } ]
+                egalite: {},    // { clerkId: { L: "", M: "", Me: "", J: "", V: "" } }
                 reelHours: { L: "", M: "", Me: "", J: "", V: "" },
                 updatedAt: new Date().toISOString()
             };
@@ -1065,6 +1101,7 @@
             renderVeveTable();
             renderBonsTable();
             renderDispatchPlan();
+            renderEgaliteTable();
             renderEffectifsPanel();
             updateStatsCards();
         }
@@ -1283,6 +1320,7 @@
                 catTr.innerHTML = `<td colspan="10">${cat}</td>`;
                 tbody.appendChild(catTr);
 
+                const isReleveCat = cat.trim().toUpperCase().startsWith("RELÈVE") || cat.trim().toUpperCase().startsWith("RELEVE");
                 const clerksInCat = weekState.clerks.filter(c => c.category === cat);
                 clerksInCat.forEach(c => {
                     const tr = document.createElement('tr');
@@ -1295,7 +1333,7 @@
                         const code = absMap[d] || "";
                         const cls = code ? (ABSENCE_CODES.includes(code) ? `code-${code}` : 'code-OTHER') : '';
                         const codeOptions = ABSENCE_CODES.map(ac =>
-                            `<option value="${ac}" ${code === ac ? 'selected' : ''}>${ac === '' ? '' : ac}</option>`
+                            `<option value="${ac}" title="${ABSENCE_LABELS[ac] || ac}" ${code === ac ? 'selected' : ''}>${ac === '' ? '' : ac}</option>`
                         ).join('');
                         return `
                             <td class="day-cell ${cls}" title="Code d'absence (${DAY_LABELS[DAYS.indexOf(d)]})">
@@ -1305,12 +1343,23 @@
                             </td>`;
                     }).join('');
 
-                    const optionsHtml = [`<option value="">${hasAbsence ? '⚠️ À couvrir' : '--'}</option>`]
-                        .concat(weekState.replacements.map(r =>
-                            `<option value="${r.shortName}" ${curVersus === r.shortName ? 'selected' : ''}>${r.shortName}</option>`
-                        )).join('');
+                    let versusCellHtml = '';
+                    if (isReleveCat) {
+                        versusCellHtml = `<td style="text-align:center; color:#64748b; font-size:0.78rem; font-style:italic; background:#f8fafc;">Sans remplaçant</td>`;
+                    } else {
+                        const optionsHtml = [`<option value="">${hasAbsence ? '⚠️ À couvrir' : '--'}</option>`]
+                            .concat(weekState.replacements.map(r =>
+                                `<option value="${r.shortName}" ${curVersus === r.shortName ? 'selected' : ''}>${r.shortName}</option>`
+                            )).join('');
 
-                    const selectClass = isConflict ? 'versus-select versus-conflict' : (curVersus && hasAbsence ? 'versus-select versus-ok' : 'versus-select');
+                        const selectClass = isConflict ? 'versus-select versus-conflict' : (curVersus && hasAbsence ? 'versus-select versus-ok' : 'versus-select');
+                        versusCellHtml = `
+                            <td>
+                                <select class="${selectClass}" onchange="setWeekVersus('${c.id}', this.value)" title="${isConflict ? 'CONFLIT : Ce remplaçant est déjà assigné le même jour !' : 'Choisir le remplaçant'}">
+                                    ${optionsHtml}
+                                </select>
+                            </td>`;
+                    }
 
                     tr.innerHTML = `
                         <td style="font-size:0.78rem; color:#475569;">${c.anciennete || '-'}</td>
@@ -1318,11 +1367,7 @@
                         <td style="font-size:0.78rem; color:#475569;">${c.posteId || ''}</td>
                         <td style="font-weight:700;">${c.nom}</td>
                         ${dayCellsHtml}
-                        <td>
-                            <select class="${selectClass}" onchange="setWeekVersus('${c.id}', this.value)" title="${isConflict ? 'CONFLIT : Ce remplaçant est déjà assigné le même jour !' : 'Choisir le remplaçant'}">
-                                ${optionsHtml}
-                            </select>
-                        </td>
+                        ${versusCellHtml}
                     `;
                     tbody.appendChild(tr);
                 });
@@ -1558,6 +1603,142 @@
             renderAll();
             await sauvegarderSemaineDansFirebase(true);
         };
+
+        
+        // =========================================================================
+        // ONGLET ÉGALITÉ (SOLLICITATION OVERTIME PAR ANCIENNETÉ)
+        // =========================================================================
+        window.setEgaliteCode = async function(clerkId, dayKey, val) {
+            if (!weekState.egalite) weekState.egalite = {};
+            if (!weekState.egalite[clerkId]) weekState.egalite[clerkId] = {};
+            weekState.egalite[clerkId][dayKey] = val;
+            renderEgaliteTable();
+            await sauvegarderSemaineDansFirebase(true);
+        };
+
+        window.reinitialiserEgaliteSemaine = async function() {
+            if (!confirm("Effacer toutes les inscriptions de sollicitation overtime pour cette semaine ?")) return;
+            weekState.egalite = {};
+            renderEgaliteTable();
+            await sauvegarderSemaineDansFirebase(true);
+        };
+
+        function parseAncienneteSortValue(ancStr) {
+            if (!ancStr || ancStr.trim() === "-" || ancStr.trim() === "") return "9999-12-31";
+            return ancStr.trim();
+        }
+
+        function renderEgaliteTable() {
+            const thead = document.getElementById('egaliteTableHead');
+            const tbody = document.getElementById('egaliteTableBody');
+            if (!thead || !tbody) return;
+
+            const dates = getWeekDatesArray(currentWeekSunday);
+            thead.innerHTML = `
+                <tr>
+                    <th style="width:130px;">Ancienneté</th>
+                    <th style="width:180px;">Horaire</th>
+                    <th>Nom de l'employé</th>
+                    <th style="min-width:135px;">L (${dates[0].dayNum} ${dates[0].monthShort})</th>
+                    <th style="min-width:135px;">M (${dates[1].dayNum} ${dates[1].monthShort})</th>
+                    <th style="min-width:135px;">Me (${dates[2].dayNum} ${dates[2].monthShort})</th>
+                    <th style="min-width:135px;">J (${dates[3].dayNum} ${dates[3].monthShort})</th>
+                    <th style="min-width:135px;">V (${dates[4].dayNum} ${dates[4].monthShort})</th>
+                </tr>
+            `;
+
+            const isNotVacant = (c) => {
+                const n = (c.nom || "").toUpperCase();
+                return !n.includes("VACANT");
+            };
+
+            const fullTimeClerks = weekState.clerks
+                .filter(c => isNotVacant(c) && (c.category === "BUNK" || c.category === "TEMPS PLEIN JOUR"))
+                .sort((a, b) => parseAncienneteSortValue(a.anciennete).localeCompare(parseAncienneteSortValue(b.anciennete)));
+
+            const partTimeClerks = weekState.clerks
+                .filter(c => isNotVacant(c) && (c.category === "TEMPS PARTIEL JOUR" || c.category === "TCB CONSO"))
+                .sort((a, b) => parseAncienneteSortValue(a.anciennete).localeCompare(parseAncienneteSortValue(b.anciennete)));
+
+            const otOptions = [
+                { val: "", label: "" },
+                { val: "A", label: "A (Absent)" },
+                { val: "X", label: "X (Refus)" },
+                { val: "Z", label: "Z (Accepté)" }
+            ];
+
+            const buildGroupRows = (groupTitle, list) => {
+                let rowsHtml = `
+                    <tr class="veve-cat-row">
+                        <td colspan="8">${groupTitle} (${list.length})</td>
+                    </tr>
+                `;
+                if (list.length === 0) {
+                    rowsHtml += `<tr><td colspan="8" style="text-align:center; color:#94a3b8;">Aucun employé dans cette catégorie.</td></tr>`;
+                    return rowsHtml;
+                }
+                list.forEach((c, index) => {
+                    const empOt = (weekState.egalite && weekState.egalite[c.id]) || {};
+                    const dayCells = DAYS.map(d => {
+                        const val = empOt[d] || "";
+                        const cls = val ? `ot-${val}` : "";
+                        const optsHtml = otOptions.map(o =>
+                            `<option value="${o.val}" ${val === o.val ? 'selected' : ''}>${o.label}</option>`
+                        ).join('');
+                        return `
+                            <td class="day-cell ${cls}">
+                                <select class="day-select" style="min-width:115px;" onchange="setEgaliteCode('${c.id}', '${d}', this.value)">
+                                    ${optsHtml}
+                                </select>
+                            </td>
+                        `;
+                    }).join('');
+
+                    rowsHtml += `
+                        <tr>
+                            <td style="text-align:center; font-weight:600; color:#334155;">${index + 1}. ${c.anciennete || '-'}</td>
+                            <td style="font-size:0.8rem; color:#475569;">${c.horaire || '-'}</td>
+                            <td style="font-weight:700;">${c.nom}</td>
+                            ${dayCells}
+                        </tr>
+                    `;
+                });
+                return rowsHtml;
+            };
+
+            const combinedRowsHtml =
+                buildGroupRows("EMPLOYÉS PLEIN TEMPS (PAR ANCIENNETÉ — DU PLUS VIEUX AU PLUS JEUNE)", fullTimeClerks) +
+                buildGroupRows("EMPLOYÉS TEMPS PARTIEL (PAR ANCIENNETÉ — DU PLUS VIEUX AU PLUS JEUNE)", partTimeClerks);
+
+            tbody.innerHTML = combinedRowsHtml;
+
+            const printTbody = document.getElementById('egalitePrintTableBody');
+            if (printTbody) {
+                const buildPrintGroupRows = (groupTitle, list) => {
+                    let rows = `<tr class="veve-cat-row"><td colspan="8">${groupTitle} (${list.length})</td></tr>`;
+                    list.forEach((c, idx) => {
+                        const empOt = (weekState.egalite && weekState.egalite[c.id]) || {};
+                        const cells = DAYS.map(d => {
+                            const val = empOt[d] || "";
+                            const cls = val ? `ot-${val}` : "";
+                            return `<td class="day-cell ${cls}" style="text-align:center; font-weight:700;">${val}</td>`;
+                        }).join('');
+                        rows += `
+                            <tr>
+                                <td style="text-align:center;">${idx + 1}. ${c.anciennete || '-'}</td>
+                                <td>${c.horaire || '-'}</td>
+                                <td style="font-weight:700;">${c.nom}</td>
+                                ${cells}
+                            </tr>
+                        `;
+                    });
+                    return rows;
+                };
+                printTbody.innerHTML =
+                    buildPrintGroupRows("EMPLOYÉS PLEIN TEMPS (PAR ANCIENNETÉ)", fullTimeClerks) +
+                    buildPrintGroupRows("EMPLOYÉS TEMPS PARTIEL (PAR ANCIENNETÉ)", partTimeClerks);
+            }
+        }
 
         // =========================================================================
         // ONGLET EFFECTIFS & REMPLAÇANTS (AJOUT + MODIFICATION + SUPPRESSION)
@@ -1799,13 +1980,16 @@
             let uncoveredDays = 0;
 
             weekState.clerks.forEach(c => {
+                const isReleve = (c.category || "").trim().toUpperCase().startsWith("RELÈVE") || (c.category || "").trim().toUpperCase().startsWith("RELEVE");
                 const absMap = weekState.absences[c.id] || {};
                 DAYS.forEach(d => {
                     if (absMap[d] && absMap[d] !== "") {
                         totalAbsDays++;
-                        const rep = (weekState.dayVersus[c.id] && weekState.dayVersus[c.id][d]) || weekState.versus[c.id] || "";
-                        if (rep) coveredDays++;
-                        else uncoveredDays++;
+                        if (!isReleve) {
+                            const rep = (weekState.dayVersus[c.id] && weekState.dayVersus[c.id][d]) || weekState.versus[c.id] || "";
+                            if (rep) coveredDays++;
+                            else uncoveredDays++;
+                        }
                     }
                 });
             });
@@ -1881,13 +2065,14 @@
 
     <div class="status-bar">
         <span id="firebaseStatus">Connexion à Firebase en cours...</span>
-        <span style="color:#64748b; font-size:0.8rem;">Astuce : Sélectionnez directement le code d'absence (A, PA, SS, TN, PR, PP, SW, A2, A3) dans la liste déroulante de chaque case jour.</span>
+        <span style="color:#64748b; font-size:0.8rem;">Codes : PA (PAICD) • TN (Travail nuit) • PP (Prêté) • JP (Congé perso) • CA (Congé perso urgent) • SW (Maladie sans solde)</span>
     </div>
 
     <div class="tabs-bar">
         <button id="tab-veve" class="tab-btn active" onclick="switchTab('veve')">📋 1. Grille Hebdomadaire (VÉVÉ)</button>
         <button id="tab-dispatch" class="tab-btn" onclick="switchTab('dispatch')">🗺️ 2. Plan Commis Dispatch</button>
-        <button id="tab-effectifs" class="tab-btn" onclick="switchTab('effectifs')">👥 3. Effectifs & Remplaçants</button>
+        <button id="tab-egalite" class="tab-btn" onclick="switchTab('egalite')">⚖️ 3. Égalité (Overtime)</button>
+        <button id="tab-effectifs" class="tab-btn" onclick="switchTab('effectifs')">👥 4. Effectifs & Remplaçants</button>
     </div>
 
     <!-- =================================================================== -->
@@ -1935,12 +2120,14 @@
                     <label for="quickCodeSelect">Code d'absence</label>
                     <select id="quickCodeSelect" class="form-select">
                         <option value="A">A (Absence)</option>
-                        <option value="PA">PA (Congé annuel / Vacances)</option>
+                        <option value="PA">PA (PAICD)</option>
                         <option value="SS">SS (Maladie / Invalidité)</option>
-                        <option value="TN">TN (Temps non payé)</option>
+                        <option value="TN">TN (Travail nuit)</option>
                         <option value="PR">PR (Personnel)</option>
-                        <option value="PP">PP (Congé personnel payé)</option>
-                        <option value="SW">SW (Échange / Shift)</option>
+                        <option value="PP">PP (Prêté)</option>
+                        <option value="JP">JP (Congé perso)</option>
+                        <option value="CA">CA (Congé perso urgent)</option>
+                        <option value="SW">SW (Maladie sans solde)</option>
                         <option value="">(Effacer l'absence)</option>
                     </select>
                 </div>
@@ -2020,6 +2207,28 @@
                 </table>
             </div>
         </div>
+
+        <!-- Liste d'Égalité (Overtime) intégrée à l'impression 8,5 × 14 -->
+        <div class="quick-entry-box egalite-print-section">
+            <h3>⚖️ Liste d'Égalité — Sollicitation Overtime (A = Absent, X = Refus, Z = Accepté)</h3>
+            <div style="overflow-x:auto;">
+                <table class="veve-table">
+                    <thead>
+                        <tr>
+                            <th>Ancienneté</th>
+                            <th>Horaire</th>
+                            <th>Employé</th>
+                            <th>L</th>
+                            <th>M</th>
+                            <th>Me</th>
+                            <th>J</th>
+                            <th>V</th>
+                        </tr>
+                    </thead>
+                    <tbody id="egalitePrintTableBody"></tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- =================================================================== -->
@@ -2055,7 +2264,29 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- ONGLET 3 : GESTION DES EFFECTIFS & REMPLAÇANTS (AVEC MODIFICATION)  -->
+    <!-- ONGLET 3 : ÉGALITÉ (SOLLICITATION OVERTIME PAR ANCIENNETÉ)          -->
+    <!-- =================================================================== -->
+    <div id="panel-egalite" class="tab-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; background:#f8fafc; padding:12px 16px; border-radius:8px; border:1px solid #cbd5e1;">
+            <div>
+                <h3 style="color:var(--primary); font-size:1.05rem; margin-bottom:3px;">⚖️ Liste d'Égalité — Sollicitation Temps Supplémentaire (Overtime)</h3>
+                <p style="font-size:0.82rem; color:#475569;">Classés par ancienneté (du plus vieux au plus jeune). Codes : <strong>A (Absent)</strong> • <strong>X (Refus)</strong> • <strong>Z (Accepté)</strong></p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="reinitialiserEgaliteSemaine()">🗑️ Vider les cases</button>
+            </div>
+        </div>
+
+        <div class="veve-wrapper">
+            <table class="veve-table">
+                <thead id="egaliteTableHead"></thead>
+                <tbody id="egaliteTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 4 : GESTION DES EFFECTIFS & REMPLAÇANTS (AVEC MODIFICATION)  -->
     <!-- =================================================================== -->
     <div id="panel-effectifs" class="tab-panel">
         <div class="effectifs-layout" style="display:grid; grid-template-columns: 1.55fr 1fr; gap:24px;">
