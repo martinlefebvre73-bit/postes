@@ -31,8 +31,8 @@
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
     .card h2 { font-size: 13px; color: var(--blue); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input[type="text"], input[type="datetime-local"] { background: #090e1a; border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 6px; font-size: 14px; flex: 1; min-width: 140px; }
-    input[type="datetime-local"] { color-scheme: dark; }
+    input[type="text"], input[type="date"], input[type="datetime-local"] { background: #090e1a; border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 6px; font-size: 14px; flex: 1; min-width: 140px; }
+    input[type="date"], input[type="datetime-local"] { color-scheme: dark; }
     #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 10px; }
     .status-box { padding: 12px; border-radius: 8px; margin-top: 10px; border-left: 4px solid var(--blue); background: #091224; }
     .status-in { border-left-color: var(--gold); }
@@ -84,6 +84,18 @@
     <div id="listeEnCours" style="overflow-x:auto;">Chargement...</div>
   </div>
 
+  <!-- Recherche par date ou camion -->
+  <div class="card">
+    <h2><i class="fa-solid fa-magnifying-glass"></i> Recherche (Date ou Camion)</h2>
+    <div class="row">
+      <input type="text" id="searchCamionInput" placeholder="N° camion (ex: 7299)">
+      <input type="date" id="searchDateInput">
+      <button id="btnRechercher" type="button" class="btn btn-blue"><i class="fa-solid fa-search"></i> Rechercher</button>
+      <button id="btnEffacerRecherche" type="button" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Effacer</button>
+    </div>
+    <div id="resultatsRecherche" style="overflow-x:auto; margin-top:10px;"></div>
+  </div>
+
   <!-- Modal Retour Manuel -->
   <div id="modalRetourManuel" class="modal-overlay hidden">
     <div class="modal-box">
@@ -116,6 +128,7 @@
     const db = getFirestore(app);
     let html5QrCode = null;
     let dossierRetourEnCours = null;
+    let tousLesDossiers = [];
 
     function maintenantLocalISO() {
       const now = new Date();
@@ -320,9 +333,11 @@
         const snap = await getDocs(collection(db, "camion"));
         const enCours = [];
         const plusRecentParCamion = new Map();
+        tousLesDossiers = [];
 
         snap.forEach((d) => {
           const data = d.data();
+          tousLesDossiers.push({ id: d.id, ...data });
           const num = (data.numVehicule || "").trim();
           if (num) {
             const candidat = { id: d.id, ...data };
@@ -388,10 +403,86 @@
             supprimerEnregistrement(btn.dataset.id, btn.dataset.camion);
           });
         });
+
+        executerRecherche();
       } catch (err) {
         conteneur.innerHTML = `<p style="color:var(--red);">Erreur : ${err.message}</p>`;
       }
     }
+
+    function executerRecherche() {
+      const camionFiltre = (document.getElementById("searchCamionInput").value || "").trim().toLowerCase();
+      const dateFiltre = (document.getElementById("searchDateInput").value || "").trim();
+      const zoneResultats = document.getElementById("resultatsRecherche");
+
+      if (!camionFiltre && !dateFiltre) {
+        zoneResultats.innerHTML = `<p style="color:var(--muted); font-size:12px;">Saisissez un numéro de camion et/ou une date pour afficher l'historique.</p>`;
+        return;
+      }
+
+      const matches = tousLesDossiers.filter((item) => {
+        const num = (item.numVehicule || "").toLowerCase();
+        const matchCamion = !camionFiltre || num.includes(camionFiltre);
+
+        const datesItem = [
+          item.dateDepart || "",
+          item.dateRetour || "",
+          item.driverDate || "",
+          item.mechanicDate || "",
+          item.supervisorDate || ""
+        ];
+        const matchDate = !dateFiltre || datesItem.some((dt) => dt.startsWith(dateFiltre));
+
+        return matchCamion && matchDate;
+      });
+
+      matches.sort((a, b) => (b.dateDepart || b.driverDate || "").localeCompare(a.dateDepart || a.driverDate || ""));
+
+      if (matches.length === 0) {
+        zoneResultats.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun mouvement trouvé pour ces critères.</p>`;
+        return;
+      }
+
+      let html = `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${matches.length} résultat(s) trouvé(s)</div>
+        <table>
+          <thead><tr><th>Camion</th><th>Statut</th><th>Entrée</th><th>Sortie</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
+
+      for (const item of matches) {
+        const num = (item.numVehicule || "").trim();
+        const estReglee = !!item.anomalieReglee || !!(item.dateRetour && item.dateRetour.trim() !== "");
+        const statutBadge = estReglee
+          ? `<span style="background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(16,185,129,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">RETOURNÉ</span>`
+          : `<span style="background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">AU GARAGE</span>`;
+        const entreeStr = (item.dateDepart || item.driverDate || "-").replace("T", " ");
+        const sortieStr = (item.dateRetour || "-").replace("T", " ");
+        const defautCourt = (item.descriptionDefaut || "Non saisi").slice(0, 32);
+
+        html += `<tr>
+          <td><strong>#${num}</strong></td>
+          <td>${statutBadge}</td>
+          <td style="white-space:nowrap;">${entreeStr}</td>
+          <td style="white-space:nowrap;">${sortieStr}</td>
+          <td>${defautCourt}</td>
+          <td>
+            <a href="service.html?camion=${encodeURIComponent(num)}&docId=${encodeURIComponent(item.id)}" class="btn btn-blue" style="padding:5px 8px; font-size:11px;" title="Voir le dossier">
+              <i class="fa-solid fa-wrench"></i> Service
+            </a>
+          </td>
+        </tr>`;
+      }
+
+      html += `</tbody></table>`;
+      zoneResultats.innerHTML = html;
+    }
+
+    document.getElementById("btnRechercher").addEventListener("click", executerRecherche);
+    document.getElementById("searchCamionInput").addEventListener("input", executerRecherche);
+    document.getElementById("searchDateInput").addEventListener("change", executerRecherche);
+    document.getElementById("btnEffacerRecherche").addEventListener("click", () => {
+      document.getElementById("searchCamionInput").value = "";
+      document.getElementById("searchDateInput").value = "";
+      executerRecherche();
+    });
 
     // Caméra intégrée
     document.getElementById("btnStartScan").addEventListener("click", async () => {
