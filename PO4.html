@@ -350,6 +350,7 @@
         .code-SW { background-color: #ccfbf1; color: #115e59; }
         .code-JP { background-color: #e0e7ff; color: #3730a3; }
         .code-CA { background-color: #ffe4e6; color: #9f1239; }
+        .code-V { background-color: #f1f5f9; color: #334155; border: 1px dashed #64748b; }
         .ot-A { background-color: #fee2e2; color: #991b1b; }
         .ot-X { background-color: #fef3c7; color: #92400e; }
         .ot-Z { background-color: #dcfce7; color: #166534; }
@@ -771,7 +772,7 @@
         const DAYS = ["L", "M", "Me", "J", "V"];
         const DAY_LABELS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
         const BASE_HOURS_PER_DAY = { L: 70.75, M: 64, Me: 64, J: 64, V: 64 };
-        const ABSENCE_CODES = ["", "A", "PA", "SS", "TN", "PR", "PP", "JP", "CA", "SW", "A2", "A3"];
+        const ABSENCE_CODES = ["", "A", "PA", "SS", "TN", "PR", "PP", "JP", "CA", "SW", "V", "A2", "A3"];
         const ABSENCE_LABELS = {
             "": "",
             "A": "A (Absence)",
@@ -783,6 +784,7 @@
             "JP": "JP (Congé perso)",
             "CA": "CA (Congé perso urgent)",
             "SW": "SW (Maladie sans solde)",
+            "V": "V (Vacant)",
             "A2": "A2",
             "A3": "A3"
         };
@@ -2065,7 +2067,7 @@
 
     <div class="status-bar">
         <span id="firebaseStatus">Connexion à Firebase en cours...</span>
-        <span style="color:#64748b; font-size:0.8rem;">Codes : PA (PAICD) • TN (Travail nuit) • PP (Prêté) • JP (Congé perso) • CA (Congé perso urgent) • SW (Maladie sans solde)</span>
+        <span style="color:#64748b; font-size:0.8rem;">Codes : PA (PAICD) • TN (Travail nuit) • PP (Prêté) • JP (Congé perso) • CA (Congé perso urgent) • SW (Maladie sans solde) • V (Vacant)</span>
     </div>
 
     <div class="tabs-bar">
@@ -2128,6 +2130,7 @@
                         <option value="JP">JP (Congé perso)</option>
                         <option value="CA">CA (Congé perso urgent)</option>
                         <option value="SW">SW (Maladie sans solde)</option>
+                        <option value="V">V (Vacant)</option>
                         <option value="">(Effacer l'absence)</option>
                     </select>
                 </div>
