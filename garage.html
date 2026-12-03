@@ -3,106 +3,648 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mouvements Garage QR — Postes Canada</title>
+  <title>Gestion Flotte & Garage QR — Postes Canada</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
       --bg: #070d19;
       --card: #0f172a;
+      --card-alt: #131e36;
       --border: #1e293b;
       --gold: #f59e0b;
       --blue: #38bdf8;
       --green: #10b981;
       --red: #ef4444;
+      --purple: #a855f7;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 780px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
-    header h1 { font-size: 16px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
-    .btn { border: none; border-radius: 6px; padding: 9px 13px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 1020px; margin: 0 auto; }
+
+    /* Header & Navigation */
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px;
+    }
+    header h1 { font-size: 17px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+    .sub-header { font-size: 11px; color: var(--muted); }
+
+    .nav-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+      background: var(--card); padding: 6px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; min-width: 140px; border: none; background: transparent; color: var(--muted);
+      padding: 10px 12px; border-radius: 7px; font-weight: 700; font-size: 12px; text-transform: uppercase;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { background: var(--gold); color: #090d16; }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none; border-radius: 6px; padding: 8px 12px; font-weight: 600; font-size: 12px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-gold { background: var(--gold); color: #090d16; }
     .btn-blue { background: var(--blue); color: #090d16; }
     .btn-green { background: var(--green); color: #052e16; }
     .btn-red { background: var(--red); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--muted); }
+
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-    .card h2 { font-size: 13px; color: var(--blue); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .card h2 { font-size: 13px; color: var(--blue); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 7px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input[type="text"], input[type="date"], input[type="datetime-local"] { background: #090e1a; border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 6px; font-size: 14px; flex: 1; min-width: 140px; }
-    input[type="date"], input[type="datetime-local"] { color-scheme: dark; }
-    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 10px; }
+
+    .dark-input {
+      background: #090e1a; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 11px; border-radius: 6px; font-size: 13px; flex: 1; min-width: 140px;
+    }
+    .dark-input[type="date"], .dark-input[type="datetime-local"] { color-scheme: dark; }
+
+    /* Status & Badges */
+    #reader { width: 100%; max-width: 420px; margin: 10px auto 0; border-radius: 8px; overflow: hidden; }
     .status-box { padding: 12px; border-radius: 8px; margin-top: 10px; border-left: 4px solid var(--blue); background: #091224; }
     .status-in { border-left-color: var(--gold); }
     .status-out { border-left-color: var(--green); }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    .badge { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; display: inline-block; }
+    .badge-majeur { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .badge-mineur { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .badge-nc { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .badge-retour { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+    .badge-garage { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .badge-immobilise { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }
+    .badge-surveillance { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+    .badge-inspection { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.5); }
+
+    /* Dark Tables */
+    .dark-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .dark-table th, .dark-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .dark-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .dark-table tr:hover { background: rgba(255,255,255,0.02); }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--blue); margin-top: 2px; }
+
+    .bar-track { background: #090e1a; border-radius: 4px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+
+    /* Toast & Modals */
     .hidden { display: none !important; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: #065f46; color: #ecfdf5;
+      border: 1px solid #10b981; padding: 11px 15px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; z-index: 100; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .toast.error { background: #7f1d1d; border-color: #ef4444; color: #fef2f2; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
     .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; width: 100%; max-width: 420px; }
     .modal-box h3 { font-size: 14px; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; }
-    .modal-box label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+
+    /* =====================================================================
+       FORMULAIRE OFFICIEL DVDR (STYLE PAPIER US LETTER 8.5 x 11)
+       ===================================================================== */
+    .dvdr-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin-bottom: 12px;
+    }
+    .page-container {
+      background: #ffffff; color: #000000; width: 100%; max-width: 790px; margin: 0 auto;
+      padding: 18px 22px; border: 1px solid #000; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .form-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .logo-box { display: flex; align-items: center; gap: 8px; font-weight: 900; }
+    .logo-canada { background: #dc2626; color: #fff; padding: 5px 8px; font-size: 11px; letter-spacing: 0.5px; }
+    .logo-postes { font-size: 10px; line-height: 1.1; color: #000; }
+    .form-title { text-align: center; }
+    .form-title h1 { font-size: 15px; text-transform: uppercase; font-weight: 800; color: #000; }
+    .form-title h2 { font-size: 12px; font-weight: 700; color: #1e293b; }
+    .form-ref { font-size: 9px; color: #334155; }
+
+    .row-vehicule { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .col-vehicule { border: 1px solid #000; padding: 5px 7px; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; }
+    .form-label { display: block; font-size: 8.5px; font-weight: 700; text-transform: uppercase; color: #000; margin-bottom: 3px; }
+    .form-input {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #94a3b8;
+      font-size: 14px;
+      font-weight: 800;
+      color: #000;
+      background: transparent;
+      padding: 2px 0;
+    }
+    .form-input:focus { outline: none; border-bottom-color: #0284c7; }
+
+    .row-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .col-detail { border: 1px solid #000; padding: 6px 8px; }
+    .detail-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 5px; }
+    .form-textarea {
+      width: 100%;
+      height: 155px;
+      border: none;
+      resize: vertical;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #000;
+      background: transparent;
+    }
+    .form-textarea:focus { outline: none; }
+
+    .mic-btn, .btn-mic-text {
+      background: #e2e8f0; border: 1px solid #94a3b8; border-radius: 4px; padding: 2px 6px;
+      font-size: 10px; cursor: pointer; color: #0f172a; display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    .certification-banner {
+      border: 1px solid #000; background: #f8fafc; padding: 6px 8px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px; font-size: 9.5px; font-weight: 700;
+    }
+
+    .signatures-box { border: 1px solid #000; margin-bottom: 8px; }
+    .sig-top-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid #000; }
+    .sig-col { padding: 6px 7px; border-right: 1px solid #000; }
+    .sig-col:last-child { border-right: none; }
+    .supervisor-bg { background: #fef2f2; }
+    .sig-input {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #000;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      background: transparent;
+      color: #000;
+    }
+    .sub-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .time-date-input {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #64748b;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: transparent;
+      color: #000;
+    }
+    .bold { font-weight: 700; }
+
+    .names-bottom-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 5px 7px; gap: 8px; background: #f8fafc; }
+    .name-field-item label { display: block; font-size: 8px; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; color: #334155; }
+    .name-field-item .form-input { font-size: 13px !important; font-weight: 700; }
+    .name-field-item select { width: 100%; font-size: 13px; font-weight: 700; border: 1px solid #cbd5e1; padding: 2px; background: #fff; color: #000; }
+
+    .footer-box {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+      border: 1px solid #000; padding: 5px 8px; font-size: 9px; font-weight: 700;
+    }
+    .footer-left { display: flex; align-items: center; gap: 6px; }
+    .footer-badges { display: flex; gap: 6px; }
+    .badge-item { border: 1px solid #000; padding: 2px 5px; font-size: 8px; }
+
+    .tracking-internal {
+      width: 100%; max-width: 790px; margin: 12px auto 0; background: var(--card);
+      border: 1px dashed var(--blue); padding: 12px; border-radius: 8px;
+    }
+
+    /* =====================================================================
+       RÈGLES D'IMPRESSION STRICTES (1 PAGE US LETTER)
+       ===================================================================== */
+    @media print {
+      @page { size: letter portrait; margin: 0.35in; }
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; max-width: 100% !important; }
+      header, .nav-tabs, .dvdr-toolbar, .tracking-internal, .no-print, #tab-scan, #tab-perf, #tab-historique, .toast, .modal-overlay {
+        display: none !important;
+      }
+      #tab-dvdr { display: block !important; }
+      .page-container {
+        box-shadow: none !important; border: 1.5px solid #000 !important; max-width: 100% !important;
+        padding: 12px 14px !important; page-break-inside: avoid;
+      }
+      .form-textarea { height: 145px !important; }
+    }
   </style>
 </head>
 <body>
 
-  <header>
+  <!-- EN-TÊTE GLOBAL -->
+  <header class="no-print">
     <div>
-      <h1><i class="fa-solid fa-warehouse"></i> Contrôle Garage QR</h1>
-      <div style="font-size: 11px; color: var(--muted);">Dépôt Aéroport — Entrées / Sorties automatisées</div>
+      <h1><i class="fa-solid fa-truck-fast"></i> Flotte &amp; Garage QR — Postes Canada</h1>
+      <div class="sub-header">Dépôt Aéroport (6155 Route de l'Aéroport) — Suivi unifié, DVDR &amp; Performance</div>
     </div>
     <div class="row">
-      <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Menu</a>
-      <a href="service.html" class="btn btn-outline"><i class="fa-solid fa-file-lines"></i> Rapport défaut</a>
+      <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Menu principal</a>
+      <button type="button" id="btnGlobalRefresh" class="btn btn-outline"><i class="fa-solid fa-rotate"></i> Synchroniser</button>
     </div>
   </header>
 
-  <!-- Zone Caméra / Scan -->
-  <div class="card">
-    <h2><i class="fa-solid fa-qrcode"></i> Scan camion (Caméra ou Manuel)</h2>
-    <div class="row">
-      <button id="btnStartScan" class="btn btn-gold"><i class="fa-solid fa-camera"></i> Ouvrir caméra</button>
-      <button id="btnStopScan" class="btn btn-outline hidden"><i class="fa-solid fa-stop"></i> Arrêter</button>
-      <input type="text" id="manualCamion" placeholder="N° camion (ex: 7299)">
-      <button id="btnManualGo" class="btn btn-blue"><i class="fa-solid fa-arrow-right"></i> Valider</button>
+  <!-- BARRE DE NAVIGATION PAR ONGLETS -->
+  <nav class="nav-tabs no-print">
+    <button type="button" class="tab-btn active" data-tab="tab-scan">
+      <i class="fa-solid fa-qrcode"></i> 1. Scan &amp; Mouvements (<span id="badgeCountGarage">0</span>)
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-dvdr">
+      <i class="fa-solid fa-file-pen"></i> 2. Rapport Défaut (DVDR)
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-perf">
+      <i class="fa-solid fa-chart-line"></i> 3. Performance Garage
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-historique">
+      <i class="fa-solid fa-triangle-exclamation"></i> 4. Anomalies &amp; Historique
+    </button>
+  </nav>
+
+  <!-- =====================================================================
+       ONGLET 1 : SCAN QR & VÉHICULES AU GARAGE
+       ===================================================================== -->
+  <section id="tab-scan">
+    <div class="card">
+      <h2><i class="fa-solid fa-qrcode"></i> Enregistrement rapide Entrée / Sortie Garage</h2>
+      <div class="row">
+        <button id="btnStartScan" class="btn btn-gold"><i class="fa-solid fa-camera"></i> Caméra QR</button>
+        <button id="btnStopScan" class="btn btn-red hidden"><i class="fa-solid fa-stop"></i> Arrêter caméra</button>
+        <input type="text" id="manualCamion" class="dark-input" placeholder="N° camion (ex: 7299 ou LC7276)">
+        <button id="btnManualGo" class="btn btn-blue"><i class="fa-solid fa-arrow-right"></i> Valider Entrée/Sortie</button>
+      </div>
+      <div id="reader" class="hidden"></div>
+      <div id="scanResult" class="status-box hidden"></div>
     </div>
-    <div id="reader" class="hidden"></div>
 
-    <!-- Résultat automatique du scan -->
-    <div id="scanResult" class="status-box hidden"></div>
-  </div>
-
-  <!-- Recherche par date ou camion -->
-  <div class="card">
-    <h2><i class="fa-solid fa-magnifying-glass"></i> Recherche (Date ou Camion)</h2>
-    <div class="row">
-      <input type="text" id="searchCamionInput" placeholder="N° camion (ex: 7299)">
-      <input type="date" id="searchDateInput">
-      <button id="btnRechercher" type="button" class="btn btn-blue"><i class="fa-solid fa-search"></i> Rechercher</button>
-      <button id="btnEffacerRecherche" type="button" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Effacer</button>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;"><i class="fa-solid fa-warehouse"></i> Véhicules actuellement immobilisés au garage</h2>
+        <span style="font-size:11px; color:var(--muted);">Cliquez sur <strong>DVDR</strong> pour remplir le défaut ou <strong>Retour</strong> pour clôturer</span>
+      </div>
+      <div id="listeEnCours" style="overflow-x:auto;">Chargement des données Firebase...</div>
     </div>
-    <div id="resultatsRecherche" style="overflow-x:auto; margin-top:10px;"></div>
-  </div>
+  </section>
 
-  <!-- Véhicules actuellement partis au garage (Sans retour) -->
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <h2 style="margin:0;"><i class="fa-solid fa-truck"></i> Camions partis au garage (Sans retour)</h2>
-      <button id="btnRefresh" class="btn btn-outline" style="padding:5px 9px; font-size:11px;"><i class="fa-solid fa-rotate"></i> Actualiser</button>
+  <!-- =====================================================================
+       ONGLET 2 : FORMULAIRE OFFICIEL DVDR (IMPRIMABLE 1 PAGE)
+       ===================================================================== -->
+  <section id="tab-dvdr" class="hidden">
+    <div class="dvdr-toolbar no-print">
+      <div class="row">
+        <button id="btnNouveau" type="button" class="btn btn-outline">
+          <i class="fa-solid fa-file-circle-plus"></i> Nouveau vierge
+        </button>
+        <button id="btnEnregistrer" type="button" class="btn btn-green">
+          <i class="fa-solid fa-floppy-disk"></i> Enregistrer Firebase
+        </button>
+        <button id="btnSupprimerDVDR" type="button" class="btn btn-red hidden">
+          <i class="fa-solid fa-trash"></i> Effacer le dossier
+        </button>
+      </div>
+      <div class="row">
+        <button id="btnExpedier" type="button" class="btn btn-blue">
+          <i class="fa-solid fa-envelope"></i> PDF + Courriel Garage
+        </button>
+        <button onclick="window.print()" type="button" class="btn btn-gold">
+          <i class="fa-solid fa-print"></i> Imprimer (1 page)
+        </button>
+      </div>
     </div>
-    <div id="listeEnCours" style="overflow-x:auto;">Chargement...</div>
-  </div>
 
-  <!-- Modal Retour Manuel -->
-  <div id="modalRetourManuel" class="modal-overlay hidden">
+    <!-- DOCUMENT OFFICIEL POSTES CANADA -->
+    <div id="formulaireContent" class="page-container">
+      <div class="form-header">
+        <div class="logo-box">
+          <div class="logo-canada">CANADA POST</div>
+          <div class="logo-postes">POSTES<br>CANADA</div>
+        </div>
+        <div class="form-title">
+          <h1>Driver's Vehicle Defect Report</h1>
+          <h2>Rapport du chauffeur sur les défauts du véhicule</h2>
+        </div>
+        <div class="form-ref" style="text-align: right;">
+          <div>34-093-200 (17-02)</div>
+          <div id="dateDemandeRapport" style="margin-top: 4px; font-size: 9px; font-weight: bold; color: #0f172a;">Date demande : —</div>
+        </div>
+      </div>
+
+      <div class="row-vehicule">
+        <div class="col-vehicule">
+          <div class="label-row">
+            <label class="form-label">Vehicle no. / N° du véhicule</label>
+            <button type="button" onclick="activerDictee('numVehicule', this)" class="no-print mic-btn" title="Dictée vocale">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+          </div>
+          <input type="text" id="numVehicule" value="" placeholder="Ex: 7299" class="form-input">
+        </div>
+
+        <div class="col-vehicule">
+          <div class="label-row">
+            <label class="form-label">Driver's location / Local du chauffeur</label>
+            <button type="button" onclick="activerDictee('depotChauffeur', this)" class="no-print mic-btn" title="Dictée vocale">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+          </div>
+          <input type="text" id="depotChauffeur" value="aeroport" placeholder="aeroport" class="form-input">
+        </div>
+
+        <div class="col-vehicule">
+          <label class="form-label">Odometer reading / Indication du compteur</label>
+          <input type="text" id="odometerReading" value="" placeholder="Ex: 142850" class="form-input">
+        </div>
+      </div>
+
+      <div class="row-details">
+        <div class="col-detail">
+          <div class="detail-header">
+            <label style="font-weight: bold; font-size: 9.5px; text-transform: uppercase;">
+              Details of vehicle defect(s) / Exposé du problème
+            </label>
+            <button type="button" onclick="activerDictee('descriptionDefaut', this)" class="no-print btn-mic-text">
+              <i class="fa-solid fa-microphone" style="font-size: 9px;"></i>
+              <span>Dictée</span>
+            </button>
+          </div>
+          <textarea id="descriptionDefaut" class="form-textarea" placeholder="Saisir ou dicter les détails du problème..."></textarea>
+        </div>
+
+        <div class="col-detail">
+          <div class="detail-header">
+            <label style="font-weight: bold; font-size: 9.5px; text-transform: uppercase;">
+              Repair(s) completed / Réparation effectuée
+            </label>
+            <button type="button" onclick="activerDictee('reparationEffectuee', this)" class="no-print btn-mic-text">
+              <i class="fa-solid fa-microphone" style="font-size: 9px;"></i>
+              <span>Dictée</span>
+            </button>
+          </div>
+          <textarea id="reparationEffectuee" class="form-textarea" placeholder="Réservé aux réparations effectuées..."></textarea>
+        </div>
+      </div>
+
+      <div class="certification-banner">
+        <input type="checkbox" id="certify" checked>
+        <label for="certify">
+          I certify that all defects have been corrected and communicated. / J'atteste que toutes les anomalies ont été corrigées et signalées.
+        </label>
+      </div>
+
+      <div class="signatures-box">
+        <div class="sig-top-grid">
+          <div class="sig-col">
+            <div>
+              <label style="display: block; font-size: 8.5px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Driver's signature / Signature du chauffeur</label>
+              <input type="text" id="driverSignature" value="" class="sig-input">
+            </div>
+            <div class="sub-grid-2">
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Time / Heure</label>
+                <input type="text" id="driverTime" value="" class="time-date-input" placeholder="--:--">
+              </div>
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Date (A / M / J)</label>
+                <input type="text" id="driverDate" value="" class="time-date-input bold" placeholder="AAAA-MM-JJ">
+              </div>
+            </div>
+          </div>
+
+          <div class="sig-col">
+            <div>
+              <label style="display: block; font-size: 8.5px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Mechanic's signature / Signature du mécanicien</label>
+              <input type="text" id="mechanicSignature" value="" class="sig-input">
+            </div>
+            <div class="sub-grid-2">
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Time / Heure</label>
+                <input type="text" id="mechanicTime" value="" class="time-date-input" placeholder="--:--">
+              </div>
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Date (A / M / J)</label>
+                <input type="text" id="mechanicDate" value="" class="time-date-input bold" placeholder="AAAA-MM-JJ">
+              </div>
+            </div>
+          </div>
+
+          <div class="sig-col supervisor-bg">
+            <div>
+              <label style="display: block; font-size: 8.5px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Supervisor's signature / Signature du surveillant</label>
+              <input type="text" id="supervisorSignature" value="" class="sig-input">
+            </div>
+            <div class="sub-grid-2">
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Time / Heure</label>
+                <input type="text" id="supervisorTime" placeholder="--:--" class="time-date-input">
+              </div>
+              <div>
+                <label style="display: block; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 2px;">Date (A / M / J)</label>
+                <input type="text" id="supervisorDate" value="" class="time-date-input bold" placeholder="AAAA-MM-JJ">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="names-bottom-grid">
+          <div class="name-field-item">
+            <label>Driver's Name / Nom du conducteur</label>
+            <input type="text" id="driverName" value="" placeholder="Nom du conducteur" class="form-input">
+          </div>
+          <div class="name-field-item">
+            <label>Mechanic's name / Nom du mécanicien</label>
+            <input type="text" id="mechanicName" value="" placeholder="Nom du mécanicien" class="form-input">
+          </div>
+          <div class="name-field-item" style="background-color: rgba(254, 242, 242, 0.7); padding: 2px; border-radius: 3px;">
+            <label style="color: #7f1d1d;">Supervisor's Name / Nom du surveillant *</label>
+            <select id="supervisorName">
+              <option value="Martin Lefebvre" selected>Martin Lefebvre</option>
+              <option value="Sandra Dostie">Sandra Dostie</option>
+              <option value="Pierre-Stephane Moreau">Pierre-Stephane Moreau</option>
+              <option value="Jonathan Foucreault">Jonathan Foucreault</option>
+              <option value="Edgar Raigosa">Edgar Raigosa</option>
+              <option value="Jean Petit">Jean Petit</option>
+              <option value="Yanick Dussault">Yanick Dussault</option>
+              <option value="Yves Moukoue">Yves Moukoue</option>
+              <option value="Arianne Lavigueur">Arianne Lavigueur</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-box">
+        <div class="footer-left">
+          <input type="checkbox" id="returned" checked style="width: 13px; height: 13px; cursor: pointer;">
+          <label for="returned">
+            Completed DVDR must be returned with vehicle / Le Rapport dûment rempli doit être retourné avec le véhicule
+          </label>
+        </div>
+        <div class="footer-badges">
+          <span class="badge-item">1. Service Centre</span>
+          <span class="badge-item">2. Driver</span>
+          <span class="badge-item">3. Operations</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #94a3b8; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 5px; font-size: 10px; color: #0f172a;">
+          <div style="font-weight: bold; text-transform: uppercase; font-size: 9px; color: #334155;">
+            Classification &amp; suivi de l'anomalie :
+          </div>
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold;">
+              <input type="checkbox" id="chkMineur" style="width: 14px; height: 14px; cursor: pointer;">
+              <span>Mineur</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #b91c1c;">
+              <input type="checkbox" id="chkMajeur" style="width: 14px; height: 14px; cursor: pointer;">
+              <span>Majeur</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #15803d; padding-left: 8px; border-left: 1px solid #cbd5e1;">
+              <input type="checkbox" id="chkRegle" style="width: 14px; height: 14px; cursor: pointer;">
+              <span>Réglé</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="qrFooterSection" style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+          <div style="text-align: right; font-size: 9px; color: #334155;">
+            <div style="font-weight: bold; text-transform: uppercase;">Suivi Garage QR</div>
+            <div id="qrCamionLabel" style="font-size: 11px; font-weight: bold; color: #000;">Véhicule : —</div>
+            <div style="font-size: 8px; color: #64748b;">Scanner pour entrée / sortie</div>
+          </div>
+          <div id="qrServiceContainer" style="width: 66px; height: 66px; padding: 3px; border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HORODATAGE INTERNE (HORS IMPRESSION) -->
+    <div class="tracking-internal no-print">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+        <h3 style="font-size: 11px; text-transform: uppercase; color: var(--blue); display: flex; align-items: center; gap: 6px;">
+          <i class="fa-solid fa-clock-rotate-left"></i> Horodatage Garage (Laisser vide si pas encore entré au garage)
+        </h3>
+        <div class="row" style="gap: 10px; font-size: 11px;">
+          <span id="infoEnregistrementInitial" style="color: var(--muted);">Enregistrement initial : —</span>
+          <span id="badgeDossierActif" style="font-weight: bold; color: var(--gold);">Nouveau dossier</span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div>
+          <label style="display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px;">Date/Heure Entrée Garage</label>
+          <input type="datetime-local" id="dateDepart" class="dark-input" style="width:100%;">
+        </div>
+        <div>
+          <label style="display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px;">Date/Heure Sortie / Retour</label>
+          <input type="datetime-local" id="dateRetour" class="dark-input" style="width:100%;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 3 : PERFORMANCE & ANALYTIQUE DU GARAGE
+       ===================================================================== -->
+  <section id="tab-perf" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="margin:0;"><i class="fa-solid fa-gauge-high"></i> Rapport de Performance du Garage</h2>
+        <div class="row">
+          <select id="perfPeriode" class="dark-input" style="min-width:150px; padding:6px 10px;">
+            <option value="all" selected>Toute la période</option>
+            <option value="7">7 derniers jours</option>
+            <option value="30">30 derniers jours</option>
+            <option value="90">90 derniers jours</option>
+          </select>
+          <button type="button" id="btnExportCSV" class="btn btn-green"><i class="fa-solid fa-file-excel"></i> Exporter CSV</button>
+          <button type="button" id="btnPrintPerf" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer (8,5" x 11")</button>
+        </div>
+      </div>
+
+      <!-- KPIs Principaux -->
+      <div class="kpi-grid" id="kpiContainer"></div>
+
+      <!-- Répartition Gravité / Inspection & Délais -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:14px;">
+        <div style="background:var(--card-alt); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <h3 style="font-size:12px; color:var(--gold); text-transform:uppercase; margin-bottom:10px;">Répartition par catégorie</h3>
+          <div id="perfGraviteBars"></div>
+        </div>
+        <div style="background:var(--card-alt); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <h3 style="font-size:12px; color:var(--blue); text-transform:uppercase; margin-bottom:10px;">Délais moyens par catégorie</h3>
+          <div id="perfDelaisCat"></div>
+        </div>
+      </div>
+
+      <!-- Top Véhicules Récurrents -->
+      <h3 style="font-size:12px; color:var(--red); text-transform:uppercase; margin-bottom:8px;">
+        <i class="fa-solid fa-fire"></i> Top Véhicules les plus fréquents au garage (Récurrence)
+      </h3>
+      <div id="perfTopVehicules" style="overflow-x:auto;"></div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 4 : ANOMALIES OUVERTES & HISTORIQUE COMPLET
+       ===================================================================== -->
+  <section id="tab-historique" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;"><i class="fa-solid fa-filter"></i> Recherche &amp; Filtres des dossiers</h2>
+        <button type="button" id="btnImprimerHistorique" class="btn btn-gold">
+          <i class="fa-solid fa-print"></i> Imprimer le rapport (8,5" x 11")
+        </button>
+      </div>
+      <div class="row">
+        <input type="text" id="histCamion" class="dark-input" placeholder="N° camion (ex: 7299)">
+        <input type="date" id="histDate" class="dark-input">
+        <select id="histStatut" class="dark-input">
+          <option value="tous">Tous les statuts</option>
+          <option value="ouvert" selected>Non réglés (Au garage / Immobilisé / Surveillance / Inspection)</option>
+          <option value="au_garage">Au garage</option>
+          <option value="immobilise">Immobilisé</option>
+          <option value="surveillance">Surveillance</option>
+          <option value="inspection">Inspection</option>
+          <option value="regle">Réglés</option>
+        </select>
+        <select id="histGravite" class="dark-input">
+          <option value="toutes">Toutes gravités</option>
+          <option value="majeur">Majeur</option>
+          <option value="mineur">Mineur</option>
+          <option value="inspection">Inspection</option>
+          <option value="non_classe">Non classé</option>
+        </select>
+        <button type="button" id="btnHistReset" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Réinitialiser</button>
+      </div>
+      <div id="histResume" style="font-size:11px; color:var(--muted); margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div id="histTableContainer" style="overflow-x:auto;">Chargement...</div>
+    </div>
+  </section>
+
+  <!-- MODAL RETOUR MANUEL -->
+  <div id="modalRetourManuel" class="modal-overlay hidden no-print">
     <div class="modal-box">
       <h3><i class="fa-solid fa-clock"></i> Enregistrer un retour manuel</h3>
       <p id="modalRetourInfo" style="font-size: 12px; color: var(--muted); margin-bottom: 12px;"></p>
-      <label for="inputDateRetourManuel">Date et heure de retour</label>
-      <input type="datetime-local" id="inputDateRetourManuel" style="width: 100%; margin-bottom: 14px;">
+      <label style="display:block; font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:5px;">Date et heure de retour</label>
+      <input type="datetime-local" id="inputDateRetourManuel" class="dark-input" style="width: 100%; margin-bottom: 14px;">
       <div class="row" style="justify-content: flex-end;">
         <button type="button" id="btnAnnulerRetour" class="btn btn-outline">Annuler</button>
         <button type="button" id="btnConfirmerRetour" class="btn btn-green"><i class="fa-solid fa-check"></i> Enregistrer le retour</button>
@@ -110,9 +652,16 @@
     </div>
   </div>
 
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden no-print">
+    <span id="toast-msg">Action effectuée.</span>
+    <button onclick="document.getElementById('toast').classList.add('hidden')" style="background:none; border:none; color:inherit; font-weight:bold; cursor:pointer;">&times;</button>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL FIREBASE + LOGIQUE UNIFIÉE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
@@ -126,14 +675,42 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    let tousLesDossiers = [];
+    let derniersFiltresHistorique = [];
+    let currentDocId = null;
     let html5QrCode = null;
     let dossierRetourEnCours = null;
-    let tousLesDossiers = [];
+
+    /* ---------------- UTILITAIRES ---------------- */
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").innerText = message;
+      toast.className = `toast no-print ${isError ? "error" : ""}`;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 4500);
+    }
 
     function maintenantLocalISO() {
       const now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
       return now.toISOString().slice(0, 16);
+    }
+
+    function obtenirDateJourLocale() {
+      return maintenantLocalISO().slice(0, 10);
+    }
+
+    function normaliserCamion(val) {
+      return String(val ?? "").replace(/\s+/g, "").trim().toLowerCase();
+    }
+
+    function normaliserTexte(val) {
+      return String(val ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
     }
 
     function extraireNumeroCamion(texte) {
@@ -146,15 +723,244 @@
         }
       } catch (_) {}
       const match = propre.match(/camion=([A-Za-z0-9_-]+)/i);
-      if (match) return match[1];
-      return propre;
+      return match ? match[1] : propre;
+    }
+
+    /**
+     * Retourne la date/heure d'enregistrement initial du DVDR (AAAA-MM-JJ HH:MM ou AAAA-MM-JJ)
+     */
+    function obtenirDateEnregistrementInitial(d) {
+      if (d.dateEnregistrementInitial && String(d.dateEnregistrementInitial).trim() !== "") {
+        return String(d.dateEnregistrementInitial).trim().replace("T", " ");
+      }
+      if (d.creeLe?.seconds) {
+        const dt = new Date(d.creeLe.seconds * 1000);
+        dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+        return dt.toISOString().slice(0, 16).replace("T", " ");
+      }
+      if (d.dateDemande && String(d.dateDemande).trim() !== "") {
+        return String(d.dateDemande).trim();
+      }
+      if (d.dateDepart && String(d.dateDepart).trim() !== "") {
+        return String(d.dateDepart).trim().replace("T", " ");
+      }
+      if (d.driverDate && String(d.driverDate).trim() !== "") {
+        return String(d.driverDate).trim();
+      }
+      return "—";
+    }
+
+    function estInspectionDoc(d) {
+      const desc = normaliserTexte(d.descriptionDefaut);
+      return desc.includes("inspection");
+    }
+
+    function determinerCategorieDoc(d) {
+      const cat = (d.categorieAnomalie || "").toLowerCase();
+      if (d.anomalieMajeure || cat === "majeur") return "majeur";
+      if (d.anomalieMineure || cat === "mineur") return "mineur";
+      return "non_classe";
+    }
+
+    function estDossierRegle(d) {
+      return !!d.anomalieReglee || !!(d.dateRetour && d.dateRetour.trim() !== "");
+    }
+
+    function determinerStatutCamion(d) {
+      if (estDossierRegle(d)) {
+        return { code: "regle", label: "RÉGLÉ", badgeClass: "badge-retour" };
+      }
+      if (estInspectionDoc(d)) {
+        return { code: "inspection", label: "INSPECTION", badgeClass: "badge-inspection" };
+      }
+      const aDateEntree = !!(d.dateDepart && String(d.dateDepart).trim() !== "");
+      if (aDateEntree) {
+        return { code: "au_garage", label: "AU GARAGE", badgeClass: "badge-garage" };
+      }
+      const cat = determinerCategorieDoc(d);
+      if (cat === "majeur") {
+        return { code: "immobilise", label: "IMMOBILISÉ", badgeClass: "badge-immobilise" };
+      }
+      return { code: "surveillance", label: "SURVEILLANCE", badgeClass: "badge-surveillance" };
+    }
+
+    function calculerDureeHeures(dateDebutStr, dateFinStr = null) {
+      if (!dateDebutStr) return null;
+      const d1 = new Date(dateDebutStr);
+      const d2 = dateFinStr ? new Date(dateFinStr) : new Date();
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+      const diffMs = Math.max(0, d2 - d1);
+      return diffMs / (1000 * 60 * 60);
+    }
+
+    function formaterDuree(heures) {
+      if (heures === null || isNaN(heures)) return "—";
+      if (heures < 1) return `${Math.round(heures * 60)} min`;
+      if (heures < 24) return `${heures.toFixed(1)} h`;
+      const jours = Math.floor(heures / 24);
+      const resteH = Math.round(heures % 24);
+      return `${jours}j ${resteH}h`;
+    }
+
+    function obtenirTimestampDoc(d) {
+      return d.modifieLe?.seconds || d.creeLe?.seconds || 0;
+    }
+
+    async function supprimerDossierFirebase(docId, numCamion) {
+      if (!docId) return;
+      const label = numCamion ? `#${numCamion}` : docId;
+      if (!confirm(`Supprimer définitivement le rapport DVDR du véhicule ${label} ?`)) return false;
+
+      try {
+        await deleteDoc(doc(db, "camion", docId));
+        if (currentDocId === docId) {
+          reinitialiserFormulaireDVDR();
+        }
+        showToast(`Dossier DVDR ${label} supprimé.`);
+        await chargerToutesLesDonnees();
+        return true;
+      } catch (err) {
+        console.error("Erreur suppression Firebase :", err);
+        showToast("Erreur lors de la suppression : " + err.message, true);
+        return false;
+      }
+    }
+
+    /* ---------------- NAVIGATION ONGLETS ---------------- */
+    function activerOnglet(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      ["tab-scan", "tab-dvdr", "tab-perf", "tab-historique"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== tabId);
+      });
+      if (tabId === "tab-perf") calculerPerformanceGarage();
+      if (tabId === "tab-historique") rendreTableauHistorique();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activerOnglet(btn.dataset.tab));
+    });
+
+    /* ---------------- CHARGEMENT CENTRAL FIREBASE ---------------- */
+    async function chargerToutesLesDonnees() {
+      try {
+        const snap = await getDocs(collection(db, "camion"));
+        tousLesDossiers = [];
+        snap.forEach((d) => {
+          tousLesDossiers.push({ id: d.id, ...d.data() });
+        });
+        tousLesDossiers.sort((a, b) => {
+          const da = obtenirDateEnregistrementInitial(a);
+          const dbStr = obtenirDateEnregistrementInitial(b);
+          return dbStr.localeCompare(da) || (obtenirTimestampDoc(b) - obtenirTimestampDoc(a));
+        });
+
+        rendreListeEnCours();
+        calculerPerformanceGarage();
+        rendreTableauHistorique();
+      } catch (err) {
+        console.error("Erreur chargement Firebase :", err);
+        showToast("Erreur de connexion Firebase : " + err.message, true);
+      }
+    }
+
+    document.getElementById("btnGlobalRefresh").addEventListener("click", async () => {
+      await chargerToutesLesDonnees();
+      showToast("Données synchronisées avec Firebase.");
+    });
+
+    /* ---------------- ONGLET 1 : SCAN & MOUVEMENTS ---------------- */
+    function rendreListeEnCours() {
+      const conteneur = document.getElementById("listeEnCours");
+      const enCours = tousLesDossiers.filter((d) => d.dateDepart && !estDossierRegle(d));
+      document.getElementById("badgeCountGarage").textContent = enCours.length;
+
+      if (enCours.length === 0) {
+        conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun véhicule actuellement immobilisé au garage.</p>`;
+        return;
+      }
+
+      let html = `<table class="dark-table">
+        <thead>
+          <tr>
+            <th>Camion</th>
+            <th>Gravité</th>
+            <th>Enregistré le</th>
+            <th>Entrée Garage</th>
+            <th>Durée écoulée</th>
+            <th>Défaut signalé</th>
+            <th>Actions</th>
+          </tr>
+        </thead><tbody>`;
+
+      for (const item of enCours) {
+        const num = (item.numVehicule || "N/A").trim();
+        const cat = determinerCategorieDoc(item);
+        const badgeCat = cat === "majeur"
+          ? `<span class="badge badge-majeur">MAJEUR</span>`
+          : cat === "mineur"
+            ? `<span class="badge badge-mineur">MINEUR</span>`
+            : estInspectionDoc(item)
+              ? `<span class="badge badge-inspection">INSPECTION</span>`
+              : `<span class="badge badge-nc">Non classé</span>`;
+
+        const dureeH = calculerDureeHeures(item.dateDepart);
+        const alerteDuree = dureeH > 48 ? 'style="color:#fca5a5; font-weight:700;"' : "";
+        const defautCourt = (item.descriptionDefaut || "À compléter dans DVDR").slice(0, 38);
+
+        html += `<tr>
+          <td><strong>#${num}</strong></td>
+          <td>${badgeCat}</td>
+          <td style="white-space:nowrap;">${obtenirDateEnregistrementInitial(item)}</td>
+          <td style="white-space:nowrap;">${(item.dateDepart || "").replace("T", " ")}</td>
+          <td ${alerteDuree}>${formaterDuree(dureeH)}</td>
+          <td>${defautCourt}</td>
+          <td>
+            <div class="row" style="gap:5px; flex-wrap:nowrap;">
+              <button type="button" class="btn btn-blue btn-ouvrir-dvdr" data-id="${item.id}" style="padding:5px 8px; font-size:11px;" title="Ouvrir le formulaire DVDR">
+                <i class="fa-solid fa-file-pen"></i> DVDR
+              </button>
+              <button type="button" class="btn btn-green btn-retour-manuel" data-id="${item.id}" data-camion="${num}" data-depart="${item.dateDepart || ""}" style="padding:5px 8px; font-size:11px;" title="Enregistrer le retour">
+                <i class="fa-solid fa-check"></i> Retour
+              </button>
+              <button type="button" class="btn btn-red btn-supprimer-doc" data-id="${item.id}" data-camion="${num}" style="padding:5px 8px; font-size:11px;" title="Supprimer">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }
+      html += `</tbody></table>`;
+      conteneur.innerHTML = html;
+
+      document.querySelectorAll(".btn-ouvrir-dvdr").forEach((b) => {
+        b.addEventListener("click", () => {
+          const dossier = tousLesDossiers.find((x) => x.id === b.dataset.id);
+          if (dossier) {
+            remplirFormulaireDVDR(dossier.id, dossier);
+            activerOnglet("tab-dvdr");
+          }
+        });
+      });
+
+      document.querySelectorAll(".btn-retour-manuel").forEach((b) => {
+        b.addEventListener("click", () => {
+          dossierRetourEnCours = { docId: b.dataset.id, numCamion: b.dataset.camion, dateDepart: b.dataset.depart };
+          document.getElementById("modalRetourInfo").textContent = `Camion #${b.dataset.camion} — Entrée le ${(b.dataset.depart || "").replace("T", " ")}`;
+          document.getElementById("inputDateRetourManuel").value = maintenantLocalISO();
+          document.getElementById("modalRetourManuel").classList.remove("hidden");
+        });
+      });
+
+      document.querySelectorAll(".btn-supprimer-doc").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await supprimerDossierFirebase(b.dataset.id, b.dataset.camion);
+        });
+      });
     }
 
     async function enregistrerSortieDossier(docId, numCamion, dateDepartStr, horodatageRetour) {
-      const box = document.getElementById("scanResult");
-      box.classList.remove("hidden", "status-in", "status-out");
-      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Enregistrement du retour pour <strong>#${numCamion}</strong>...`;
-
       await updateDoc(doc(db, "camion", docId), {
         dateRetour: horodatageRetour,
         anomalieReglee: true,
@@ -162,20 +968,29 @@
         modifieLe: serverTimestamp()
       });
 
+      const box = document.getElementById("scanResult");
+      box.classList.remove("hidden", "status-in", "status-out");
       box.classList.add("status-out");
       box.innerHTML = `
-        <div style="font-size:15px; font-weight:700; color:var(--green); margin-bottom:4px;">
+        <div style="font-size:14px; font-weight:700; color:var(--green); margin-bottom:4px;">
           <i class="fa-solid fa-circle-check"></i> SORTIE / RETOUR ENREGISTRÉ — Camion #${numCamion}
         </div>
-        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
           Entrée : ${(dateDepartStr || "").replace("T", " ")} &rarr; Sortie : <strong>${horodatageRetour.replace("T", " ")}</strong>
         </div>
-        <div class="row">
-          <a href="service.html?camion=${encodeURIComponent(numCamion)}&docId=${encodeURIComponent(docId)}" class="btn btn-blue">
-            <i class="fa-solid fa-file-pen"></i> Compléter / Voir le rapport de service
-          </a>
-        </div>
+        <button type="button" id="btnVoirDVDRPostScan" class="btn btn-blue">
+          <i class="fa-solid fa-file-pen"></i> Compléter / Imprimer le rapport DVDR
+        </button>
       `;
+
+      await chargerToutesLesDonnees();
+      document.getElementById("btnVoirDVDRPostScan")?.addEventListener("click", () => {
+        const d = tousLesDossiers.find((x) => x.id === docId);
+        if (d) {
+          remplirFormulaireDVDR(d.id, d);
+          activerOnglet("tab-dvdr");
+        }
+      });
     }
 
     async function traiterScanCamion(rawTexte) {
@@ -184,307 +999,123 @@
 
       const box = document.getElementById("scanResult");
       box.classList.remove("hidden", "status-in", "status-out");
-      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du camion <strong>#${numCamion}</strong>...`;
+      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du véhicule <strong>#${numCamion}</strong>...`;
 
       try {
-        const q = query(collection(db, "camion"), where("numVehicule", "==", numCamion));
-        const snap = await getDocs(q);
-
-        let ficheOuverte = null;
-        snap.forEach((d) => {
-          const data = d.data();
-          const estReglee = !!data.anomalieReglee || !!(data.dateRetour && data.dateRetour.trim() !== "");
-          if (data.dateDepart && !estReglee) {
-            if (!ficheOuverte || (data.dateDepart > ficheOuverte.data.dateDepart)) {
-              ficheOuverte = { id: d.id, data };
-            }
-          }
-        });
+        const norm = normaliserCamion(numCamion);
+        const ficheOuverte = tousLesDossiers.find((d) =>
+          normaliserCamion(d.numVehicule) === norm && d.dateDepart && !estDossierRegle(d)
+        );
 
         const horodatage = maintenantLocalISO();
+        const dateJour = horodatage.slice(0, 10);
 
         if (ficheOuverte) {
-          // SORTIE / RETOUR AUTOMATIQUE
-          await enregistrerSortieDossier(ficheOuverte.id, numCamion, ficheOuverte.data.dateDepart, horodatage);
+          await enregistrerSortieDossier(ficheOuverte.id, ficheOuverte.numVehicule || numCamion, ficheOuverte.dateDepart, horodatage);
         } else {
-          // ENTRÉE / DÉPART AUTOMATIQUE
-          const nouvelleFiche = {
-            numVehicule: numCamion,
-            depotChauffeur: "aeroport",
-            odometerReading: "",
-            descriptionDefaut: "",
-            reparationEffectuee: "",
-            certifieCorrection: false,
-            driverName: "Martin Lefebvre",
-            driverTime: horodatage.slice(11, 16),
-            driverDate: horodatage.slice(0, 10),
-            mechanicName: "Luc Bouchard",
-            mechanicTime: "",
-            mechanicDate: "",
-            supervisorName: "Martin Lefebvre",
-            supervisorTime: "",
-            supervisorDate: "",
-            formulaireRetourne: false,
-            dateDepart: horodatage,
-            dateRetour: "",
-            anomalieMineure: false,
-            anomalieMajeure: false,
-            categorieAnomalie: "non_classe",
-            anomalieReglee: false,
-            statutGarage: "en_cours",
-            creeLe: serverTimestamp()
-          };
+          const ficheEnAttente = tousLesDossiers.find((d) =>
+            normaliserCamion(d.numVehicule) === norm && !d.dateDepart && !estDossierRegle(d)
+          );
 
-          const docRef = await addDoc(collection(db, "camion"), nouvelleFiche);
+          let docIdCible = null;
+
+          if (ficheEnAttente) {
+            await updateDoc(doc(db, "camion", ficheEnAttente.id), {
+              dateDepart: horodatage,
+              statutGarage: "en_cours",
+              modifieLe: serverTimestamp()
+            });
+            docIdCible = ficheEnAttente.id;
+          } else {
+            const nouvelleFiche = {
+              numVehicule: numCamion,
+              depotChauffeur: "aeroport",
+              odometerReading: "",
+              descriptionDefaut: "",
+              reparationEffectuee: "",
+              certifieCorrection: false,
+              driverName: "Martin Lefebvre",
+              driverTime: horodatage.slice(11, 16),
+              driverDate: dateJour,
+              mechanicName: "",
+              mechanicTime: "",
+              mechanicDate: "",
+              supervisorName: "Martin Lefebvre",
+              supervisorTime: "",
+              supervisorDate: dateJour,
+              dateDemande: dateJour,
+              dateEnregistrementInitial: horodatage,
+              formulaireRetourne: false,
+              dateDepart: horodatage,
+              dateRetour: "",
+              anomalieMineure: false,
+              anomalieMajeure: false,
+              categorieAnomalie: "non_classe",
+              anomalieReglee: false,
+              statutGarage: "en_cours",
+              creeLe: serverTimestamp()
+            };
+            const docRef = await addDoc(collection(db, "camion"), nouvelleFiche);
+            docIdCible = docRef.id;
+          }
+
+          await chargerToutesLesDonnees();
 
           box.classList.add("status-in");
           box.innerHTML = `
-            <div style="font-size:15px; font-weight:700; color:var(--gold); margin-bottom:4px;">
+            <div style="font-size:14px; font-weight:700; color:var(--gold); margin-bottom:4px;">
               <i class="fa-solid fa-truck-arrow-right"></i> ENTRÉE GARAGE ENREGISTRÉE — Camion #${numCamion}
             </div>
-            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-              Heure d'entrée : <strong>${horodatage.replace("T", " ")}</strong> — Dossier créé automatiquement.
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+              Entrée : <strong>${horodatage.replace("T", " ")}</strong> — Statut mis à jour : <strong>Au garage</strong>.
             </div>
-            <div class="row">
-              <a href="service.html?camion=${encodeURIComponent(numCamion)}&docId=${encodeURIComponent(docRef.id)}" class="btn btn-gold">
-                <i class="fa-solid fa-wrench"></i> Ouvrir la demande de service (Défaut)
-              </a>
-            </div>
+            <button type="button" id="btnOuvrirDVDRCreation" class="btn btn-gold">
+              <i class="fa-solid fa-wrench"></i> Ouvrir le rapport DVDR
+            </button>
           `;
+
+          document.getElementById("btnOuvrirDVDRCreation")?.addEventListener("click", () => {
+            const d = tousLesDossiers.find((x) => x.id === docIdCible);
+            if (d) {
+              remplirFormulaireDVDR(d.id, d);
+              activerOnglet("tab-dvdr");
+            }
+          });
         }
-
-        await chargerListeEnCours();
+        document.getElementById("manualCamion").value = "";
       } catch (err) {
-        console.error(err);
-        box.innerHTML = `<span style="color:var(--red);">Erreur Firebase : ${err.message}</span>`;
+        box.innerHTML = `<span style="color:var(--red);">Erreur : ${err.message}</span>`;
       }
     }
 
-    async function supprimerEnregistrement(docId, numCamion) {
-      const ok = confirm(`Supprimer définitivement l'enregistrement du camion #${numCamion} ?`);
-      if (!ok) return;
-
-      try {
-        await deleteDoc(doc(db, "camion", docId));
-        const box = document.getElementById("scanResult");
-        box.classList.remove("hidden", "status-in", "status-out");
-        box.innerHTML = `<span style="color:var(--red); font-weight:600;"><i class="fa-solid fa-trash"></i> Enregistrement du camion #${numCamion} supprimé.</span>`;
-        await chargerListeEnCours();
-      } catch (err) {
-        console.error(err);
-        alert("Erreur lors de la suppression : " + err.message);
+    document.getElementById("btnManualGo").addEventListener("click", () => {
+      const val = document.getElementById("manualCamion").value;
+      if (val) traiterScanCamion(val);
+    });
+    document.getElementById("manualCamion").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const val = document.getElementById("manualCamion").value;
+        if (val) traiterScanCamion(val);
       }
-    }
+    });
 
-    function ouvrirModalRetourManuel(docId, numCamion, dateDepart) {
-      dossierRetourEnCours = { docId, numCamion, dateDepart };
-      document.getElementById("modalRetourInfo").textContent =
-        `Camion #${numCamion} — Départ enregistré le ${(dateDepart || "").replace("T", " ")}`;
-      document.getElementById("inputDateRetourManuel").value = maintenantLocalISO();
-      document.getElementById("modalRetourManuel").classList.remove("hidden");
-    }
-
+    // Modal Retour Manuel
     document.getElementById("btnAnnulerRetour").addEventListener("click", () => {
       dossierRetourEnCours = null;
       document.getElementById("modalRetourManuel").classList.add("hidden");
     });
-
     document.getElementById("btnConfirmerRetour").addEventListener("click", async () => {
       if (!dossierRetourEnCours) return;
       const dateRetourChoisie = document.getElementById("inputDateRetourManuel").value;
-      if (!dateRetourChoisie) {
-        alert("Veuillez sélectionner une date et une heure de retour.");
-        return;
-      }
-
+      if (!dateRetourChoisie) return alert("Veuillez choisir une date/heure.");
       const { docId, numCamion, dateDepart } = dossierRetourEnCours;
       document.getElementById("modalRetourManuel").classList.add("hidden");
       dossierRetourEnCours = null;
-
-      try {
-        await enregistrerSortieDossier(docId, numCamion, dateDepart, dateRetourChoisie);
-        await chargerListeEnCours();
-      } catch (err) {
-        console.error(err);
-        alert("Erreur lors de l'enregistrement du retour : " + err.message);
-      }
+      await enregistrerSortieDossier(docId, numCamion, dateDepart, dateRetourChoisie);
+      showToast(`Retour enregistré pour #${numCamion}.`);
     });
 
-    function obtenirCleRecence(data) {
-      const tsSeconds = data.modifieLe?.seconds || data.creeLe?.seconds || 0;
-      const dateRef = data.dateDepart || data.driverDate || "";
-      return `${String(tsSeconds).padStart(12, "0")}_${dateRef}`;
-    }
-
-    function construireBadgeCategorie(data) {
-      const cat = (data.categorieAnomalie || "").toLowerCase();
-      if (data.anomalieMajeure || cat === "majeur") {
-        return `<span style="background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">MAJEUR</span>`;
-      }
-      if (data.anomalieMineure || cat === "mineur") {
-        return `<span style="background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">MINEUR</span>`;
-      }
-      return `<span style="background:rgba(148,163,184,0.15); color:#94a3b8; padding:2px 6px; border-radius:4px; font-size:10px; white-space:nowrap;">Non classé</span>`;
-    }
-
-    async function chargerListeEnCours() {
-      const conteneur = document.getElementById("listeEnCours");
-      try {
-        const snap = await getDocs(collection(db, "camion"));
-        const enCours = [];
-        const plusRecentParCamion = new Map();
-        tousLesDossiers = [];
-
-        snap.forEach((d) => {
-          const data = d.data();
-          tousLesDossiers.push({ id: d.id, ...data });
-          const num = (data.numVehicule || "").trim();
-          if (num) {
-            const candidat = { id: d.id, ...data };
-            const existant = plusRecentParCamion.get(num);
-            if (!existant || obtenirCleRecence(candidat) > obtenirCleRecence(existant)) {
-              plusRecentParCamion.set(num, candidat);
-            }
-          }
-
-          const estReglee = !!data.anomalieReglee || !!(data.dateRetour && data.dateRetour.trim() !== "");
-          if (data.dateDepart && !estReglee) {
-            enCours.push({ id: d.id, ...data });
-          }
-        });
-
-        enCours.sort((a, b) => (b.dateDepart || "").localeCompare(a.dateDepart || ""));
-
-        if (enCours.length === 0) {
-          conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun camion actuellement parti au garage.</p>`;
-          return;
-        }
-
-        let html = `<table>
-          <thead><tr><th>Camion</th><th>Catégorie</th><th>Entrée</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
-
-        for (const item of enCours) {
-          const num = (item.numVehicule || "").trim();
-          const dossierRecent = plusRecentParCamion.get(num) || item;
-          const cibleDocId = dossierRecent.id;
-          const badgeHtml = construireBadgeCategorie(dossierRecent);
-          const defautCourt = (dossierRecent.descriptionDefaut || item.descriptionDefaut || "Non saisi").slice(0, 32);
-          html += `<tr>
-            <td><strong>#${num}</strong></td>
-            <td>${badgeHtml}</td>
-            <td style="white-space:nowrap;">${(item.dateDepart || "").replace("T", " ")}</td>
-            <td>${defautCourt}</td>
-            <td>
-              <div class="row" style="gap:5px; flex-wrap:nowrap;">
-                <a href="service.html?camion=${encodeURIComponent(num)}&docId=${encodeURIComponent(cibleDocId)}&recent=1" class="btn btn-blue" style="padding:5px 8px; font-size:11px;" title="Ouvrir la demande de service la plus récente">
-                  <i class="fa-solid fa-wrench"></i> Service
-                </a>
-                <button type="button" data-id="${item.id}" data-camion="${num}" data-depart="${item.dateDepart || ""}" class="btn btn-green btn-retour-manuel" style="padding:5px 8px; font-size:11px;" title="Enregistrer le retour manuellement">
-                  <i class="fa-solid fa-clock-rotate-left"></i> Retour
-                </button>
-                <button type="button" data-id="${item.id}" data-camion="${num}" class="btn btn-red btn-supprimer-doc" style="padding:5px 8px; font-size:11px;" title="Effacer cet enregistrement">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </td>
-          </tr>`;
-        }
-        html += `</tbody></table>`;
-        conteneur.innerHTML = html;
-
-        document.querySelectorAll(".btn-retour-manuel").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            ouvrirModalRetourManuel(btn.dataset.id, btn.dataset.camion, btn.dataset.depart);
-          });
-        });
-
-        document.querySelectorAll(".btn-supprimer-doc").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            supprimerEnregistrement(btn.dataset.id, btn.dataset.camion);
-          });
-        });
-
-        executerRecherche();
-      } catch (err) {
-        conteneur.innerHTML = `<p style="color:var(--red);">Erreur : ${err.message}</p>`;
-      }
-    }
-
-    function executerRecherche() {
-      const camionFiltre = (document.getElementById("searchCamionInput").value || "").trim().toLowerCase();
-      const dateFiltre = (document.getElementById("searchDateInput").value || "").trim();
-      const zoneResultats = document.getElementById("resultatsRecherche");
-
-      if (!camionFiltre && !dateFiltre) {
-        zoneResultats.innerHTML = `<p style="color:var(--muted); font-size:12px;">Saisissez un numéro de camion et/ou une date pour afficher l'historique.</p>`;
-        return;
-      }
-
-      const matches = tousLesDossiers.filter((item) => {
-        const num = (item.numVehicule || "").toLowerCase();
-        const matchCamion = !camionFiltre || num.includes(camionFiltre);
-
-        const datesItem = [
-          item.dateDepart || "",
-          item.dateRetour || "",
-          item.driverDate || "",
-          item.mechanicDate || "",
-          item.supervisorDate || ""
-        ];
-        const matchDate = !dateFiltre || datesItem.some((dt) => dt.startsWith(dateFiltre));
-
-        return matchCamion && matchDate;
-      });
-
-      matches.sort((a, b) => (b.dateDepart || b.driverDate || "").localeCompare(a.dateDepart || a.driverDate || ""));
-
-      if (matches.length === 0) {
-        zoneResultats.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun mouvement trouvé pour ces critères.</p>`;
-        return;
-      }
-
-      let html = `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${matches.length} résultat(s) trouvé(s)</div>
-        <table>
-          <thead><tr><th>Camion</th><th>Statut</th><th>Entrée</th><th>Sortie</th><th>Défaut</th><th>Actions</th></tr></thead><tbody>`;
-
-      for (const item of matches) {
-        const num = (item.numVehicule || "").trim();
-        const estReglee = !!item.anomalieReglee || !!(item.dateRetour && item.dateRetour.trim() !== "");
-        const statutBadge = estReglee
-          ? `<span style="background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(16,185,129,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">RETOURNÉ</span>`
-          : `<span style="background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.45); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">AU GARAGE</span>`;
-        const entreeStr = (item.dateDepart || item.driverDate || "-").replace("T", " ");
-        const sortieStr = (item.dateRetour || "-").replace("T", " ");
-        const defautCourt = (item.descriptionDefaut || "Non saisi").slice(0, 32);
-
-        html += `<tr>
-          <td><strong>#${num}</strong></td>
-          <td>${statutBadge}</td>
-          <td style="white-space:nowrap;">${entreeStr}</td>
-          <td style="white-space:nowrap;">${sortieStr}</td>
-          <td>${defautCourt}</td>
-          <td>
-            <a href="service.html?camion=${encodeURIComponent(num)}&docId=${encodeURIComponent(item.id)}" class="btn btn-blue" style="padding:5px 8px; font-size:11px;" title="Voir le dossier">
-              <i class="fa-solid fa-wrench"></i> Service
-            </a>
-          </td>
-        </tr>`;
-      }
-
-      html += `</tbody></table>`;
-      zoneResultats.innerHTML = html;
-    }
-
-    document.getElementById("btnRechercher").addEventListener("click", executerRecherche);
-    document.getElementById("searchCamionInput").addEventListener("input", executerRecherche);
-    document.getElementById("searchDateInput").addEventListener("change", executerRecherche);
-    document.getElementById("btnEffacerRecherche").addEventListener("click", () => {
-      document.getElementById("searchCamionInput").value = "";
-      document.getElementById("searchDateInput").value = "";
-      executerRecherche();
-    });
-
-    // Caméra intégrée
+    // Caméra QR
     document.getElementById("btnStartScan").addEventListener("click", async () => {
       const readerEl = document.getElementById("reader");
       readerEl.classList.remove("hidden");
@@ -495,7 +1126,7 @@
       try {
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 240, height: 240 } },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
           async (decodedText) => {
             await html5QrCode.stop();
             readerEl.classList.add("hidden");
@@ -505,36 +1136,634 @@
           }
         );
       } catch (err) {
-        alert("Impossible d'accéder à la caméra : " + err);
+        alert("Erreur caméra : " + err);
       }
     });
 
     document.getElementById("btnStopScan").addEventListener("click", async () => {
-      if (html5QrCode) {
-        await html5QrCode.stop();
-      }
+      if (html5QrCode) await html5QrCode.stop();
       document.getElementById("reader").classList.add("hidden");
       document.getElementById("btnStartScan").classList.remove("hidden");
       document.getElementById("btnStopScan").classList.add("hidden");
     });
 
-    document.getElementById("btnManualGo").addEventListener("click", () => {
-      const val = document.getElementById("manualCamion").value;
-      if (val) traiterScanCamion(val);
+    /* ---------------- ONGLET 2 : FORMULAIRE DVDR ---------------- */
+    function mettreAJourQRService() {
+      const num = (document.getElementById("numVehicule").value || "").trim();
+      const container = document.getElementById("qrServiceContainer");
+      const label = document.getElementById("qrCamionLabel");
+      const section = document.getElementById("qrFooterSection");
+      container.innerHTML = "";
+
+      if (!num) {
+        label.textContent = "Véhicule : —";
+        section.style.opacity = "0.35";
+        return;
+      }
+
+      section.style.opacity = "1";
+      label.textContent = `Véhicule #${num}`;
+      const baseUrl = window.location.href.split("?")[0];
+      const urlGarage = `${baseUrl}?camion=${encodeURIComponent(num)}`;
+      new QRCode(container, {
+        text: urlGarage,
+        width: 58,
+        height: 58,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function majBoutonsDVDR() {
+      const btnSuppr = document.getElementById("btnSupprimerDVDR");
+      if (btnSuppr) {
+        btnSuppr.classList.toggle("hidden", !currentDocId);
+      }
+    }
+
+    function remplirFormulaireDVDR(docId, d) {
+      currentDocId = docId;
+      majBoutonsDVDR();
+      document.getElementById("badgeDossierActif").textContent = docId ? `Dossier lié : ${docId}` : "Nouveau dossier";
+      document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${obtenirDateEnregistrementInitial(d)}`;
+
+      document.getElementById("numVehicule").value = d.numVehicule || "";
+      document.getElementById("depotChauffeur").value = d.depotChauffeur || "aeroport";
+      document.getElementById("odometerReading").value = d.odometerReading || "";
+      document.getElementById("descriptionDefaut").value = d.descriptionDefaut || "";
+      document.getElementById("reparationEffectuee").value = d.reparationEffectuee || "";
+      document.getElementById("certify").checked = !!d.certifieCorrection;
+      document.getElementById("driverName").value = d.driverName || "";
+      document.getElementById("driverTime").value = d.driverTime || "";
+      document.getElementById("driverDate").value = d.driverDate || "";
+      document.getElementById("mechanicName").value = d.mechanicName || "";
+      document.getElementById("mechanicTime").value = d.mechanicTime || "";
+      document.getElementById("mechanicDate").value = d.mechanicDate || "";
+      document.getElementById("supervisorName").value = d.supervisorName || "Martin Lefebvre";
+      document.getElementById("supervisorTime").value = d.supervisorTime || "";
+      document.getElementById("supervisorDate").value = d.supervisorDate || obtenirDateJourLocale();
+      document.getElementById("returned").checked = !!d.formulaireRetourne;
+      document.getElementById("dateDepart").value = d.dateDepart || "";
+      document.getElementById("dateRetour").value = d.dateRetour || "";
+
+      const cat = determinerCategorieDoc(d);
+      document.getElementById("chkMineur").checked = cat === "mineur";
+      document.getElementById("chkMajeur").checked = cat === "majeur";
+      document.getElementById("chkRegle").checked = estDossierRegle(d);
+
+      const dateRef = d.dateDemande || (d.dateDepart ? d.dateDepart.slice(0, 10) : "") || d.driverDate || obtenirDateJourLocale();
+      document.getElementById("dateDemandeRapport").textContent = `Date demande : ${dateRef}`;
+      mettreAJourQRService();
+    }
+
+    function reinitialiserFormulaireDVDR() {
+      currentDocId = null;
+      majBoutonsDVDR();
+      document.getElementById("badgeDossierActif").textContent = "Nouveau dossier";
+      document.getElementById("infoEnregistrementInitial").textContent = "Enregistrement initial : —";
+      ["numVehicule", "odometerReading", "descriptionDefaut", "reparationEffectuee", "driverSignature", "driverTime", "driverDate", "mechanicSignature", "mechanicTime", "mechanicDate", "supervisorSignature", "supervisorTime", "dateDepart", "dateRetour", "driverName", "mechanicName"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("depotChauffeur").value = "aeroport";
+      document.getElementById("supervisorName").value = "Martin Lefebvre";
+      document.getElementById("supervisorDate").value = obtenirDateJourLocale();
+      document.getElementById("chkMineur").checked = false;
+      document.getElementById("chkMajeur").checked = false;
+      document.getElementById("chkRegle").checked = false;
+      document.getElementById("dateDemandeRapport").textContent = `Date demande : ${obtenirDateJourLocale()}`;
+      mettreAJourQRService();
+    }
+
+    document.getElementById("btnNouveau").addEventListener("click", () => {
+      reinitialiserFormulaireDVDR();
+      showToast("Formulaire DVDR réinitialisé.");
     });
 
-    document.getElementById("btnRefresh").addEventListener("click", chargerListeEnCours);
+    document.getElementById("btnSupprimerDVDR").addEventListener("click", async () => {
+      if (!currentDocId) return;
+      const numVeh = document.getElementById("numVehicule").value.trim();
+      await supprimerDossierFirebase(currentDocId, numVeh);
+    });
 
-    // Exécution automatique si ouvert directement par l'appareil photo du cellulaire (?camion=7299)
-    document.addEventListener("DOMContentLoaded", async () => {
-      const params = new URLSearchParams(window.location.search);
-      const camionUrl = params.get("camion");
-      if (camionUrl) {
-        await traiterScanCamion(camionUrl);
-      } else {
-        await chargerListeEnCours();
+    document.getElementById("numVehicule").addEventListener("input", mettreAJourQRService);
+    document.getElementById("chkMineur").addEventListener("change", (e) => { if (e.target.checked) document.getElementById("chkMajeur").checked = false; });
+    document.getElementById("chkMajeur").addEventListener("change", (e) => { if (e.target.checked) document.getElementById("chkMineur").checked = false; });
+    document.getElementById("dateRetour").addEventListener("change", (e) => { if (e.target.value) document.getElementById("chkRegle").checked = true; });
+
+    document.getElementById("btnEnregistrer").addEventListener("click", async () => {
+      const numVeh = document.getElementById("numVehicule").value.trim();
+      if (!numVeh) return showToast("Veuillez indiquer le numéro du véhicule.", true);
+
+      const btn = document.getElementById("btnEnregistrer");
+      btn.disabled = true;
+
+      try {
+        const dateDepartVal = document.getElementById("dateDepart").value.trim();
+        const dateRetourVal = document.getElementById("dateRetour").value.trim();
+        const estMineur = document.getElementById("chkMineur").checked;
+        const estMajeur = document.getElementById("chkMajeur").checked;
+        const estRegle = document.getElementById("chkRegle").checked || dateRetourVal !== "";
+        document.getElementById("chkRegle").checked = estRegle;
+
+        const payload = {
+          numVehicule: numVeh,
+          depotChauffeur: document.getElementById("depotChauffeur").value,
+          odometerReading: document.getElementById("odometerReading").value,
+          descriptionDefaut: document.getElementById("descriptionDefaut").value,
+          reparationEffectuee: document.getElementById("reparationEffectuee").value,
+          certifieCorrection: document.getElementById("certify").checked,
+          driverName: document.getElementById("driverName").value,
+          driverTime: document.getElementById("driverTime").value,
+          driverDate: document.getElementById("driverDate").value,
+          mechanicName: document.getElementById("mechanicName").value,
+          mechanicTime: document.getElementById("mechanicTime").value,
+          mechanicDate: document.getElementById("mechanicDate").value,
+          supervisorName: document.getElementById("supervisorName").value,
+          supervisorTime: document.getElementById("supervisorTime").value,
+          supervisorDate: document.getElementById("supervisorDate").value || obtenirDateJourLocale(),
+          formulaireRetourne: document.getElementById("returned").checked,
+          dateDepart: dateDepartVal,
+          dateRetour: dateRetourVal,
+          anomalieMineure: estMineur,
+          anomalieMajeure: estMajeur,
+          categorieAnomalie: estMajeur ? "majeur" : (estMineur ? "mineur" : "non_classe"),
+          anomalieReglee: estRegle,
+          statutGarage: estRegle ? "retourne" : (dateDepartVal ? "en_cours" : "en_attente"),
+          modifieLe: serverTimestamp()
+        };
+
+        if (currentDocId) {
+          await updateDoc(doc(db, "camion", currentDocId), payload);
+          showToast(`Dossier #${numVeh} mis à jour !`);
+        } else {
+          const maintenant = maintenantLocalISO();
+          payload.dateDemande = obtenirDateJourLocale();
+          payload.dateEnregistrementInitial = maintenant;
+          payload.creeLe = serverTimestamp();
+          const ref = await addDoc(collection(db, "camion"), payload);
+          currentDocId = ref.id;
+          majBoutonsDVDR();
+          document.getElementById("badgeDossierActif").textContent = `Dossier lié : ${currentDocId}`;
+          document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${maintenant.replace("T", " ")}`;
+          showToast(`Nouveau rapport DVDR créé pour #${numVeh} !`);
+        }
+
+        await chargerToutesLesDonnees();
+      } catch (err) {
+        showToast("Erreur Firebase : " + err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     });
+
+    document.getElementById("btnExpedier").addEventListener("click", async () => {
+      const element = document.getElementById("formulaireContent");
+      const numCamion = document.getElementById("numVehicule").value || "7299";
+      const supervisor = document.getElementById("supervisorName").value;
+      const nomFichier = `Rapport_Defaut_Vehicule_${numCamion}.pdf`;
+
+      await html2pdf().set({
+        margin: 5,
+        filename: nomFichier,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: "mm", format: "letter", orientation: "portrait" }
+      }).from(element).save();
+
+      const emailDestinataire = "Garage.Prefontaine@canadapost.postescanada.ca";
+      const sujet = encodeURIComponent(`Rapport de défaut de véhicule - Véhicule #${numCamion}`);
+      const corps = encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport de défaut concernant le véhicule #${numCamion}.\nSuperviseur assigné : ${supervisor}\n\nCordialement,\nM. Lefebvre`);
+      window.location.href = `mailto:${emailDestinataire}?subject=${sujet}&body=${corps}`;
+      showToast("PDF téléchargé et courriel préparé.");
+    });
+
+    /* ---------------- ONGLET 3 : PERFORMANCE GARAGE ---------------- */
+    function calculerPerformanceGarage() {
+      const joursFiltre = document.getElementById("perfPeriode").value;
+      let limiteDate = null;
+      if (joursFiltre !== "all") {
+        limiteDate = new Date();
+        limiteDate.setDate(limiteDate.getDate() - parseInt(joursFiltre, 10));
+      }
+
+      const dataset = tousLesDossiers.filter((d) => {
+        if (!limiteDate) return true;
+        const ref = d.dateEnregistrementInitial || d.dateDepart || d.driverDate || d.dateDemande;
+        if (!ref) return true;
+        return new Date(ref) >= limiteDate;
+      });
+
+      const total = dataset.length;
+      const ouverts = dataset.filter((d) => !estDossierRegle(d));
+      const fermes = dataset.filter((d) => estDossierRegle(d));
+      const tauxResolution = total > 0 ? Math.round((fermes.length / total) * 100) : 0;
+
+      let sommeHeuresFermes = 0;
+      let nbAvecDuree = 0;
+      const dureesParCat = { majeur: [], mineur: [], inspection: [] };
+
+      fermes.forEach((d) => {
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour);
+        if (h !== null && h > 0) {
+          sommeHeuresFermes += h;
+          nbAvecDuree++;
+          if (estInspectionDoc(d)) {
+            dureesParCat.inspection.push(h);
+          } else {
+            const cat = determinerCategorieDoc(d);
+            if (cat === "majeur") dureesParCat.majeur.push(h);
+            if (cat === "mineur") dureesParCat.mineur.push(h);
+          }
+        }
+      });
+
+      const mttr = nbAvecDuree > 0 ? (sommeHeuresFermes / nbAvecDuree) : null;
+
+      document.getElementById("kpiContainer").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Interventions</div>
+          <div class="kpi-val">${total}</div>
+          <div class="kpi-sub">${fermes.length} réglées / ${ouverts.length} en cours</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Temps Moyen Garage (MTTR)</div>
+          <div class="kpi-val" style="color:var(--gold);">${formaterDuree(mttr)}</div>
+          <div class="kpi-sub">Basé sur ${nbAvecDuree} cycles complets</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Taux de Résolution</div>
+          <div class="kpi-val" style="color:var(--green);">${tauxResolution}%</div>
+          <div class="kpi-sub">Véhicules retournés en service</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Immobilisés > 48h</div>
+          <div class="kpi-val" style="color:var(--red);">${ouverts.filter((d) => (calculerDureeHeures(d.dateDepart) || 0) > 48).length}</div>
+          <div class="kpi-sub">Au garage depuis plus de 48h</div>
+        </div>
+      `;
+
+      const nbMaj = dataset.filter((d) => !estInspectionDoc(d) && determinerCategorieDoc(d) === "majeur").length;
+      const nbMin = dataset.filter((d) => !estInspectionDoc(d) && determinerCategorieDoc(d) === "mineur").length;
+      const nbInsp = dataset.filter((d) => estInspectionDoc(d)).length;
+      const pct = (n) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
+      document.getElementById("perfGraviteBars").innerHTML = `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px;"><span>Majeur</span><strong>${nbMaj} (${pct(nbMaj)}%)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(nbMaj)}%; background:var(--red);"></div></div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px;"><span>Mineur</span><strong>${nbMin} (${pct(nbMin)}%)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(nbMin)}%; background:var(--gold);"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:11px;"><span>Inspection</span><strong>${nbInsp} (${pct(nbInsp)}%)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(nbInsp)}%; background:var(--purple);"></div></div>
+        </div>
+      `;
+
+      const avg = (arr) => (arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+      document.getElementById("perfDelaisCat").innerHTML = `
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
+          <span>Anomalies Majeures (${dureesParCat.majeur.length})</span>
+          <strong style="color:#fca5a5;">${formaterDuree(avg(dureesParCat.majeur))}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
+          <span>Anomalies Mineures (${dureesParCat.mineur.length})</span>
+          <strong style="color:#fcd34d;">${formaterDuree(avg(dureesParCat.mineur))}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:12px;">
+          <span>Inspections (${dureesParCat.inspection.length})</span>
+          <strong style="color:#d8b4fe;">${formaterDuree(avg(dureesParCat.inspection))}</strong>
+        </div>
+      `;
+
+      const statsCamions = new Map();
+      dataset.forEach((d) => {
+        const num = (d.numVehicule || "Inconnu").trim().toUpperCase();
+        if (!statsCamions.has(num)) {
+          statsCamions.set(num, { num, total: 0, majeurs: 0, heures: 0, dernierDefaut: "", dateInitiale: obtenirDateEnregistrementInitial(d) });
+        }
+        const st = statsCamions.get(num);
+        st.total++;
+        if (determinerCategorieDoc(d) === "majeur") st.majeurs++;
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour || null);
+        if (h) st.heures += h;
+        if (!st.dernierDefaut && d.descriptionDefaut) st.dernierDefaut = d.descriptionDefaut;
+      });
+
+      const topListe = Array.from(statsCamions.values())
+        .sort((a, b) => b.total - a.total || b.heures - a.heures)
+        .slice(0, 10);
+
+      if (topListe.length === 0) {
+        document.getElementById("perfTopVehicules").innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucune donnée disponible.</p>`;
+        return;
+      }
+
+      let htmlTop = `<table class="dark-table">
+        <thead><tr><th>Véhicule</th><th>Nb Passages</th><th>Dont Majeurs</th><th>Immobilisation cumulée</th><th>Dernier problème connu</th></tr></thead><tbody>`;
+      for (const c of topListe) {
+        htmlTop += `<tr>
+          <td><strong>#${c.num}</strong></td>
+          <td><span class="badge badge-garage">${c.total} fois</span></td>
+          <td>${c.majeurs > 0 ? `<span class="badge badge-majeur">${c.majeurs}</span>` : "0"}</td>
+          <td>${formaterDuree(c.heures)}</td>
+          <td>${(c.dernierDefaut || "—").slice(0, 55)}</td>
+        </tr>`;
+      }
+      htmlTop += `</tbody></table>`;
+      document.getElementById("perfTopVehicules").innerHTML = htmlTop;
+    }
+
+    document.getElementById("perfPeriode").addEventListener("change", calculerPerformanceGarage);
+
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      const headers = ["Vehicule", "Statut", "Categorie", "Enregistrement_Initial", "Entree_Garage", "Sortie_Garage", "Duree_Heures", "Defaut", "Reparation", "Superviseur"];
+      const lignes = tousLesDossiers.map((d) => {
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour || null);
+        const st = determinerStatutCamion(d);
+        const cat = estInspectionDoc(d) ? "inspection" : determinerCategorieDoc(d);
+        return [
+          d.numVehicule || "",
+          st.label,
+          cat,
+          `"${obtenirDateEnregistrementInitial(d)}"`,
+          d.dateDepart || "",
+          d.dateRetour || "",
+          h ? h.toFixed(2) : "",
+          `"${(d.descriptionDefaut || "").replace(/"/g, '""')}"`,
+          `"${(d.reparationEffectuee || "").replace(/"/g, '""')}"`,
+          d.supervisorName || ""
+        ].join(",");
+      });
+      const csv = "\uFEFF" + [headers.join(","), ...lignes].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Performance_Garage_Aeroport_${obtenirDateJourLocale()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnPrintPerf").addEventListener("click", () => {
+      const kpis = document.getElementById("kpiContainer").innerHTML;
+      const bars = document.getElementById("perfGraviteBars").innerHTML;
+      const delais = document.getElementById("perfDelaisCat").innerHTML;
+      const top = document.getElementById("perfTopVehicules").innerHTML;
+      const fen = window.open("", "_blank", "width=900,height=700");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport Performance Garage</title>
+        <style>@page{size:letter portrait;margin:0.4in;} body{font-family:Arial,sans-serif;padding:10px;color:#000;} .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;} .kpi-card{border:1px solid #000;padding:8px;} .kpi-val{font-size:18px;font-weight:bold;} .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;} .box{border:1px solid #000;padding:8px;} table{width:100%;border-collapse:collapse;margin-top:8px;} th,td{border:1px solid #94a3b8;padding:5px;text-align:left;font-size:11px;}</style>
+        </head><body><h2>Postes Canada (Dépôt Aéroport) — Rapport de Performance du Garage</h2><div>Généré le ${obtenirDateJourLocale()}</div><div class="kpi-grid">${kpis}</div><div class="two-col"><div class="box"><h4>Répartition par catégorie</h4>${bars}</div><div class="box"><h4>Délais moyens</h4>${delais}</div></div><h3>Top Véhicules Récurrents</h3>${top}</body></html>`);
+      fen.document.close();
+      fen.focus();
+      fen.print();
+    });
+
+    /* ---------------- ONGLET 4 : HISTORIQUE & ANOMALIES ---------------- */
+    function rendreTableauHistorique() {
+      const camFiltre = normaliserCamion(document.getElementById("histCamion").value);
+      const dateFiltre = document.getElementById("histDate").value;
+      const statutFiltre = document.getElementById("histStatut").value;
+      const gravFiltre = document.getElementById("histGravite").value;
+
+      const resultats = tousLesDossiers.filter((d) => {
+        const st = determinerStatutCamion(d);
+        const regle = st.code === "regle";
+
+        if (statutFiltre === "ouvert" && regle) return false;
+        if (statutFiltre === "regle" && !regle) return false;
+        if (["au_garage", "immobilise", "surveillance", "inspection"].includes(statutFiltre) && st.code !== statutFiltre) {
+          return false;
+        }
+
+        const estInsp = estInspectionDoc(d);
+        const cat = determinerCategorieDoc(d);
+        if (gravFiltre === "inspection" && !estInsp) return false;
+        if (gravFiltre !== "toutes" && gravFiltre !== "inspection" && cat !== gravFiltre) return false;
+
+        if (camFiltre && !normaliserCamion(d.numVehicule).includes(camFiltre)) return false;
+
+        if (dateFiltre) {
+          const dates = [
+            obtenirDateEnregistrementInitial(d),
+            d.dateDepart || "",
+            d.dateRetour || "",
+            d.driverDate || "",
+            d.supervisorDate || "",
+            d.dateDemande || ""
+          ];
+          if (!dates.some((dt) => dt.startsWith(dateFiltre))) return false;
+        }
+        return true;
+      });
+
+      derniersFiltresHistorique = resultats;
+      document.getElementById("histResume").textContent = `${resultats.length} dossier(s) affiché(s) sur ${tousLesDossiers.length} au total.`;
+
+      const conteneur = document.getElementById("histTableContainer");
+      if (resultats.length === 0) {
+        conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun dossier ne correspond à ces filtres.</p>`;
+        return;
+      }
+
+      let html = `<table class="dark-table">
+        <thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré le</th><th>Entrée</th><th>Sortie</th><th>Exposé du problème</th><th>Actions</th></tr></thead><tbody>`;
+
+      for (const d of resultats) {
+        const st = determinerStatutCamion(d);
+        const regle = st.code === "regle";
+        const cat = determinerCategorieDoc(d);
+
+        const badgeStatut = `<span class="badge ${st.badgeClass}">${st.label}</span>`;
+        const badgeGrav = cat === "majeur"
+          ? `<span class="badge badge-majeur">MAJEUR</span>`
+          : cat === "mineur"
+            ? `<span class="badge badge-mineur">MINEUR</span>`
+            : `<span class="badge badge-nc">Non classé</span>`;
+
+        html += `<tr>
+          <td><strong>#${d.numVehicule || "N/A"}</strong></td>
+          <td>${badgeStatut}</td>
+          <td>${badgeGrav}</td>
+          <td style="white-space:nowrap;">${obtenirDateEnregistrementInitial(d)}</td>
+          <td style="white-space:nowrap;">${(d.dateDepart || "—").replace("T", " ")}</td>
+          <td style="white-space:nowrap;">${(d.dateRetour || "—").replace("T", " ")}</td>
+          <td>${(d.descriptionDefaut || "—").slice(0, 44)}</td>
+          <td>
+            <div class="row" style="gap:4px; flex-wrap:nowrap;">
+              <button type="button" class="btn btn-blue btn-hist-ouvrir" data-id="${d.id}" style="padding:4px 7px; font-size:11px;">DVDR</button>
+              ${!regle ? `<button type="button" class="btn btn-green btn-hist-regler" data-id="${d.id}" data-camion="${d.numVehicule || ""}" style="padding:4px 7px; font-size:11px;">Régler</button>` : ""}
+              <button type="button" class="btn btn-red btn-hist-supprimer" data-id="${d.id}" data-camion="${d.numVehicule || ""}" style="padding:4px 7px; font-size:11px;" title="Effacer ce DVDR">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }
+      html += `</tbody></table>`;
+      conteneur.innerHTML = html;
+
+      document.querySelectorAll(".btn-hist-ouvrir").forEach((b) => {
+        b.addEventListener("click", () => {
+          const item = tousLesDossiers.find((x) => x.id === b.dataset.id);
+          if (item) {
+            remplirFormulaireDVDR(item.id, item);
+            activerOnglet("tab-dvdr");
+          }
+        });
+      });
+
+      document.querySelectorAll(".btn-hist-regler").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const item = tousLesDossiers.find((x) => x.id === b.dataset.id);
+          const updateData = {
+            anomalieReglee: true,
+            statutGarage: "retourne",
+            modifieLe: serverTimestamp()
+          };
+          if (item && item.dateDepart && !item.dateRetour) {
+            updateData.dateRetour = maintenantLocalISO();
+          }
+          await updateDoc(doc(db, "camion", b.dataset.id), updateData);
+          showToast(`Dossier #${b.dataset.camion} clôturé.`);
+          await chargerToutesLesDonnees();
+        });
+      });
+
+      document.querySelectorAll(".btn-hist-supprimer").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await supprimerDossierFirebase(b.dataset.id, b.dataset.camion);
+        });
+      });
+    }
+
+    // Impression du rapport affiché dans l'onglet 4 sur feuille 8,5" x 11"
+    document.getElementById("btnImprimerHistorique").addEventListener("click", () => {
+      const statutTxt = document.getElementById("histStatut").selectedOptions[0]?.text || "Tous";
+      const gravTxt = document.getElementById("histGravite").selectedOptions[0]?.text || "Toutes";
+      const camTxt = document.getElementById("histCamion").value.trim() || "Tous";
+      const dateTxt = document.getElementById("histDate").value || "Toutes";
+
+      let lignesHtml = "";
+      for (const d of derniersFiltresHistorique) {
+        const st = determinerStatutCamion(d);
+        const cat = determinerCategorieDoc(d).toUpperCase();
+        const defautSafe = (d.descriptionDefaut || "—").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+        lignesHtml += `<tr>
+          <td><strong>#${d.numVehicule || "N/A"}</strong></td>
+          <td>${st.label}</td>
+          <td>${cat}</td>
+          <td>${obtenirDateEnregistrementInitial(d)}</td>
+          <td>${(d.dateDepart || "—").replace("T", " ")}</td>
+          <td>${(d.dateRetour || "—").replace("T", " ")}</td>
+          <td>${defautSafe}</td>
+        </tr>`;
+      }
+
+      if (!lignesHtml) {
+        lignesHtml = `<tr><td colspan="7" style="text-align:center; color:#64748b;">Aucun dossier à imprimer pour ces filtres.</td></tr>`;
+      }
+
+      const fen = window.open("", "_blank", "width=880,height=720");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport Anomalies & Historique — 8.5x11</title>
+        <style>
+          @page { size: letter portrait; margin: 0.4in; }
+          body { font-family: Arial, sans-serif; color: #000; margin: 0; font-size: 10.5px; }
+          .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+          h1 { font-size: 14px; text-transform: uppercase; margin: 0; }
+          .meta { font-size: 9.5px; color: #334155; margin-bottom: 8px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #475569; padding: 5px 6px; text-align: left; vertical-align: top; word-break: break-word; }
+          th { background: #f1f5f9; font-size: 9.5px; text-transform: uppercase; }
+        </style>
+      </head><body>
+        <div class="header">
+          <div>
+            <h1>Postes Canada — Dépôt Aéroport : Rapport Anomalies &amp; Historique</h1>
+          </div>
+          <div style="font-size:10px; font-weight:bold;">Imprimé le : ${obtenirDateJourLocale()}</div>
+        </div>
+        <div class="meta">
+          <strong>Filtres :</strong> Statut : ${statutTxt} | Gravité : ${gravTxt} | Camion : ${camTxt} | Date : ${dateTxt} — <strong>Total :</strong> ${derniersFiltresHistorique.length} dossier(s)
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Camion</th>
+              <th>Statut</th>
+              <th>Gravité</th>
+              <th>Enregistré le</th>
+              <th>Entrée</th>
+              <th>Sortie</th>
+              <th>Exposé du problème</th>
+            </tr>
+          </thead>
+          <tbody>${lignesHtml}</tbody>
+        </table>
+      </body></html>`);
+      fen.document.close();
+      fen.focus();
+      fen.print();
+    });
+
+    ["histCamion", "histDate", "histStatut", "histGravite"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", rendreTableauHistorique);
+      document.getElementById(id).addEventListener("change", rendreTableauHistorique);
+    });
+    document.getElementById("btnHistReset").addEventListener("click", () => {
+      document.getElementById("histCamion").value = "";
+      document.getElementById("histDate").value = "";
+      document.getElementById("histStatut").value = "ouvert";
+      document.getElementById("histGravite").value = "toutes";
+      rendreTableauHistorique();
+    });
+
+    /* ---------------- INITIALISATION AU CHARGEMENT ---------------- */
+    document.addEventListener("DOMContentLoaded", async () => {
+      reinitialiserFormulaireDVDR();
+      await chargerToutesLesDonnees();
+
+      const params = new URLSearchParams(window.location.search);
+      const camionUrl = params.get("camion");
+      const docIdUrl = params.get("docId");
+
+      if (docIdUrl) {
+        const d = tousLesDossiers.find((x) => x.id === docIdUrl.trim());
+        if (d) {
+          remplirFormulaireDVDR(d.id, d);
+          activerOnglet("tab-dvdr");
+        }
+      } else if (camionUrl) {
+        await traiterScanCamion(camionUrl);
+      }
+    });
+  </script>
+
+  <!-- DICTÉE VOCALE WEB SPEECH API (fr-CA) -->
+  <script>
+    function activerDictee(idElement, bouton) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("La dictée vocale n'est pas supportée sur ce navigateur (utilisez Chrome).");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "fr-CA";
+      recognition.interimResults = false;
+      const champ = document.getElementById(idElement);
+
+      recognition.onstart = () => { bouton.style.color = "#dc2626"; };
+      recognition.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        champ.value = champ.value.trim() === "" ? txt : `${champ.value} ${txt}`;
+        champ.dispatchEvent(new Event("input"));
+      };
+      recognition.onend = () => { bouton.style.color = ""; };
+      recognition.start();
+    }
   </script>
 </body>
 </html>
