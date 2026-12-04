@@ -477,11 +477,13 @@
               <option value="Sandra Dostie">Sandra Dostie</option>
               <option value="Pierre-Stephane Moreau">Pierre-Stephane Moreau</option>
               <option value="Jonathan Foucreault">Jonathan Foucreault</option>
-              <option value="Edgar Raigosa">Edgar Raigosa</option>
+              <option value="Javier Raigosa">Javier Raigosa</option>
               <option value="Jean Petit">Jean Petit</option>
               <option value="Yanick Dussault">Yanick Dussault</option>
               <option value="Yves Moukoue">Yves Moukoue</option>
               <option value="Arianne Lavigueur">Arianne Lavigueur</option>
+              <option value="Bertrand Nizigiyimana">Bertrand Nizigiyimana</option>
+              <option value="Dany Petithomme">Dany Petithomme</option>
             </select>
           </div>
         </div>
@@ -761,6 +763,16 @@
       if (d.dateDemande && String(d.dateDemande).trim() !== "") return String(d.dateDemande).trim().slice(0, 10);
       if (d.driverDate && String(d.driverDate).trim() !== "") return String(d.driverDate).trim().slice(0, 10);
       return "";
+    }
+
+    /**
+     * Retourne la date de la section "Superviseur" comme date d'enregistrement pour le rapport Anomalies & Historique
+     */
+    function obtenirDateEnregistrementSuperviseur(d) {
+      if (d.supervisorDate && String(d.supervisorDate).trim() !== "") {
+        return String(d.supervisorDate).trim().replace("T", " ");
+      }
+      return obtenirDateEnregistrementInitial(d);
     }
 
     function estInspectionDoc(d) {
@@ -1226,7 +1238,6 @@
       document.getElementById("supervisorSignature").value = d.supervisorSignature || "";
       document.getElementById("supervisorName").value = d.supervisorName || "Martin Lefebvre";
       document.getElementById("supervisorTime").value = d.supervisorTime || "";
-      // Lors de la récupération : afficher la date enregistrée du superviseur, ou sinon la date initiale d'enregistrement (jamais la date du jour)
       document.getElementById("supervisorDate").value =
         (d.supervisorDate && String(d.supervisorDate).trim() !== "")
           ? String(d.supervisorDate).trim()
@@ -1584,6 +1595,7 @@
 
         if (dateFiltre) {
           const dates = [
+            obtenirDateEnregistrementSuperviseur(d),
             obtenirDateEnregistrementInitial(d),
             d.dateDepart || "",
             d.dateRetour || "",
@@ -1624,7 +1636,7 @@
           <td><strong>#${d.numVehicule || "N/A"}</strong></td>
           <td>${badgeStatut}</td>
           <td>${badgeGrav}</td>
-          <td style="white-space:nowrap;">${obtenirDateEnregistrementInitial(d)}</td>
+          <td style="white-space:nowrap;">${obtenirDateEnregistrementSuperviseur(d)}</td>
           <td style="white-space:nowrap;">${(d.dateDepart || "—").replace("T", " ")}</td>
           <td style="white-space:nowrap;">${(d.dateRetour || "—").replace("T", " ")}</td>
           <td>${(d.descriptionDefaut || "—").slice(0, 44)}</td>
@@ -1692,7 +1704,7 @@
           <td><strong>#${d.numVehicule || "N/A"}</strong></td>
           <td>${st.label}</td>
           <td>${cat}</td>
-          <td>${obtenirDateEnregistrementInitial(d)}</td>
+          <td>${obtenirDateEnregistrementSuperviseur(d)}</td>
           <td>${(d.dateDepart || "—").replace("T", " ")}</td>
           <td>${(d.dateRetour || "—").replace("T", " ")}</td>
           <td>${defautSafe}</td>
