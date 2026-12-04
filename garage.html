@@ -85,6 +85,7 @@
     .badge-immobilise { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }
     .badge-surveillance { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
     .badge-inspection { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.5); }
+    .badge-spare { background: rgba(168,85,247,0.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.55); margin-left: 5px; }
 
     /* Dark Tables */
     .dark-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -156,6 +157,11 @@
       padding: 2px 0;
     }
     .form-input:focus { outline: none; border-bottom-color: #0284c7; }
+    .spare-tag-inline {
+      display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 3px;
+      background: #f3e8ff; color: #6b21a8; border: 1px solid #9333ea;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+    }
 
     .row-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .col-detail { border: 1px solid #000; padding: 6px 8px; }
@@ -348,7 +354,10 @@
       <div class="row-vehicule">
         <div class="col-vehicule">
           <div class="label-row">
-            <label class="form-label">Vehicle no. / N° du véhicule</label>
+            <label class="form-label">
+              Vehicle no. / N° du véhicule
+              <span id="dvdrSpareBadge" class="spare-tag-inline hidden">SPARE</span>
+            </label>
             <button type="button" onclick="activerDictee('numVehicule', this)" class="no-print mic-btn" title="Dictée vocale">
               <i class="fa-solid fa-microphone"></i>
             </button>
@@ -631,6 +640,11 @@
           <option value="inspection">Inspection</option>
           <option value="non_classe">Non classé</option>
         </select>
+        <select id="histFlotte" class="dark-input">
+          <option value="tous" selected>Toutes les flottes</option>
+          <option value="spare">SPARE (Hors liste)</option>
+          <option value="actif">Actifs (Dans la liste)</option>
+        </select>
         <button type="button" id="btnHistReset" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Réinitialiser</button>
       </div>
       <div id="histResume" style="font-size:11px; color:var(--muted); margin-top:8px;"></div>
@@ -679,6 +693,27 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // Liste officielle des véhicules (onglet "List of Assets" de camion list code.xlsx)
+    const LISTE_CAMIONS_ACTIFS = [
+      "7953", "7850", "7833", "7820", "7812", "7809", "7806", "7643", "7791",
+      "7643", "7785", "7305", "7304", "7303", "7302", "7301", "7300", "7299",
+      "7298", "7297", "7296", "7295", "7293", "7292", "7291", "7290", "7289", "7288",
+      "7287", "7285", "7284", "7283", "7281", "7279", "7278", "7275", "7272", "7271",
+      "7270", "7268", "7267", "7266", "7265", "7264", "7263", "7260", "7259", "7258",
+      "7256", "7255", "7254", "7253", "7251", "7250", "7249", "7246", "7245", "7244",
+      "7243", "7240", "7239", "7238", "7237", "7236", "7234", "7232", "7231", "7230",
+      "7229", "7228", "7227", "7225", "6609", "6429", "210523", "210523",
+      "220392", "210388", "200394", "1930108", "1830569", "1830565", "1830555", "1830554",
+      "1830553", "1830552", "1830551", "1830550", "1830084", "1720399", "1720398", "1720397",
+      "1530491", "1530490", "1530211", "1530201", "1530200", "1530199", "1530198", "220209",
+      "220193", "210737", "210736", "200067", "63658", "63035", "53321", "53138", "63477",
+      "43083", "43070", "33617", "33613", "33611", "33601", "33593", "33583"
+    ];
+
+    const SET_CAMIONS_ACTIFS = new Set(
+      LISTE_CAMIONS_ACTIFS.map((c) => c.replace(/^0+/, "").toLowerCase())
+    );
+
     let tousLesDossiers = [];
     let derniersFiltresHistorique = [];
     let currentDocId = null;
@@ -708,6 +743,33 @@
       return String(val ?? "").replace(/\s+/g, "").trim().toLowerCase();
     }
 
+    function estCamionDansListe(numCamion) {
+      const propre = normaliserCamion(numCamion).replace(/^0+/, "");
+      if (!propre) return true;
+      return SET_CAMIONS_ACTIFS.has(propre);
+    }
+
+    function estCamionSpare(d) {
+      const num = d?.numVehicule ?? "";
+      if (!normaliserCamion(num)) return false;
+      return !estCamionDansListe(num);
+    }
+
+    function formaterCamionAvecSpare(numCamion) {
+      const propre = (numCamion || "N/A").trim();
+      if (!propre || propre === "N/A") return "N/A";
+      return estCamionDansListe(propre) ? `#${propre}` : `#${propre} (SPARE)`;
+    }
+
+    function badgeCamionHTML(numCamion) {
+      const propre = (numCamion || "N/A").trim();
+      if (!propre || propre === "N/A") return "<strong>N/A</strong>";
+      const spareBadge = !estCamionDansListe(propre)
+        ? `<span class="badge badge-spare">SPARE</span>`
+        : "";
+      return `<strong>#${propre}</strong>${spareBadge}`;
+    }
+
     function normaliserTexte(val) {
       return String(val ?? "")
         .normalize("NFD")
@@ -729,9 +791,6 @@
       return match ? match[1] : propre;
     }
 
-    /**
-     * Retourne la date/heure d'enregistrement initial du DVDR (AAAA-MM-JJ HH:MM ou AAAA-MM-JJ)
-     */
     function obtenirDateEnregistrementInitial(d) {
       if (d.dateEnregistrementInitial && String(d.dateEnregistrementInitial).trim() !== "") {
         return String(d.dateEnregistrementInitial).trim().replace("T", " ");
@@ -753,9 +812,6 @@
       return "—";
     }
 
-    /**
-     * Extrait uniquement la portion date (AAAA-MM-JJ) d'un dossier récupéré
-     */
     function obtenirDateInitialeSeule(d) {
       const brut = obtenirDateEnregistrementInitial(d);
       const match = brut.match(/(\d{4}-\d{2}-\d{2})/);
@@ -765,9 +821,6 @@
       return "";
     }
 
-    /**
-     * Retourne la date de la section "Superviseur" comme date d'enregistrement pour le rapport Anomalies & Historique
-     */
     function obtenirDateEnregistrementSuperviseur(d) {
       if (d.supervisorDate && String(d.supervisorDate).trim() !== "") {
         return String(d.supervisorDate).trim().replace("T", " ");
@@ -833,7 +886,7 @@
 
     async function supprimerDossierFirebase(docId, numCamion) {
       if (!docId) return;
-      const label = numCamion ? `#${numCamion}` : docId;
+      const label = formaterCamionAvecSpare(numCamion);
       if (!confirm(`Supprimer définitivement le rapport DVDR du véhicule ${label} ?`)) return false;
 
       try {
@@ -935,7 +988,7 @@
         const defautCourt = (item.descriptionDefaut || "À compléter dans DVDR").slice(0, 38);
 
         html += `<tr>
-          <td><strong>#${num}</strong></td>
+          <td>${badgeCamionHTML(num)}</td>
           <td>${badgeCat}</td>
           <td style="white-space:nowrap;">${obtenirDateEnregistrementInitial(item)}</td>
           <td style="white-space:nowrap;">${(item.dateDepart || "").replace("T", " ")}</td>
@@ -972,7 +1025,7 @@
       document.querySelectorAll(".btn-retour-manuel").forEach((b) => {
         b.addEventListener("click", () => {
           dossierRetourEnCours = { docId: b.dataset.id, numCamion: b.dataset.camion, dateDepart: b.dataset.depart };
-          document.getElementById("modalRetourInfo").textContent = `Camion #${b.dataset.camion} — Entrée le ${(b.dataset.depart || "").replace("T", " ")}`;
+          document.getElementById("modalRetourInfo").textContent = `Camion ${formaterCamionAvecSpare(b.dataset.camion)} — Entrée le ${(b.dataset.depart || "").replace("T", " ")}`;
           document.getElementById("inputDateRetourManuel").value = maintenantLocalISO();
           document.getElementById("modalRetourManuel").classList.remove("hidden");
         });
@@ -998,7 +1051,7 @@
       box.classList.add("status-out");
       box.innerHTML = `
         <div style="font-size:14px; font-weight:700; color:var(--green); margin-bottom:4px;">
-          <i class="fa-solid fa-circle-check"></i> SORTIE / RETOUR ENREGISTRÉ — Camion #${numCamion}
+          <i class="fa-solid fa-circle-check"></i> SORTIE / RETOUR ENREGISTRÉ — Camion ${formaterCamionAvecSpare(numCamion)}
         </div>
         <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
           Entrée : ${(dateDepartStr || "").replace("T", " ")} &rarr; Sortie : <strong>${horodatageRetour.replace("T", " ")}</strong>
@@ -1024,7 +1077,7 @@
 
       const box = document.getElementById("scanResult");
       box.classList.remove("hidden", "status-in", "status-out");
-      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du véhicule <strong>#${numCamion}</strong>...`;
+      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du véhicule <strong>${formaterCamionAvecSpare(numCamion)}</strong>...`;
 
       try {
         const norm = normaliserCamion(numCamion);
@@ -1034,6 +1087,7 @@
 
         const horodatage = maintenantLocalISO();
         const dateJour = horodatage.slice(0, 10);
+        const spareFlag = !estCamionDansListe(numCamion);
 
         if (ficheOuverte) {
           await enregistrerSortieDossier(ficheOuverte.id, ficheOuverte.numVehicule || numCamion, ficheOuverte.dateDepart, horodatage);
@@ -1047,6 +1101,7 @@
           if (ficheEnAttente) {
             await updateDoc(doc(db, "camion", ficheEnAttente.id), {
               dateDepart: horodatage,
+              estSpare: spareFlag,
               statutGarage: "en_cours",
               modifieLe: serverTimestamp()
             });
@@ -1054,6 +1109,7 @@
           } else {
             const nouvelleFiche = {
               numVehicule: numCamion,
+              estSpare: spareFlag,
               depotChauffeur: "aeroport",
               odometerReading: "",
               descriptionDefaut: "",
@@ -1089,10 +1145,10 @@
           box.classList.add("status-in");
           box.innerHTML = `
             <div style="font-size:14px; font-weight:700; color:var(--gold); margin-bottom:4px;">
-              <i class="fa-solid fa-truck-arrow-right"></i> ENTRÉE GARAGE ENREGISTRÉE — Camion #${numCamion}
+              <i class="fa-solid fa-truck-arrow-right"></i> ENTRÉE GARAGE ENREGISTRÉE — Camion ${formaterCamionAvecSpare(numCamion)}
             </div>
             <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
-              Entrée : <strong>${horodatage.replace("T", " ")}</strong> — Statut mis à jour : <strong>Au garage</strong>.
+              Entrée : <strong>${horodatage.replace("T", " ")}</strong> — Statut mis à jour : <strong>Au garage</strong>${spareFlag ? " (Hors liste &rarr; SPARE)" : ""}.
             </div>
             <button type="button" id="btnOuvrirDVDRCreation" class="btn btn-gold">
               <i class="fa-solid fa-wrench"></i> Ouvrir le rapport DVDR
@@ -1137,7 +1193,7 @@
       document.getElementById("modalRetourManuel").classList.add("hidden");
       dossierRetourEnCours = null;
       await enregistrerSortieDossier(docId, numCamion, dateDepart, dateRetourChoisie);
-      showToast(`Retour enregistré pour #${numCamion}.`);
+      showToast(`Retour enregistré pour ${formaterCamionAvecSpare(numCamion)}.`);
     });
 
     // Caméra QR
@@ -1173,12 +1229,21 @@
     });
 
     /* ---------------- ONGLET 2 : FORMULAIRE DVDR ---------------- */
+    function mettreAJourIndicateurSpareDVDR() {
+      const num = (document.getElementById("numVehicule").value || "").trim();
+      const badge = document.getElementById("dvdrSpareBadge");
+      if (!badge) return;
+      const isSpare = !!normaliserCamion(num) && !estCamionDansListe(num);
+      badge.classList.toggle("hidden", !isSpare);
+    }
+
     function mettreAJourQRService() {
       const num = (document.getElementById("numVehicule").value || "").trim();
       const container = document.getElementById("qrServiceContainer");
       const label = document.getElementById("qrCamionLabel");
       const section = document.getElementById("qrFooterSection");
       container.innerHTML = "";
+      mettreAJourIndicateurSpareDVDR();
 
       if (!num) {
         label.textContent = "Véhicule : —";
@@ -1187,7 +1252,7 @@
       }
 
       section.style.opacity = "1";
-      label.textContent = `Véhicule #${num}`;
+      label.textContent = `Véhicule ${formaterCamionAvecSpare(num)}`;
       const baseUrl = window.location.href.split("?")[0];
       const urlGarage = `${baseUrl}?camion=${encodeURIComponent(num)}`;
       new QRCode(container, {
@@ -1308,9 +1373,11 @@
         const estMajeur = document.getElementById("chkMajeur").checked;
         const estRegle = document.getElementById("chkRegle").checked || dateRetourVal !== "";
         document.getElementById("chkRegle").checked = estRegle;
+        const spareFlag = !estCamionDansListe(numVeh);
 
         const payload = {
           numVehicule: numVeh,
+          estSpare: spareFlag,
           depotChauffeur: document.getElementById("depotChauffeur").value,
           odometerReading: document.getElementById("odometerReading").value,
           descriptionDefaut: document.getElementById("descriptionDefaut").value,
@@ -1341,7 +1408,7 @@
 
         if (currentDocId) {
           await updateDoc(doc(db, "camion", currentDocId), payload);
-          showToast(`Dossier #${numVeh} mis à jour !`);
+          showToast(`Dossier ${formaterCamionAvecSpare(numVeh)} mis à jour !`);
         } else {
           const maintenant = maintenantLocalISO();
           payload.dateDemande = obtenirDateJourLocale();
@@ -1353,7 +1420,7 @@
           document.getElementById("badgeDossierActif").textContent = `Dossier lié : ${currentDocId}`;
           document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${maintenant.replace("T", " ")}`;
           document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${maintenant.replace("T", " ")}`;
-          showToast(`Nouveau rapport DVDR créé pour #${numVeh} !`);
+          showToast(`Nouveau rapport DVDR créé pour ${formaterCamionAvecSpare(numVeh)} !`);
         }
 
         await chargerToutesLesDonnees();
@@ -1379,8 +1446,8 @@
       }).from(element).save();
 
       const emailDestinataire = "Garage.Prefontaine@canadapost.postescanada.ca";
-      const sujet = encodeURIComponent(`Rapport de défaut de véhicule - Véhicule #${numCamion}`);
-      const corps = encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport de défaut concernant le véhicule #${numCamion}.\nSuperviseur assigné : ${supervisor}\n\nCordialement,\nM. Lefebvre`);
+      const sujet = encodeURIComponent(`Rapport de défaut de véhicule - Véhicule ${formaterCamionAvecSpare(numCamion)}`);
+      const corps = encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport de défaut concernant le véhicule ${formaterCamionAvecSpare(numCamion)}.\nSuperviseur assigné : ${supervisor}\n\nCordialement,\nM. Lefebvre`);
       window.location.href = `mailto:${emailDestinataire}?subject=${sujet}&body=${corps}`;
       showToast("PDF téléchargé et courriel préparé.");
     });
@@ -1513,7 +1580,7 @@
         <thead><tr><th>Véhicule</th><th>Nb Passages</th><th>Dont Majeurs</th><th>Immobilisation cumulée</th><th>Dernier problème connu</th></tr></thead><tbody>`;
       for (const c of topListe) {
         htmlTop += `<tr>
-          <td><strong>#${c.num}</strong></td>
+          <td>${badgeCamionHTML(c.num)}</td>
           <td><span class="badge badge-garage">${c.total} fois</span></td>
           <td>${c.majeurs > 0 ? `<span class="badge badge-majeur">${c.majeurs}</span>` : "0"}</td>
           <td>${formaterDuree(c.heures)}</td>
@@ -1527,13 +1594,15 @@
     document.getElementById("perfPeriode").addEventListener("change", calculerPerformanceGarage);
 
     document.getElementById("btnExportCSV").addEventListener("click", () => {
-      const headers = ["Vehicule", "Statut", "Categorie", "Enregistrement_Initial", "Entree_Garage", "Sortie_Garage", "Duree_Heures", "Defaut", "Reparation", "Superviseur"];
+      const headers = ["Vehicule", "Type_Flotte", "Statut", "Categorie", "Enregistrement_Initial", "Entree_Garage", "Sortie_Garage", "Duree_Heures", "Defaut", "Reparation", "Superviseur"];
       const lignes = tousLesDossiers.map((d) => {
         const h = calculerDureeHeures(d.dateDepart, d.dateRetour || null);
         const st = determinerStatutCamion(d);
         const cat = estInspectionDoc(d) ? "inspection" : determinerCategorieDoc(d);
+        const typeFlotte = estCamionSpare(d) ? "SPARE" : "ACTIF";
         return [
           d.numVehicule || "",
+          typeFlotte,
           st.label,
           cat,
           `"${obtenirDateEnregistrementInitial(d)}"`,
@@ -1562,7 +1631,7 @@
       const top = document.getElementById("perfTopVehicules").innerHTML;
       const fen = window.open("", "_blank", "width=900,height=700");
       fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport Performance Garage</title>
-        <style>@page{size:letter portrait;margin:0.4in;} body{font-family:Arial,sans-serif;padding:10px;color:#000;} .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;} .kpi-card{border:1px solid #000;padding:8px;} .kpi-val{font-size:18px;font-weight:bold;} .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;} .box{border:1px solid #000;padding:8px;} table{width:100%;border-collapse:collapse;margin-top:8px;} th,td{border:1px solid #94a3b8;padding:5px;text-align:left;font-size:11px;}</style>
+        <style>@page{size:letter portrait;margin:0.4in;} body{font-family:Arial,sans-serif;padding:10px;color:#000;} .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;} .kpi-card{border:1px solid #000;padding:8px;} .kpi-val{font-size:18px;font-weight:bold;} .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;} .box{border:1px solid #000;padding:8px;} table{width:100%;border-collapse:collapse;margin-top:8px;} th,td{border:1px solid #94a3b8;padding:5px;text-align:left;font-size:11px;} .badge-spare{display:inline-block;margin-left:4px;padding:1px 4px;border:1px solid #6b21a8;font-size:9px;font-weight:bold;}</style>
         </head><body><h2>Postes Canada (Dépôt Aéroport) — Rapport de Performance du Garage</h2><div>Généré le ${obtenirDateJourLocale()}</div><div class="kpi-grid">${kpis}</div><div class="two-col"><div class="box"><h4>Répartition par catégorie</h4>${bars}</div><div class="box"><h4>Délais moyens</h4>${delais}</div></div><h3>Top Véhicules Récurrents</h3>${top}</body></html>`);
       fen.document.close();
       fen.focus();
@@ -1575,6 +1644,7 @@
       const dateFiltre = document.getElementById("histDate").value;
       const statutFiltre = document.getElementById("histStatut").value;
       const gravFiltre = document.getElementById("histGravite").value;
+      const flotteFiltre = document.getElementById("histFlotte").value;
 
       const resultats = tousLesDossiers.filter((d) => {
         const st = determinerStatutCamion(d);
@@ -1590,6 +1660,10 @@
         const cat = determinerCategorieDoc(d);
         if (gravFiltre === "inspection" && !estInsp) return false;
         if (gravFiltre !== "toutes" && gravFiltre !== "inspection" && cat !== gravFiltre) return false;
+
+        const spare = estCamionSpare(d);
+        if (flotteFiltre === "spare" && !spare) return false;
+        if (flotteFiltre === "actif" && spare) return false;
 
         if (camFiltre && !normaliserCamion(d.numVehicule).includes(camFiltre)) return false;
 
@@ -1633,7 +1707,7 @@
             : `<span class="badge badge-nc">Non classé</span>`;
 
         html += `<tr>
-          <td><strong>#${d.numVehicule || "N/A"}</strong></td>
+          <td>${badgeCamionHTML(d.numVehicule || "N/A")}</td>
           <td>${badgeStatut}</td>
           <td>${badgeGrav}</td>
           <td style="white-space:nowrap;">${obtenirDateEnregistrementSuperviseur(d)}</td>
@@ -1676,7 +1750,7 @@
             updateData.dateRetour = maintenantLocalISO();
           }
           await updateDoc(doc(db, "camion", b.dataset.id), updateData);
-          showToast(`Dossier #${b.dataset.camion} clôturé.`);
+          showToast(`Dossier ${formaterCamionAvecSpare(b.dataset.camion)} clôturé.`);
           await chargerToutesLesDonnees();
         });
       });
@@ -1692,6 +1766,7 @@
     document.getElementById("btnImprimerHistorique").addEventListener("click", () => {
       const statutTxt = document.getElementById("histStatut").selectedOptions[0]?.text || "Tous";
       const gravTxt = document.getElementById("histGravite").selectedOptions[0]?.text || "Toutes";
+      const flotteTxt = document.getElementById("histFlotte").selectedOptions[0]?.text || "Toutes les flottes";
       const camTxt = document.getElementById("histCamion").value.trim() || "Tous";
       const dateTxt = document.getElementById("histDate").value || "Toutes";
 
@@ -1701,7 +1776,7 @@
         const cat = determinerCategorieDoc(d).toUpperCase();
         const defautSafe = (d.descriptionDefaut || "—").replace(/</g, "&lt;").replace(/\n/g, "<br>");
         lignesHtml += `<tr>
-          <td><strong>#${d.numVehicule || "N/A"}</strong></td>
+          <td>${formaterCamionAvecSpare(d.numVehicule || "N/A")}</td>
           <td>${st.label}</td>
           <td>${cat}</td>
           <td>${obtenirDateEnregistrementSuperviseur(d)}</td>
@@ -1735,7 +1810,7 @@
           <div style="font-size:10px; font-weight:bold;">Imprimé le : ${obtenirDateJourLocale()}</div>
         </div>
         <div class="meta">
-          <strong>Filtres :</strong> Statut : ${statutTxt} | Gravité : ${gravTxt} | Camion : ${camTxt} | Date : ${dateTxt} — <strong>Total :</strong> ${derniersFiltresHistorique.length} dossier(s)
+          <strong>Filtres :</strong> Statut : ${statutTxt} | Gravité : ${gravTxt} | Flotte : ${flotteTxt} | Camion : ${camTxt} | Date : ${dateTxt} — <strong>Total :</strong> ${derniersFiltresHistorique.length} dossier(s)
         </div>
         <table>
           <thead>
@@ -1757,7 +1832,7 @@
       fen.print();
     });
 
-    ["histCamion", "histDate", "histStatut", "histGravite"].forEach((id) => {
+    ["histCamion", "histDate", "histStatut", "histGravite", "histFlotte"].forEach((id) => {
       document.getElementById(id).addEventListener("input", rendreTableauHistorique);
       document.getElementById(id).addEventListener("change", rendreTableauHistorique);
     });
@@ -1766,6 +1841,7 @@
       document.getElementById("histDate").value = "";
       document.getElementById("histStatut").value = "ouvert";
       document.getElementById("histGravite").value = "toutes";
+      document.getElementById("histFlotte").value = "tous";
       rendreTableauHistorique();
     });
 
