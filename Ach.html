@@ -235,8 +235,150 @@
     margin-bottom: -2px;
     padding-bottom: 9px;
   }
-  .tab-btn.vol-tab.active {
+    .tab-btn.vol-tab.active {
     border-top-color: #2563eb;
+  }
+  .tab-btn.calc-tab.active {
+    border-top-color: #b45309;
+    background: #fffbeb;
+  }
+
+  /* Onglet Calcul — Paramètres de calcul du temps */
+  .calc-params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .calc-param-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #1e3a8a;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .calc-param-card label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e3a8a;
+    margin-bottom: 4px;
+  }
+  .calc-param-card input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    padding: 5px 8px;
+  }
+  .calc-param-card input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  }
+  .calc-param-hint {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 4px;
+  }
+  .calc-formula-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: #1e3a8a;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .calc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .calc-table th {
+    background: #1e3a8a;
+    color: #fff;
+    padding: 7px 8px;
+    border: 1px solid #475569;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .calc-table td {
+    padding: 4px 8px;
+    border: 1px solid #cbd5e1;
+    text-align: center;
+  }
+  .calc-table tr:nth-child(even) { background: #f8fafc; }
+  .calc-table tr:hover { background: #eff6ff; }
+  .calc-ref-input {
+    width: 95px;
+    text-align: right;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 3px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    background: #fff;
+    color: #0f172a;
+  }
+  .calc-ref-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .calc-ref-input.is-modified {
+    background: #fef9c3;
+    border-color: #ca8a04;
+  }
+  .calc-day-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+  }
+  .calc-day-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .calc-day-pill {
+    padding: 6px 14px;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .calc-day-pill:hover {
+    background: #e2e8f0;
+  }
+  .calc-day-pill.active {
+    background: #1e3a8a;
+    color: #ffffff;
+    border-color: #1e3a8a;
+    box-shadow: 0 1px 4px rgba(30,58,138,0.25);
   }
 
   /* Feuille de travail principale */
@@ -1133,6 +1275,7 @@
           weekStartDate: docId,
           datesIncluded: Object.values(window.appState.days).map(d => d.date),
           days: window.appState.days,
+          calcParams: window.appState.calcParams || getDefaultCalcParams(),
           updatedAt: new Date().toISOString()
       };
 
@@ -1230,6 +1373,9 @@
                       }
                   });
               }
+              if (data.calcParams) {
+                  freshState.calcParams = mergeCalcParams(data.calcParams);
+              }
               freshState.weekStartDate = mondayId;
               freshState.displayedWeekDate = mondayId;
 
@@ -1287,6 +1433,7 @@
                   weekStartDate: mondayId,
                   datesIncluded: Object.values(freshState.days).map(d => d.date),
                   days: freshState.days,
+                  calcParams: freshState.calcParams || getDefaultCalcParams(),
                   updatedAt: new Date().toISOString()
               }, { merge: true });
 
@@ -1672,7 +1819,10 @@ function getCurrentWeekMondayIso() {
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const STORAGE_KEY = 'achemineurs_master_v5';
 
-const ITEMS_PAR_CONTENANT = 35;
+const DEFAULT_ITEMS_PAR_CONTENANT = 35;
+const DEFAULT_MINUTES_DISPONIBLES = 5280;
+const DEFAULT_NB_ACHEMINEURS = 11;
+const DEFAULT_FACTEUR_AJUSTEMENT = 1.0;
 
 // Index rapide des données maîtres par numéro de route (Col L = items, Col M = temps)
 const ROUTE_REF_MAP = {};
@@ -1680,19 +1830,121 @@ ROUTES_MASTER.forEach(r => {
   ROUTE_REF_MAP[r.route] = r;
 });
 
-// Calcule le temps quotidien d'une route selon le nombre de contenants entrés :
-// Temps = ((Contenants * 35) * Col_M) / Col_L
+function createSingleDayCalcParams() {
+  const routeOverrides = {};
+  ROUTES_MASTER.forEach(r => {
+    routeOverrides[r.route] = {
+      m_col: r.m_col !== null && r.m_col !== undefined ? Number(r.m_col) : null,
+      m_min: r.m_min !== null && r.m_min !== undefined ? Number(r.m_min) : null
+    };
+  });
+  return {
+    itemsParContenant: DEFAULT_ITEMS_PAR_CONTENANT,
+    minutesDisponibles: DEFAULT_MINUTES_DISPONIBLES,
+    nbAchemineurs: DEFAULT_NB_ACHEMINEURS,
+    facteurAjustement: DEFAULT_FACTEUR_AJUSTEMENT,
+    routeRefs: routeOverrides
+  };
+}
+
+function mergeSingleDayCalcParams(savedDayParams) {
+  const base = createSingleDayCalcParams();
+  if (!savedDayParams || typeof savedDayParams !== 'object') return base;
+  if (savedDayParams.itemsParContenant !== undefined && !isNaN(Number(savedDayParams.itemsParContenant))) {
+    base.itemsParContenant = Number(savedDayParams.itemsParContenant);
+  }
+  if (savedDayParams.minutesDisponibles !== undefined && !isNaN(Number(savedDayParams.minutesDisponibles))) {
+    base.minutesDisponibles = Number(savedDayParams.minutesDisponibles);
+  }
+  if (savedDayParams.nbAchemineurs !== undefined && !isNaN(Number(savedDayParams.nbAchemineurs))) {
+    base.nbAchemineurs = Number(savedDayParams.nbAchemineurs);
+  }
+  if (savedDayParams.facteurAjustement !== undefined && !isNaN(Number(savedDayParams.facteurAjustement))) {
+    base.facteurAjustement = Number(savedDayParams.facteurAjustement);
+  }
+  if (savedDayParams.routeRefs && typeof savedDayParams.routeRefs === 'object') {
+    Object.keys(savedDayParams.routeRefs).forEach(rtKey => {
+      const ov = savedDayParams.routeRefs[rtKey];
+      if (ov && typeof ov === 'object') {
+        base.routeRefs[rtKey] = {
+          m_col: (ov.m_col !== '' && ov.m_col !== null && ov.m_col !== undefined && !isNaN(Number(ov.m_col))) ? Number(ov.m_col) : null,
+          m_min: (ov.m_min !== '' && ov.m_min !== null && ov.m_min !== undefined && !isNaN(Number(ov.m_min))) ? Number(ov.m_min) : null
+        };
+      }
+    });
+  }
+  return base;
+}
+
+function getDefaultCalcParams() {
+  const perDay = { selectedDay: 'Lundi' };
+  DAYS.forEach(d => {
+    perDay[d] = createSingleDayCalcParams();
+  });
+  return perDay;
+}
+
+function mergeCalcParams(savedParams) {
+  const base = getDefaultCalcParams();
+  if (!savedParams || typeof savedParams !== 'object') return base;
+
+  if (savedParams.selectedDay && DAYS.includes(savedParams.selectedDay)) {
+    base.selectedDay = savedParams.selectedDay;
+  }
+
+  // Rétrocompatibilité si ancien format global unique (sans clés par jour)
+  const hasPerDayKeys = DAYS.some(d => savedParams[d] && typeof savedParams[d] === 'object');
+  if (!hasPerDayKeys && (savedParams.itemsParContenant !== undefined || savedParams.routeRefs !== undefined)) {
+    DAYS.forEach(d => {
+      base[d] = mergeSingleDayCalcParams(savedParams);
+    });
+    return base;
+  }
+
+  DAYS.forEach(d => {
+    if (savedParams[d]) {
+      base[d] = mergeSingleDayCalcParams(savedParams[d]);
+    }
+  });
+  return base;
+}
+
+function getCalcParams(day) {
+  const st = window.appState || appState;
+  if (!st.calcParams || typeof st.calcParams !== 'object') {
+    st.calcParams = getDefaultCalcParams();
+  }
+  const targetDay = (day && DAYS.includes(day)) ? day : (st.calcParams.selectedDay && DAYS.includes(st.calcParams.selectedDay) ? st.calcParams.selectedDay : 'Lundi');
+  if (!st.calcParams[targetDay]) {
+    st.calcParams[targetDay] = createSingleDayCalcParams();
+  }
+  return st.calcParams[targetDay];
+}
+
+function getRouteRefValues(day, routeNum) {
+  const params = getCalcParams(day);
+  if (params.routeRefs && params.routeRefs[routeNum]) {
+    return params.routeRefs[routeNum];
+  }
+  const master = ROUTE_REF_MAP[routeNum];
+  return master ? { m_col: master.m_col, m_min: master.m_min } : { m_col: null, m_min: null };
+}
+
+// Calcule le temps quotidien d'une route selon les paramètres propres au jour concerné :
+// Temps = (((Contenants * itemsParContenant) * m_min) / m_col) * facteurAjustement
 function computeRouteDailyTemps(day, routeNum) {
   const volContenants = getRouteVolume(day, routeNum);
   if (volContenants === '' || isNaN(Number(volContenants)) || Number(volContenants) === 0) {
     return 0;
   }
-  const ref = ROUTE_REF_MAP[routeNum];
-  if (!ref || !ref.m_col || !ref.m_min || ref.m_col === 0) {
+  const ref = getRouteRefValues(day, routeNum);
+  if (!ref || !ref.m_col || !ref.m_min || Number(ref.m_col) === 0) {
     return 0;
   }
-  const items = Number(volContenants) * ITEMS_PAR_CONTENANT;
-  return (items * ref.m_min) / ref.m_col;
+  const params = getCalcParams(day);
+  const items = Number(volContenants) * Number(params.itemsParContenant || DEFAULT_ITEMS_PAR_CONTENANT);
+  const facteur = Number(params.facteurAjustement || DEFAULT_FACTEUR_AJUSTEMENT);
+  return ((items * Number(ref.m_min)) / Number(ref.m_col)) * facteur;
 }
 
 // État initial de l'application (calé par défaut sur le lundi de la semaine en cours)
@@ -1703,6 +1955,7 @@ function createDefaultState() {
     activeTab: 'Lundi',
     weekStartDate: currentMondayIso,
     displayedWeekDate: currentMondayIso,
+    calcParams: getDefaultCalcParams(),
     days: {}
   };
 
@@ -1748,6 +2001,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      parsed.calcParams = mergeCalcParams(parsed.calcParams);
       DAYS.forEach(d => {
         if (parsed.days && parsed.days[d]) {
           [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(a => {
@@ -1920,11 +2174,11 @@ function importBackup(e) {
 
 function renderTabs() {
   const bar = document.getElementById('tabsBar');
-  const tabs = ['Volume', ...DAYS];
+  const tabs = ['Volume', ...DAYS, 'Calcul'];
   bar.innerHTML = tabs.map(t => {
     const active = appState.activeTab === t ? 'active' : '';
-    const volCls = t === 'Volume' ? 'vol-tab' : '';
-    return `<button class="tab-btn ${volCls} ${active}" onclick="switchTab('${t}')">${t}</button>`;
+    const extraCls = t === 'Volume' ? 'vol-tab' : (t === 'Calcul' ? 'calc-tab' : '');
+    return `<button class="tab-btn ${extraCls} ${active}" onclick="switchTab('${t}')">${t}</button>`;
   }).join('');
 }
 
@@ -2132,13 +2386,16 @@ function renderVolumeSheet() {
       const volVal = getRouteVolume(d, r.route);
       const tempsCalc = computeRouteDailyTemps(d, r.route);
       const tempsDisplay = tempsCalc > 0 ? tempsCalc.toFixed(1) : '';
-      const tip = (r.m_col && r.m_min)
-        ? `Réf. maître : ${r.m_min.toFixed(1)} min pour ${r.m_col.toFixed(1)} items (1 contenant = 35 items)`
-        : 'Aucune donnée maître pour cette route';
+      const refR = getRouteRefValues(d, r.route);
+      const dayParams = getCalcParams(d);
+      const ipc = dayParams.itemsParContenant;
+      const tip = (refR && refR.m_col && refR.m_min)
+        ? `${d} — Réf. calcul : ${Number(refR.m_min).toFixed(1)} min pour ${Number(refR.m_col).toFixed(1)} items (1 cont. = ${ipc} items, ×${Number(dayParams.facteurAjustement).toFixed(2)})`
+        : 'Aucune donnée de référence pour cette route';
       return `
         <td>
           <input type="number" class="vol-cell-input" value="${volVal}" placeholder="0"
-            title="Nombre de contenants (× 35 items)"
+            title="Nombre de contenants (× ${ipc} items)"
             oninput="setRouteVolume('${d}', ${r.route}, this.value, true)">
         </td>
         <td class="td-day-temps" title="${tip}">
@@ -2156,7 +2413,7 @@ function renderVolumeSheet() {
     <div class="frozen-summary-zone">
       <div class="sheet-header" style="margin-bottom:4px;">
         <h1 class="sheet-title" style="font-size:18px;">Volumes Achemineurs — Sommaire par Achemineur</h1>
-        <div style="font-size:12px; color:#475569;">1 contenant = <b>35 items</b> • Temps quotidien (min) calculé selon col. M / col. L</div>
+        <div style="font-size:12px; color:#475569;">Temps quotidien (min) calculé selon les paramètres propres à chaque jour dans l'onglet <b>Calcul</b></div>
       </div>
 
       <div class="vol-sheet-wrap">
@@ -2182,18 +2439,18 @@ function renderVolumeSheet() {
               `).join('')}
             </tr>
             <tr style="background:#eff6ff;font-weight:700;">
-              <td>Écart</td>
-              <td style="text-align:center;">5280</td>
+              <td>Écart (cible jour)</td>
+              <td style="text-align:center;">Cible</td>
               ${DAYS.map(d => `
-                <td style="color:#94a3b8;">—</td>
-                <td id="ecart-temps-${d}" class="td-day-temps" style="color:#1e3a8a;">5280.0</td>
+                <td style="color:#64748b; font-size:10.5px;">${getCalcParams(d).minutesDisponibles}</td>
+                <td id="ecart-temps-${d}" class="td-day-temps" style="color:#1e3a8a;">${Number(getCalcParams(d).minutesDisponibles).toFixed(1)}</td>
               `).join('')}
             </tr>
             <tr style="background:#f0fdf4;font-weight:700;">
-              <td>Total temps ÷ 11</td>
-              <td style="text-align:center;">11</td>
+              <td>Moyenne / Ach.</td>
+              <td style="text-align:center;">Nb Ach.</td>
               ${DAYS.map(d => `
-                <td style="color:#94a3b8;">—</td>
+                <td style="color:#64748b; font-size:10.5px;">÷ ${getCalcParams(d).nbAchemineurs}</td>
                 <td id="moy11-temps-${d}" class="td-day-temps" style="color:#166534;">0.0</td>
               `).join('')}
             </tr>
@@ -2246,14 +2503,18 @@ function updateVolumeSummaryOnly() {
     const gtCell = document.getElementById(`grand-tot-temps-${d}`);
     if (gtCell) gtCell.textContent = `${dayTemps.toFixed(1)}`;
 
-    const ecartVal = 5280 - dayTemps;
+    const params = getCalcParams(d);
+    const minDispo = Number(params.minutesDisponibles) || DEFAULT_MINUTES_DISPONIBLES;
+    const nbAch = Number(params.nbAchemineurs) || DEFAULT_NB_ACHEMINEURS;
+
+    const ecartVal = minDispo - dayTemps;
     const eCell = document.getElementById(`ecart-temps-${d}`);
     if (eCell) {
       eCell.textContent = `${ecartVal.toFixed(1)}`;
       eCell.style.color = ecartVal < 0 ? '#b91c1c' : '#1e3a8a';
     }
 
-    const moy11Val = dayTemps / 11;
+    const moy11Val = dayTemps / nbAch;
     const mCell = document.getElementById(`moy11-temps-${d}`);
     if (mCell) mCell.textContent = `${moy11Val.toFixed(1)}`;
   });
@@ -2270,17 +2531,23 @@ function updateTotalsOnly() {
     const sumTemps = ach.rows.reduce((acc, r) => acc + computeRouteDailyTemps(day, r.rt), 0);
     grandTotal += sum;
     grandTemps += sumTemps;
+    const params = getCalcParams(day);
+    const ipc = Number(params.itemsParContenant) || DEFAULT_ITEMS_PAR_CONTENANT;
+    const nbAch = Number(params.nbAchemineurs) || DEFAULT_NB_ACHEMINEURS;
     const el = document.getElementById(`tot-${ach.id}`);
-    if (el) el.textContent = `Total : ${sum} cont. (${sum * 35} items) • ${sumTemps.toFixed(1)} min`;
+    if (el) el.textContent = `Total : ${sum} cont. (${sum * ipc} items) • ${sumTemps.toFixed(1)} min`;
   });
 
+  const params = getCalcParams(day);
+  const ipc = Number(params.itemsParContenant) || DEFAULT_ITEMS_PAR_CONTENANT;
+  const nbAch = Number(params.nbAchemineurs) || DEFAULT_NB_ACHEMINEURS;
   const activeCount = Object.values(appState.days[day].volumes).filter(v => Number(v) > 0).length;
   const elTot = document.getElementById('dayTotalColis');
   const elAct = document.getElementById('dayActiveRoutes');
   const elAvg = document.getElementById('dayAvgAch');
-  if (elTot) elTot.textContent = `${grandTotal} cont. (${grandTotal * 35} items) • ${grandTemps.toFixed(1)} min`;
+  if (elTot) elTot.textContent = `${grandTotal} cont. (${grandTotal * ipc} items) • ${grandTemps.toFixed(1)} min`;
   if (elAct) elAct.textContent = activeCount;
-  if (elAvg) elAvg.textContent = `${Math.round(grandTotal / 11)} cont. (${(grandTemps / 11).toFixed(1)} min)`;
+  if (elAvg) elAvg.textContent = `${Math.round(grandTotal / nbAch)} cont. (${(grandTemps / nbAch).toFixed(1)} min)`;
 }
 
 function getDisplayedWeekDate() {
@@ -2348,6 +2615,257 @@ async function changerDateDebutSemaine(pickedDateStr) {
 }
 window.changerDateDebutSemaine = changerDateDebutSemaine;
 
+
+function getSelectedCalcDay() {
+  const st = window.appState || appState;
+  if (!st.calcParams) st.calcParams = getDefaultCalcParams();
+  if (!st.calcParams.selectedDay || !DAYS.includes(st.calcParams.selectedDay)) {
+    st.calcParams.selectedDay = 'Lundi';
+  }
+  return st.calcParams.selectedDay;
+}
+
+function selectCalcDay(dayName) {
+  if (!DAYS.includes(dayName)) return;
+  const st = window.appState || appState;
+  if (!st.calcParams) st.calcParams = getDefaultCalcParams();
+  st.calcParams.selectedDay = dayName;
+  saveState();
+  renderCurrentTab();
+}
+window.selectCalcDay = selectCalcDay;
+
+function updateGlobalCalcParam(dayName, key, rawVal) {
+  const params = getCalcParams(dayName);
+  const num = Number(rawVal);
+  if (isNaN(num) || num <= 0) return;
+  params[key] = num;
+  saveState();
+  renderCurrentTab();
+}
+window.updateGlobalCalcParam = updateGlobalCalcParam;
+
+function updateRouteCalcRef(dayName, routeNum, field, rawVal) {
+  const params = getCalcParams(dayName);
+  if (!params.routeRefs[routeNum]) {
+    params.routeRefs[routeNum] = { m_col: null, m_min: null };
+  }
+  if (rawVal === '' || rawVal === null || isNaN(Number(rawVal))) {
+    params.routeRefs[routeNum][field] = null;
+  } else {
+    params.routeRefs[routeNum][field] = Number(rawVal);
+  }
+  saveState();
+  // Mettre à jour les colonnes calculées de la ligne sans perdre le focus
+  const ref = params.routeRefs[routeNum];
+  const ipc = Number(params.itemsParContenant) || DEFAULT_ITEMS_PAR_CONTENANT;
+  const facteur = Number(params.facteurAjustement) || DEFAULT_FACTEUR_AJUSTEMENT;
+  const minParItemEl = document.getElementById(`calc-min-item-${routeNum}`);
+  const minParContEl = document.getElementById(`calc-min-cont-${routeNum}`);
+  if (ref.m_col && ref.m_min && ref.m_col > 0) {
+    const minItem = (ref.m_min / ref.m_col) * facteur;
+    const minCont = minItem * ipc;
+    if (minParItemEl) minParItemEl.textContent = minItem.toFixed(4);
+    if (minParContEl) minParContEl.textContent = minCont.toFixed(2) + ' min';
+  } else {
+    if (minParItemEl) minParItemEl.textContent = '—';
+    if (minParContEl) minParContEl.textContent = '—';
+  }
+}
+window.updateRouteCalcRef = updateRouteCalcRef;
+
+function copyCalcParamsToAllDays(sourceDay) {
+  if (!confirm(`Copier tous les paramètres de calcul de ${sourceDay} vers les autres jours (Lundi à Vendredi) ?`)) return;
+  const st = window.appState || appState;
+  const srcParams = getCalcParams(sourceDay);
+  DAYS.forEach(d => {
+    if (d !== sourceDay) {
+      st.calcParams[d] = JSON.parse(JSON.stringify(srcParams));
+    }
+  });
+  saveState();
+  renderCurrentTab();
+}
+window.copyCalcParamsToAllDays = copyCalcParamsToAllDays;
+
+function resetDayCalcParams(dayName) {
+  if (!confirm(`Réinitialiser les paramètres de calcul de ${dayName} aux valeurs par défaut ?`)) return;
+  const st = window.appState || appState;
+  st.calcParams[dayName] = createSingleDayCalcParams();
+  saveState();
+  renderCurrentTab();
+}
+window.resetDayCalcParams = resetDayCalcParams;
+
+function resetAllCalcParams() {
+  if (!confirm("Réinitialiser tous les paramètres de calcul de TOUTE la semaine (Lundi à Vendredi) aux valeurs par défaut ?")) return;
+  const st = window.appState || appState;
+  const curDay = getSelectedCalcDay();
+  st.calcParams = getDefaultCalcParams();
+  st.calcParams.selectedDay = curDay;
+  saveState();
+  renderCurrentTab();
+}
+window.resetAllCalcParams = resetAllCalcParams;
+
+function isDayCalcModified(dayName) {
+  const p = getCalcParams(dayName);
+  if (Number(p.itemsParContenant) !== DEFAULT_ITEMS_PAR_CONTENANT) return true;
+  if (Number(p.minutesDisponibles) !== DEFAULT_MINUTES_DISPONIBLES) return true;
+  if (Number(p.nbAchemineurs) !== DEFAULT_NB_ACHEMINEURS) return true;
+  if (Number(p.facteurAjustement) !== DEFAULT_FACTEUR_AJUSTEMENT) return true;
+  for (let i = 0; i < ROUTES_MASTER.length; i++) {
+    const r = ROUTES_MASTER[i];
+    const cur = getRouteRefValues(dayName, r.route);
+    if ((r.m_col !== null && Number(cur.m_col) !== Number(r.m_col)) || (r.m_col === null && cur.m_col !== null)) return true;
+    if ((r.m_min !== null && Number(cur.m_min) !== Number(r.m_min)) || (r.m_min === null && cur.m_min !== null)) return true;
+  }
+  return false;
+}
+
+function renderCalculSheet() {
+  const selDay = getSelectedCalcDay();
+  const params = getCalcParams(selDay);
+  const ipc = Number(params.itemsParContenant) || DEFAULT_ITEMS_PAR_CONTENANT;
+  const minDispo = Number(params.minutesDisponibles) || DEFAULT_MINUTES_DISPONIBLES;
+  const nbAch = Number(params.nbAchemineurs) || DEFAULT_NB_ACHEMINEURS;
+  const facteur = Number(params.facteurAjustement) || DEFAULT_FACTEUR_AJUSTEMENT;
+
+  // Associer chaque route à son achemineur titulaire
+  const routeToAch = {};
+  [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(ach => {
+    ach.rows.forEach(r => {
+      routeToAch[r.rt] = `Ach ${ach.num} — ${ach.name}`;
+    });
+  });
+
+  const dayPillsHtml = DAYS.map(d => {
+    const activeCls = d === selDay ? 'active' : '';
+    const modDot = isDayCalcModified(d) ? ' •' : '';
+    return `<button type="button" class="calc-day-pill ${activeCls}" onclick="selectCalcDay('${d}')">${d}${modDot}</button>`;
+  }).join('');
+
+  const rowsHtml = ROUTES_MASTER.map(r => {
+    const cur = getRouteRefValues(selDay, r.route);
+    const mColVal = (cur.m_col !== null && cur.m_col !== undefined) ? cur.m_col : '';
+    const mMinVal = (cur.m_min !== null && cur.m_min !== undefined) ? cur.m_min : '';
+
+    const colModified = (r.m_col !== null && Number(cur.m_col) !== Number(r.m_col)) || (r.m_col === null && mColVal !== '');
+    const minModified = (r.m_min !== null && Number(cur.m_min) !== Number(r.m_min)) || (r.m_min === null && mMinVal !== '');
+
+    let minItemStr = '—';
+    let minContStr = '—';
+    if (cur.m_col && cur.m_min && Number(cur.m_col) > 0) {
+      const minItem = (Number(cur.m_min) / Number(cur.m_col)) * facteur;
+      const minCont = minItem * ipc;
+      minItemStr = minItem.toFixed(4);
+      minContStr = minCont.toFixed(2) + ' min';
+    }
+
+    return `<tr>
+      <td style="font-weight:700;">${r.route}</td>
+      <td style="text-align:left; font-size:12px;">${routeToAch[r.route] || 'Non assignée'}</td>
+      <td>
+        <input type="number" step="0.01" class="calc-ref-input ${colModified ? 'is-modified' : ''}"
+          value="${mColVal}" placeholder="—"
+          onchange="updateRouteCalcRef('${selDay}', ${r.route}, 'm_col', this.value)">
+      </td>
+      <td>
+        <input type="number" step="0.01" class="calc-ref-input ${minModified ? 'is-modified' : ''}"
+          value="${mMinVal}" placeholder="—"
+          onchange="updateRouteCalcRef('${selDay}', ${r.route}, 'm_min', this.value)">
+      </td>
+      <td id="calc-min-item-${r.route}" style="font-family:monospace; color:#334155;">${minItemStr}</td>
+      <td id="calc-min-cont-${r.route}" style="font-weight:700; color:#1e3a8a; background:#fefce8;">${minContStr}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="sheet-header">
+      <div>
+        <h1 class="sheet-title" style="font-size:20px;">Paramètres de Calcul du Temps — <span style="color:#1e3a8a;">${selDay}</span></h1>
+        <div style="font-size:12px; color:#475569;">Configurez indépendamment les paramètres de calcul pour chaque jour de la semaine.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+        <button class="btn btn-sky" onclick="copyCalcParamsToAllDays('${selDay}')">📋 Appliquer ${selDay} à toute la semaine</button>
+        <button class="btn btn-warn" onclick="resetDayCalcParams('${selDay}')">↺ Réinitialiser ${selDay}</button>
+        <button class="btn btn-danger" onclick="resetAllCalcParams()">↺ Réinitialiser semaine</button>
+      </div>
+    </div>
+
+    <div class="calc-day-bar no-print">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span style="font-weight:700; color:#1e3a8a; font-size:13px;">📅 Jour à paramétrer :</span>
+        <div class="calc-day-pills">${dayPillsHtml}</div>
+      </div>
+      <div style="font-size:11.5px; color:#475569;">
+        Un point (<b>•</b>) indique un jour avec des paramètres personnalisés.
+      </div>
+    </div>
+
+    <div class="calc-params-grid">
+      <div class="calc-param-card">
+        <label for="paramItemsContenant">📦 Items par contenant (${selDay})</label>
+        <input type="number" id="paramItemsContenant" min="1" step="1" value="${ipc}"
+          onchange="updateGlobalCalcParam('${selDay}', 'itemsParContenant', this.value)">
+        <div class="calc-param-hint">Défaut : 35 items / contenant</div>
+      </div>
+
+      <div class="calc-param-card">
+        <label for="paramMinutesDispo">⏱️ Minutes disponibles / jour (${selDay})</label>
+        <input type="number" id="paramMinutesDispo" min="1" step="10" value="${minDispo}"
+          onchange="updateGlobalCalcParam('${selDay}', 'minutesDisponibles', this.value)">
+        <div class="calc-param-hint">Défaut : 5280 min (11 ach. × 480 min)</div>
+      </div>
+
+      <div class="calc-param-card">
+        <label for="paramNbAch">👷 Nombre d'achemineurs (${selDay})</label>
+        <input type="number" id="paramNbAch" min="1" step="1" value="${nbAch}"
+          onchange="updateGlobalCalcParam('${selDay}', 'nbAchemineurs', this.value)">
+        <div class="calc-param-hint">Défaut : 11 achemineurs</div>
+      </div>
+
+      <div class="calc-param-card">
+        <label for="paramFacteur">⚖️ Facteur multiplicateur (${selDay})</label>
+        <input type="number" id="paramFacteur" min="0.1" max="5" step="0.01" value="${facteur}"
+          onchange="updateGlobalCalcParam('${selDay}', 'facteurAjustement', this.value)">
+        <div class="calc-param-hint">Défaut : 1.00 (ex: 1.05 = +5% de temps)</div>
+      </div>
+    </div>
+
+    <div class="calc-formula-banner">
+      <div>
+        <strong>Formule appliquée pour ${selDay} :</strong>
+        <code>Temps (min) = ((Contenants × ${ipc}) × Temps_réf ÷ Items_réf) × ${facteur}</code>
+      </div>
+      <div style="font-size:11.5px; color:#334155;">
+        Les cellules surlignées en jaune indiquent une valeur modifiée par rapport aux données maîtres.
+      </div>
+    </div>
+
+    <div class="detail-section-header">
+      <h3 style="margin:0; color:#1e3a8a; font-size:15px;">Paramètres de référence par route pour ${selDay} (Items réf. & Temps réf. en minutes)</h3>
+      <span style="font-size:11px; color:#64748b;">Utilisez les flèches (↑ ↓ ← →) ou Entrée pour naviguer</span>
+    </div>
+
+    <div class="detail-scroll-wrap" style="height: 56vh;">
+      <table class="calc-table">
+        <thead>
+          <tr>
+            <th style="width:75px;">Route</th>
+            <th style="text-align:left;">Achemineur titulaire</th>
+            <th style="width:140px;">Items réf. (Col. L)</th>
+            <th style="width:140px;">Temps réf. min (Col. M)</th>
+            <th style="width:130px;">Min / item</th>
+            <th style="width:140px;">Temps / contenant</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 function renderCurrentTab() {
   syncHeaderWeekPicker();
   const container = document.getElementById('mainContainer');
@@ -2355,6 +2873,9 @@ function renderCurrentTab() {
     document.body.classList.add('volume-mode');
     container.innerHTML = renderVolumeSheet();
     updateVolumeSummaryOnly();
+  } else if (appState.activeTab === 'Calcul') {
+    document.body.classList.add('volume-mode');
+    container.innerHTML = renderCalculSheet();
   } else {
     document.body.classList.remove('volume-mode');
     container.innerHTML = renderDaySheet(appState.activeTab);
@@ -2502,6 +3023,7 @@ function createDefaultStateForMonday(mondayIso) {
     activeTab: 'Lundi',
     weekStartDate: mondayIso,
     displayedWeekDate: mondayIso,
+    calcParams: mergeCalcParams((window.appState || appState)?.calcParams),
     days: {}
   };
 
