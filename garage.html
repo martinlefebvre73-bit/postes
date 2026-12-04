@@ -341,6 +341,7 @@
         <div class="form-ref" style="text-align: right;">
           <div>34-093-200 (17-02)</div>
           <div id="dateDemandeRapport" style="margin-top: 4px; font-size: 9px; font-weight: bold; color: #0f172a;">Date demande : —</div>
+          <div id="dateEnregistrementRapport" style="margin-top: 2px; font-size: 9px; font-weight: bold; color: #334155;">Enregistré le : —</div>
         </div>
       </div>
 
@@ -748,6 +749,18 @@
         return String(d.driverDate).trim();
       }
       return "—";
+    }
+
+    /**
+     * Extrait uniquement la portion date (AAAA-MM-JJ) d'un dossier récupéré
+     */
+    function obtenirDateInitialeSeule(d) {
+      const brut = obtenirDateEnregistrementInitial(d);
+      const match = brut.match(/(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+      if (d.dateDemande && String(d.dateDemande).trim() !== "") return String(d.dateDemande).trim().slice(0, 10);
+      if (d.driverDate && String(d.driverDate).trim() !== "") return String(d.driverDate).trim().slice(0, 10);
+      return "";
     }
 
     function estInspectionDoc(d) {
@@ -1185,25 +1198,41 @@
     function remplirFormulaireDVDR(docId, d) {
       currentDocId = docId;
       majBoutonsDVDR();
+
+      const dateEnregInitial = obtenirDateEnregistrementInitial(d);
+      const dateInitialeSeule = obtenirDateInitialeSeule(d);
+
       document.getElementById("badgeDossierActif").textContent = docId ? `Dossier lié : ${docId}` : "Nouveau dossier";
-      document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${obtenirDateEnregistrementInitial(d)}`;
+      document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${dateEnregInitial}`;
+      document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${dateEnregInitial}`;
 
       document.getElementById("numVehicule").value = d.numVehicule || "";
       document.getElementById("depotChauffeur").value = d.depotChauffeur || "aeroport";
       document.getElementById("odometerReading").value = d.odometerReading || "";
       document.getElementById("descriptionDefaut").value = d.descriptionDefaut || "";
       document.getElementById("reparationEffectuee").value = d.reparationEffectuee || "";
-      document.getElementById("certify").checked = !!d.certifieCorrection;
+      document.getElementById("certify").checked = d.certifieCorrection !== undefined ? !!d.certifieCorrection : true;
+
+      document.getElementById("driverSignature").value = d.driverSignature || "";
       document.getElementById("driverName").value = d.driverName || "";
       document.getElementById("driverTime").value = d.driverTime || "";
       document.getElementById("driverDate").value = d.driverDate || "";
+
+      document.getElementById("mechanicSignature").value = d.mechanicSignature || "";
       document.getElementById("mechanicName").value = d.mechanicName || "";
       document.getElementById("mechanicTime").value = d.mechanicTime || "";
       document.getElementById("mechanicDate").value = d.mechanicDate || "";
+
+      document.getElementById("supervisorSignature").value = d.supervisorSignature || "";
       document.getElementById("supervisorName").value = d.supervisorName || "Martin Lefebvre";
       document.getElementById("supervisorTime").value = d.supervisorTime || "";
-      document.getElementById("supervisorDate").value = d.supervisorDate || obtenirDateJourLocale();
-      document.getElementById("returned").checked = !!d.formulaireRetourne;
+      // Lors de la récupération : afficher la date enregistrée du superviseur, ou sinon la date initiale d'enregistrement (jamais la date du jour)
+      document.getElementById("supervisorDate").value =
+        (d.supervisorDate && String(d.supervisorDate).trim() !== "")
+          ? String(d.supervisorDate).trim()
+          : dateInitialeSeule;
+
+      document.getElementById("returned").checked = d.formulaireRetourne !== undefined ? !!d.formulaireRetourne : true;
       document.getElementById("dateDepart").value = d.dateDepart || "";
       document.getElementById("dateRetour").value = d.dateRetour || "";
 
@@ -1212,7 +1241,7 @@
       document.getElementById("chkMajeur").checked = cat === "majeur";
       document.getElementById("chkRegle").checked = estDossierRegle(d);
 
-      const dateRef = d.dateDemande || (d.dateDepart ? d.dateDepart.slice(0, 10) : "") || d.driverDate || obtenirDateJourLocale();
+      const dateRef = d.dateDemande || (d.dateDepart ? d.dateDepart.slice(0, 10) : "") || d.driverDate || dateInitialeSeule || "—";
       document.getElementById("dateDemandeRapport").textContent = `Date demande : ${dateRef}`;
       mettreAJourQRService();
     }
@@ -1222,12 +1251,15 @@
       majBoutonsDVDR();
       document.getElementById("badgeDossierActif").textContent = "Nouveau dossier";
       document.getElementById("infoEnregistrementInitial").textContent = "Enregistrement initial : —";
+      document.getElementById("dateEnregistrementRapport").textContent = "Enregistré le : —";
       ["numVehicule", "odometerReading", "descriptionDefaut", "reparationEffectuee", "driverSignature", "driverTime", "driverDate", "mechanicSignature", "mechanicTime", "mechanicDate", "supervisorSignature", "supervisorTime", "dateDepart", "dateRetour", "driverName", "mechanicName"].forEach((id) => {
         document.getElementById(id).value = "";
       });
       document.getElementById("depotChauffeur").value = "aeroport";
       document.getElementById("supervisorName").value = "Martin Lefebvre";
       document.getElementById("supervisorDate").value = obtenirDateJourLocale();
+      document.getElementById("certify").checked = true;
+      document.getElementById("returned").checked = true;
       document.getElementById("chkMineur").checked = false;
       document.getElementById("chkMajeur").checked = false;
       document.getElementById("chkRegle").checked = false;
@@ -1273,15 +1305,18 @@
           descriptionDefaut: document.getElementById("descriptionDefaut").value,
           reparationEffectuee: document.getElementById("reparationEffectuee").value,
           certifieCorrection: document.getElementById("certify").checked,
+          driverSignature: document.getElementById("driverSignature").value,
           driverName: document.getElementById("driverName").value,
           driverTime: document.getElementById("driverTime").value,
           driverDate: document.getElementById("driverDate").value,
+          mechanicSignature: document.getElementById("mechanicSignature").value,
           mechanicName: document.getElementById("mechanicName").value,
           mechanicTime: document.getElementById("mechanicTime").value,
           mechanicDate: document.getElementById("mechanicDate").value,
+          supervisorSignature: document.getElementById("supervisorSignature").value,
           supervisorName: document.getElementById("supervisorName").value,
           supervisorTime: document.getElementById("supervisorTime").value,
-          supervisorDate: document.getElementById("supervisorDate").value || obtenirDateJourLocale(),
+          supervisorDate: document.getElementById("supervisorDate").value,
           formulaireRetourne: document.getElementById("returned").checked,
           dateDepart: dateDepartVal,
           dateRetour: dateRetourVal,
@@ -1306,6 +1341,7 @@
           majBoutonsDVDR();
           document.getElementById("badgeDossierActif").textContent = `Dossier lié : ${currentDocId}`;
           document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${maintenant.replace("T", " ")}`;
+          document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${maintenant.replace("T", " ")}`;
           showToast(`Nouveau rapport DVDR créé pour #${numVeh} !`);
         }
 
