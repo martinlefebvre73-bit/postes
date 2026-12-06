@@ -636,22 +636,22 @@
       break-after: auto;
     }
 
-    /* Tableaux du directoire — Respect strict des bordures d'origine Excel */
+    /* Tableaux du directoire — Respect strict des bordures et formats d'origine Excel */
     .dir-table {
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
       color: #000000;
-      font-family: var(--font-sheet);
+      font-family: Calibri, Arial, Helvetica, sans-serif;
     }
 
     .dir-table th,
     .dir-table td {
       border: none;
-      padding: 1px 2.5px;
-      font-size: 7.5pt;
-      line-height: 1.15;
-      vertical-align: middle;
+      padding: 1px 2px;
+      font-size: 9pt;
+      line-height: 1.1;
+      vertical-align: bottom;
       overflow-wrap: break-word;
       word-wrap: break-word;
     }
@@ -1666,11 +1666,11 @@
       }
 
       const colWidths = gridData.colWidths || [];
-      const totalWidth = colWidths.reduce((acc, w) => acc + (w || 8.5), 0) || 100;
+      const totalWidth = colWidths.reduce((acc, w) => acc + (w || 8.43), 0) || 100;
       const colgroupHtml =
         colWidths.length > 0
           ? `<colgroup>${colWidths
-              .map((w) => `<col style="width:${(((w || 8.5) / totalWidth) * 100).toFixed(3)}%;" />`)
+              .map((w) => `<col style="width:${(((w || 8.43) / totalWidth) * 100).toFixed(4)}%;" />`)
               .join('')}</colgroup>`
           : '';
 
@@ -1695,9 +1695,16 @@
         1
       );
 
+      // Calcul de l'échelle verticale si la feuille Excel dépasse la hauteur d'une page Légal (14 po = ~960pt utiles)
+      const totalHeightPt = gridData.rows.reduce((sum, r) => sum + (r && r.h > 0 ? r.h : 14.5), 0);
+      const maxLegalPt = 955;
+      const fitScaleY = totalHeightPt > maxLegalPt ? Math.max(0.68, +(maxLegalPt / totalHeightPt).toFixed(3)) : 1;
+
       const rowsHtml = gridData.rows
         .map((rowObj, rIdx) => {
-          const hStyle = rowObj && rowObj.h > 0 ? `height:${rowObj.h}pt;` : 'height:13pt;';
+          const rawH = rowObj && rowObj.h > 0 ? rowObj.h : 14.5;
+          const scaledH = +(rawH * fitScaleY).toFixed(2);
+          const hStyle = `height:${scaledH}pt;`;
           const cells = (rowObj && rowObj.c) || [];
           let tds = '';
 
@@ -1724,42 +1731,58 @@
                 styles.push(`color:${cell.fg} !important`);
               }
               if (cell.fn) {
-                styles.push(`font-family:'${escapeHtml(cell.fn)}', Arial, sans-serif`);
+                styles.push(`font-family:'${escapeHtml(cell.fn)}', Calibri, Arial, sans-serif`);
               }
               if (cell.b) styles.push('font-weight:700');
               if (cell.i) styles.push('font-style:italic');
               if (cell.u) styles.push('text-decoration:underline');
-              if (cell.fs) styles.push(`font-size:${cell.fs}pt`);
+
+              const baseFs = cell.fs ? Number(cell.fs) : 9;
+              const finalFs = +(baseFs * fitScaleY).toFixed(2);
+              styles.push(`font-size:${finalFs}pt`);
+
               if (cell.a) {
                 const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
                 if (alignMap[cell.a]) styles.push(`text-align:${alignMap[cell.a]}`);
+              } else if (cell.t === 'n') {
+                styles.push('text-align:right');
               }
+
               if (cell.va) {
                 const vAlignMap = { t: 'top', c: 'middle', m: 'middle', b: 'bottom' };
                 if (vAlignMap[cell.va]) styles.push(`vertical-align:${vAlignMap[cell.va]}`);
               }
-              if (cell.w === 0) {
+
+              if (cell.w === 1) {
+                styles.push('white-space:normal');
+              } else if (cell.w === 0) {
                 styles.push('white-space:nowrap');
               } else {
-                styles.push('white-space:normal');
+                styles.push(merge ? 'white-space:normal' : 'white-space:nowrap');
               }
 
-              // Récupération des bordures complètes (y compris bordures droite/bas sur cellules fusionnées)
+              // Récupération des bordures complètes (y compris sur tout le pourtour des cellules fusionnées)
               let topBd = Array.isArray(cell.bd) ? cell.bd[0] : 'none';
               let rightBd = Array.isArray(cell.bd) ? cell.bd[1] : 'none';
               let bottomBd = Array.isArray(cell.bd) ? cell.bd[2] : 'none';
               let leftBd = Array.isArray(cell.bd) ? cell.bd[3] : 'none';
 
               if (merge) {
-                const rightEdgeRow = gridData.rows[rIdx];
-                const rightEdgeCell = rightEdgeRow && rightEdgeRow.c ? rightEdgeRow.c[merge.ec] : null;
-                if (rightEdgeCell && Array.isArray(rightEdgeCell.bd) && rightEdgeCell.bd[1] !== 'none') {
-                  rightBd = rightEdgeCell.bd[1];
+                for (let mr = rIdx; mr <= merge.er; mr++) {
+                  const rRow = gridData.rows[mr];
+                  const rCell = rRow && rRow.c ? rRow.c[merge.ec] : null;
+                  if (rCell && Array.isArray(rCell.bd) && rCell.bd[1] !== 'none') {
+                    rightBd = rCell.bd[1];
+                    break;
+                  }
                 }
-                const bottomEdgeRow = gridData.rows[merge.er];
-                const bottomEdgeCell = bottomEdgeRow && bottomEdgeRow.c ? bottomEdgeRow.c[cIdx] : null;
-                if (bottomEdgeCell && Array.isArray(bottomEdgeCell.bd) && bottomEdgeCell.bd[2] !== 'none') {
-                  bottomBd = bottomEdgeCell.bd[2];
+                for (let mc = cIdx; mc <= merge.ec; mc++) {
+                  const bRow = gridData.rows[merge.er];
+                  const bCell = bRow && bRow.c ? bRow.c[mc] : null;
+                  if (bCell && Array.isArray(bCell.bd) && bCell.bd[2] !== 'none') {
+                    bottomBd = bCell.bd[2];
+                    break;
+                  }
                 }
               }
 
@@ -1985,8 +2008,14 @@
       const colsMeta = ws['!cols'] || [];
       const colWidths = [];
       for (let c = startC; c <= maxC; c++) {
-        const w = (colsMeta[c] && (colsMeta[c].wch || colsMeta[c].wpx / 7)) || 8.5;
-        colWidths.push(Math.max(0.8, Math.min(w, 60)));
+        const colInfo = colsMeta[c];
+        let w = 8.43;
+        if (colInfo) {
+          if (typeof colInfo.wch === 'number') w = colInfo.wch;
+          else if (typeof colInfo.width === 'number') w = colInfo.width;
+          else if (typeof colInfo.wpx === 'number') w = colInfo.wpx / 7;
+        }
+        colWidths.push(Math.max(0.5, Math.min(w, 80)));
       }
 
       const merges = (ws['!merges'] || [])
@@ -2038,7 +2067,9 @@
             const v = s.alignment.vertical[0];
             if (['t', 'c', 'm', 'b'].includes(v)) vAlign = v;
           }
-          const wrapText = s.alignment && s.alignment.wrapText === false ? 0 : 1;
+          const wrapText = s.alignment && typeof s.alignment.wrapText === 'boolean'
+            ? (s.alignment.wrapText ? 1 : 0)
+            : null;
 
           let bd = null;
           if (s.border) {
@@ -2055,22 +2086,26 @@
 
           const compactCell = {};
           if (textVal) compactCell.v = textVal;
+          if (cell.t) compactCell.t = cell.t;
           if (fgFill) compactCell.bg = fgFill;
           if (fontColor && fontColor !== '#000000') compactCell.fg = fontColor;
           if (bold) compactCell.b = 1;
           if (italic) compactCell.i = 1;
           if (underline) compactCell.u = 1;
           if (fs) compactCell.fs = fs;
-          if (fn && fn !== 'Calibri' && fn !== 'Arial') compactCell.fn = fn;
+          if (fn && fn !== 'Calibri') compactCell.fn = fn;
           if (align) compactCell.a = align;
           if (vAlign) compactCell.va = vAlign;
-          if (wrapText === 0) compactCell.w = 0;
+          if (wrapText !== null) compactCell.w = wrapText;
           if (bd) compactCell.bd = bd;
 
           rowCells.push(Object.keys(compactCell).length > 0 ? compactCell : null);
         }
 
-        const rHeight = rowsMeta[r] && rowsMeta[r].hpt ? Number(rowsMeta[r].hpt) : 0;
+        const rowInfo = rowsMeta[r];
+        const rHeight = rowInfo
+          ? (typeof rowInfo.hpt === 'number' ? rowInfo.hpt : (typeof rowInfo.hpx === 'number' ? rowInfo.hpx * 0.75 : 0))
+          : 0;
         rows.push({ h: rHeight, c: hasContent ? rowCells : [] });
       }
 
