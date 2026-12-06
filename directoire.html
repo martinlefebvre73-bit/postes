@@ -547,13 +547,6 @@
       color: #cbd5e1;
     }
 
-    .tag-storage {
-      padding: 1px 5px;
-      background-color: #172554;
-      border-radius: 4px;
-      color: #93c5fd;
-    }
-
     .sidebar-footer {
       padding: 10px 12px;
       background-color: #020617;
@@ -563,18 +556,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-
-    .footer-link-emerald {
-      color: #34d399;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .footer-link-emerald:hover {
-      color: #6ee7b7;
     }
 
     .footer-link-red {
@@ -673,110 +654,6 @@
       vertical-align: middle;
       overflow-wrap: break-word;
       word-wrap: break-word;
-    }
-
-    /* Couleurs officielles des directoires Postes Canada (Excel) */
-    .bg-excel-yellow { background-color: #FFFF00 !important; color: #000000 !important; }
-    .bg-excel-gold   { background-color: #FFD700 !important; color: #000000 !important; }
-    .bg-excel-orange { background-color: #FFA500 !important; color: #000000 !important; }
-    .bg-excel-pink   { background-color: #FFC0CB !important; color: #000000 !important; }
-    .bg-excel-blue   { background-color: #0000FF !important; color: #FFFFFF !important; }
-    .bg-excel-red    { background-color: #FF0000 !important; color: #FFFFFF !important; }
-    .bg-excel-peach  { background-color: #FFDAB9 !important; color: #000000 !important; }
-    .bg-excel-cream  { background-color: #FFFFE0 !important; color: #000000 !important; }
-    .bg-excel-gray   { background-color: #E5E7EB !important; color: #000000 !important; }
-    .bg-excel-green  { background-color: #D1FAE5 !important; color: #000000 !important; }
-
-    .txt-center { text-align: center; }
-    .txt-right  { text-align: right; }
-    .txt-left   { text-align: left; }
-    .font-bold  { font-weight: 700; }
-
-    /* En-tête du directoire */
-    .dir-header-title {
-      font-size: 11.5pt;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 0.02em;
-      padding: 5px 4px !important;
-      background-color: #ffffff;
-    }
-
-    .dir-meta-label {
-      font-weight: 700;
-      background-color: #f8fafc;
-      font-size: 7.2pt;
-    }
-
-    .dir-special-banner {
-      background-color: #FF0000 !important;
-      color: #FFFFFF !important;
-      font-weight: 800;
-      font-size: 8pt;
-      padding: 4px 6px !important;
-      text-transform: uppercase;
-    }
-
-    .dir-cp-banner {
-      background-color: #E2E8F0 !important;
-      font-weight: 700;
-      font-size: 7.5pt;
-    }
-
-    .dir-mode-banner {
-      background-color: #DBEAFE !important;
-      color: #1E3A8A !important;
-      font-weight: 800;
-      font-size: 7.4pt;
-    }
-
-    /* Cartes Sur Demande #1 & #2 */
-    .ondemand-header {
-      border: 2px solid #000000;
-      background-color: #FFFF00 !important;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ondemand-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .ondemand-box {
-      border: 1.5px solid #000000;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .ondemand-box-title {
-      background-color: #1e293b !important;
-      color: #ffffff !important;
-      font-weight: 700;
-      font-size: 8.5pt;
-      padding: 4px 8px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .ondemand-routes {
-      padding: 6px 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      background-color: #ffffff;
-    }
-
-    .ondemand-chip {
-      border: 1px solid #000000;
-      padding: 3px 7px;
-      font-weight: 800;
-      font-size: 8.5pt;
-      border-radius: 3px;
     }
 
     /* 6. Fenêtres Modales & Notifications Toast */
@@ -1058,7 +935,7 @@
       </div>
     </header>
 
-    <!-- Barre de progression lors de l'envoi vers Firestore / Storage (.no-print) -->
+    <!-- Barre de progression lors de l'envoi vers Firestore (.no-print) -->
     <div id="upload-progress-bar" class="progress-banner no-print hidden">
       <div class="progress-inner">
         <i data-lucide="loader-2" style="width:16px;height:16px;color:#34d399;"></i>
@@ -1135,7 +1012,7 @@
             <i data-lucide="file-check" style="width:16px;height:16px;color:#fbbf24;"></i>
             <span>Aperçu exact — Papier <strong>Légal 8,5 × 14 po</strong> (Couleur activée)</span>
           </div>
-          <span id="current-route-badge" class="route-badge-pill">LC0001 — Rte 1</span>
+          <span id="current-route-badge" class="route-badge-pill">Aucun directoire</span>
         </div>
 
         <div id="print-pages-wrapper"></div>
@@ -1246,7 +1123,7 @@
   </div>
 
   <!-- =======================================================================
-       SCRIPT PRINCIPAL MODULE ES : FIREBASE FIRESTORE + STORAGE + SHEETJS
+       SCRIPT PRINCIPAL MODULE ES : FIREBASE FIRESTORE + SHEETJS COULEURS
        ======================================================================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1254,7 +1131,6 @@
       getFirestore,
       collection,
       doc,
-      setDoc,
       getDocs,
       deleteDoc,
       onSnapshot,
@@ -1345,7 +1221,7 @@
             document.getElementById('batch-count').textContent = '0';
           } else {
             const visible = getVisibleItems();
-            if (visible.length > 0 && !state.cloudDocs.some(i => i.id === state.selectedId)) {
+            if (visible.length > 0 && !state.cloudDocs.some((i) => i.id === state.selectedId)) {
               state.selectedId = visible[0].id;
             }
           }
@@ -1393,23 +1269,232 @@
     }
 
     async function clearEntireFirestoreCollection() {
-// ... existing code ... -->
+      closeDeleteDepotModal();
+      try {
+        const snap = await getDocs(DIRECTOIRES_COL);
+        if (snap.empty) {
+          showToast('La collection Firestore « directoires » est déjà vide.');
+          return;
+        }
+        const docsList = snap.docs;
+        setUploadProgress(true, `Suppression de ${docsList.length} document(s) dans Firestore...`, 20);
+        const CHUNK_SIZE = 25;
+        for (let i = 0; i < docsList.length; i += CHUNK_SIZE) {
+          const chunk = docsList.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
+          chunk.forEach((d) => batch.delete(doc(db, 'directoires', d.id)));
+          await batch.commit();
+          setUploadProgress(
+            true,
+            `Suppression : ${Math.min(i + chunk.length, docsList.length)} / ${docsList.length}...`,
+            Math.round(((i + chunk.length) / docsList.length) * 100)
+          );
+        }
+        state.batchIds.clear();
+        document.getElementById('batch-count').textContent = '0';
+        setUploadProgress(false);
+        showToast(`${docsList.length} document(s) supprimé(s). La base Firestore est maintenant vierge.`);
+      } catch (err) {
+        console.error('Erreur vidage Firestore:', err);
+        setUploadProgress(false);
+        showToast('Erreur lors du vidage de Firestore : ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // 3. GESTION DE L'IMPORTATION EXCEL & SÉLECTION DE L'AÉROPORT
+    // =========================================================================
+    function setupFileUpload() {
+      const input = document.getElementById('excel-upload');
+      if (!input) return;
+
+      input.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        input.value = '';
+        if (files.length === 0) return;
+
+        state.pendingImportFiles = files;
+        const summaryEl = document.getElementById('import-depot-summary');
+        if (summaryEl) {
+          summaryEl.innerHTML = `Vous avez sélectionné <strong>${files.length} fichier(s) Excel</strong>.<br/>Dans quel Aéroport souhaitez-vous les enregistrer dans Firestore ?`;
+        }
+        document.getElementById('import-depot-modal').classList.remove('hidden');
+        lucide.createIcons();
+      });
+    }
+
+    function cancelImportDepotSelection() {
+      state.pendingImportFiles = [];
+      document.getElementById('import-depot-modal').classList.add('hidden');
+    }
+
+    async function confirmImportToDepot(depotLabel) {
+      const files = [...state.pendingImportFiles];
+      state.pendingImportFiles = [];
+      document.getElementById('import-depot-modal').classList.add('hidden');
+
+      if (files.length === 0) return;
+
+      setUploadProgress(true, `Lecture de ${files.length} fichier(s) Excel...`, 5);
+      const payloads = [];
+
+      try {
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const buffer = await file.arrayBuffer();
+          const wb = XLSX.read(buffer, {
+            type: 'array',
+            cellStyles: true,
+            cellNF: true,
+            cellDates: true
+          });
+
+          const fileBaseName = stripFileExtension(file.name);
+          const docId = normalizeDocId(depotLabel, fileBaseName);
+          const sheetNames = wb.SheetNames || [];
+          const primarySheetName = sheetNames[0] || fileBaseName;
+          const primaryWs = wb.Sheets[primarySheetName];
+
+          const primaryGrid = extractCompactGridData(primaryWs);
+          const meta = extractSheetMetadata(primaryWs, fileBaseName, depotLabel, file.name);
+
+          const extraSheets = [];
+          for (let sIdx = 1; sIdx < sheetNames.length; sIdx++) {
+            const sName = sheetNames[sIdx];
+            const sWs = wb.Sheets[sName];
+            const sGrid = extractCompactGridData(sWs);
+            if (sGrid.rows && sGrid.rows.length > 0) {
+              extraSheets.push({ sheetName: sName, gridData: sGrid });
+            }
+          }
+
+          payloads.push({
+            id: docId,
+            depot: depotLabel,
+            fileName: fileBaseName,
+            sheetName: fileBaseName,
+            routeCode: meta.routeCode,
+            title: fileBaseName,
+            startTime: meta.startTime,
+            totalPdr: meta.totalPdr,
+            keys: meta.keys,
+            specialInstructions: meta.specialInstructions,
+            category: meta.category,
+            searchText: meta.searchText,
+            gridData: primaryGrid,
+            extraSheets
+          });
+
+          const readPct = Math.round(((idx + 1) / files.length) * 45);
+          setUploadProgress(true, `Lecture Excel : ${idx + 1} / ${files.length} fichier(s)...`, readPct);
+        }
+
+        state.activeTab = depotLabel === 'Aéroport 2' ? 'aero2' : 'aero1';
+        updateTabButtonsUI();
+
+        await savePayloadsToFirestoreAndStorage(payloads, depotLabel);
+        if (payloads.length > 0) {
+          state.selectedId = payloads[0].id;
+        }
+      } catch (err) {
+        console.error('Erreur lecture Excel:', err);
+        setUploadProgress(false);
+        showToast('Erreur lors de la lecture du fichier Excel : ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION, ONGLETS, RECHERCHE PAR NUMÉRO & BARRE LATÉRALE
+    // =========================================================================
+    function getAllItemsPool() {
+      return state.cloudDocs;
+    }
+
+    function findItemById(id) {
+      return state.cloudDocs.find((item) => item.id === id) || null;
+    }
+
+    function updateTabButtonsUI() {
+      ['aero1', 'aero2', 'ondemand', 'all'].forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.classList.toggle('active', state.activeTab === t);
+      });
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      updateTabButtonsUI();
+      const visible = getVisibleItems();
+      if (visible.length > 0 && !visible.some((i) => i.id === state.selectedId)) {
+        state.selectedId = visible[0].id;
+      }
+      renderSidebar();
+      renderActiveDocument();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = String(val || '').trim();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !state.searchQuery);
+
+      const visible = getVisibleItems();
+      if (visible.length > 0 && !visible.some((i) => i.id === state.selectedId)) {
+        state.selectedId = visible[0].id;
+      }
+      renderSidebar();
+      renderActiveDocument();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      if (input) input.value = '';
+      handleSearch('');
+    }
+
+    function selectDocument(id) {
+      state.selectedId = id;
+      renderSidebar();
+      renderActiveDocument();
+    }
+
+    function selectRouteFromDropdown(id) {
+      if (!id) return;
+      selectDocument(id);
+    }
+
+    function updateTabCounters() {
+      const pool = getAllItemsPool();
+      const aero1Count = pool.filter((r) => r.depot === 'Aéroport 1' && r.category !== 'sur_demande').length;
+      const aero2Count = pool.filter((r) => r.depot === 'Aéroport 2' && r.category !== 'sur_demande').length;
+      const onDemandCount = pool.filter((r) => r.category === 'sur_demande').length;
+
+      const el1 = document.getElementById('count-aero1');
+      const el2 = document.getElementById('count-aero2');
+      const elOd = document.getElementById('count-ondemand');
+      const elAll = document.getElementById('count-all');
+
+      if (el1) el1.textContent = aero1Count > 0 ? `(${aero1Count})` : '';
+      if (el2) el2.textContent = aero2Count > 0 ? `(${aero2Count})` : '';
+      if (elOd) elOd.textContent = onDemandCount > 0 ? `(${onDemandCount})` : '';
+      if (elAll) elAll.textContent = String(pool.length);
+    }
+
     function getVisibleItems() {
       const q = state.searchQuery;
       const pool = getAllItemsPool();
 
       if (q) {
-        return pool.filter(item => matchesRouteNumberOnly(item, q));
+        return pool.filter((item) => matchesRouteNumberOnly(item, q));
       }
 
       if (state.activeTab === 'aero1') {
-        return pool.filter(r => r.depot === 'Aéroport 1' && r.category !== 'sur_demande');
+        return pool.filter((r) => r.depot === 'Aéroport 1' && r.category !== 'sur_demande');
       }
       if (state.activeTab === 'aero2') {
-        return pool.filter(r => r.depot === 'Aéroport 2' && r.category !== 'sur_demande');
+        return pool.filter((r) => r.depot === 'Aéroport 2' && r.category !== 'sur_demande');
       }
       if (state.activeTab === 'ondemand') {
-        return pool.filter(r => r.category === 'sur_demande');
+        return pool.filter((r) => r.category === 'sur_demande');
       }
       return pool;
     }
@@ -1420,12 +1505,12 @@
       const candidates = [cleanedName, item.routeCode];
       const numbers = new Set();
 
-      candidates.forEach(raw => {
+      candidates.forEach((raw) => {
         if (!raw) return;
         const str = String(raw).trim();
         const matches = str.match(/\d+/g);
         if (matches) {
-          matches.forEach(numStr => {
+          matches.forEach((numStr) => {
             numbers.add(numStr);
             const normalized = String(parseInt(numStr, 10));
             if (normalized !== 'NaN') numbers.add(normalized);
@@ -1437,7 +1522,231 @@
     }
 
     function matchesRouteNumberOnly(item, query) {
-// ... existing code ... -->
+      const digitsOnly = String(query || '').replace(/\D+/g, '');
+      if (!digitsOnly) return false;
+      const normalizedQuery = String(parseInt(digitsOnly, 10));
+      const routeNums = extractPureRouteNumbers(item);
+      return routeNums.some((num) => num === digitsOnly || num === normalizedQuery);
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('route-list-container');
+      const selectEl = document.getElementById('quick-route-select');
+      if (!listEl || !selectEl) return;
+
+      const items = getVisibleItems();
+
+      selectEl.innerHTML =
+        `<option value="">— Accès rapide (${items.length}) —</option>` +
+        items
+          .map((item) => {
+            const label = item.fileName || item.sheetName || item.routeCode || item.id;
+            const selected = item.id === state.selectedId ? 'selected' : '';
+            return `<option value="${escapeHtml(item.id)}" ${selected}>${escapeHtml(label)}</option>`;
+          })
+          .join('');
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div style="padding:24px 14px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.6;">
+            <p style="font-weight:700;color:#e2e8f0;margin-bottom:6px;">Aucun directoire trouvé</p>
+            <p>${
+              state.searchQuery
+                ? `Aucun numéro correspondant à « ${escapeHtml(state.searchQuery)} ».`
+                : 'Cliquez sur « Importer Excel → Cloud » en haut à droite pour importer vos fichiers Excel.'
+            }</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items
+        .map((item) => {
+          const isSelected = item.id === state.selectedId;
+          const isChecked = state.batchIds.has(item.id);
+          const displayTitle = item.fileName || item.sheetName || item.routeCode || item.id;
+          const pdrBadge = item.totalPdr
+            ? `<span class="pdr-badge">${escapeHtml(item.totalPdr)} PDR</span>`
+            : '';
+          const subLine = [
+            item.startTime ? `Départ: ${item.startTime}` : '',
+            item.keys ? `Clefs: ${item.keys}` : ''
+          ]
+            .filter(Boolean)
+            .join(' • ');
+
+          return `
+            <div class="route-card ${isSelected ? 'selected' : ''}" onclick="selectDocument('${escapeHtml(item.id)}')">
+              <input
+                type="checkbox"
+                class="route-card-checkbox"
+                ${isChecked ? 'checked' : ''}
+                onclick="event.stopPropagation(); toggleBatchItem('${escapeHtml(item.id)}'); renderSidebar();"
+              />
+              <div class="route-card-body">
+                <div class="route-card-top">
+                  <span class="route-card-title" title="${escapeHtml(displayTitle)}">${escapeHtml(displayTitle)}</span>
+                  ${pdrBadge}
+                </div>
+                ${subLine ? `<div class="route-card-sub">${escapeHtml(subLine)}</div>` : ''}
+                <div class="route-card-tags">
+                  <span class="tag-depot">${escapeHtml(item.depot || 'Dépôt')}</span>
+                  ${item.routeCode ? `<span>Route #${escapeHtml(item.routeCode)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 5. RENDU EXACT DE LA FEUILLE EXCEL (COULEURS, BORDURES, FUSIONS)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function resolveGridDataForItem(item) {
+      if (item.gridData && Array.isArray(item.gridData.rows)) {
+        return item.gridData;
+      }
+      if (item.gridDataJson) {
+        try {
+          return JSON.parse(item.gridDataJson);
+        } catch (e) {
+          console.error('Erreur parsing gridDataJson:', e);
+        }
+      }
+      return { colWidths: [], merges: [], rows: [] };
+    }
+
+    function renderGridDataToHtml(item, gridData) {
+      if (!gridData || !Array.isArray(gridData.rows) || gridData.rows.length === 0) {
+        return `<div style="padding:40px;text-align:center;color:#64748b;">Feuille vide</div>`;
+      }
+
+      const colWidths = gridData.colWidths || [];
+      const totalWidth = colWidths.reduce((acc, w) => acc + (w || 8.5), 0) || 100;
+      const colgroupHtml =
+        colWidths.length > 0
+          ? `<colgroup>${colWidths
+              .map((w) => `<col style="width:${(((w || 8.5) / totalWidth) * 100).toFixed(3)}%;" />`)
+              .join('')}</colgroup>`
+          : '';
+
+      const mergeMap = new Map();
+      const skipSet = new Set();
+
+      (gridData.merges || []).forEach((m) => {
+        const rowspan = m.er - m.sr + 1;
+        const colspan = m.ec - m.sc + 1;
+        mergeMap.set(`${m.sr}:${m.sc}`, { rowspan, colspan });
+        for (let r = m.sr; r <= m.er; r++) {
+          for (let c = m.sc; c <= m.ec; c++) {
+            if (r === m.sr && c === m.sc) continue;
+            skipSet.add(`${r}:${c}`);
+          }
+        }
+      });
+
+      const numCols = Math.max(
+        colWidths.length,
+        ...gridData.rows.map((r) => (r && r.c ? r.c.length : 0)),
+        1
+      );
+
+      const rowsHtml = gridData.rows
+        .map((rowObj, rIdx) => {
+          const hStyle = rowObj && rowObj.h > 0 ? `height:${Math.max(11, rowObj.h)}pt;` : '';
+          const cells = (rowObj && rowObj.c) || [];
+          let tds = '';
+
+          for (let cIdx = 0; cIdx < numCols; cIdx++) {
+            const key = `${rIdx}:${cIdx}`;
+            if (skipSet.has(key)) continue;
+
+            const merge = mergeMap.get(key);
+            const spanAttrs = merge
+              ? `${merge.rowspan > 1 ? ` rowspan="${merge.rowspan}"` : ''}${
+                  merge.colspan > 1 ? ` colspan="${merge.colspan}"` : ''
+                }`
+              : '';
+
+            const cell = cells[cIdx] || null;
+            const styles = [];
+
+            if (cell) {
+              if (cell.bg) {
+                styles.push(`background-color:${cell.bg} !important`);
+              }
+              if (cell.fg) {
+                styles.push(`color:${cell.fg} !important`);
+              }
+              if (cell.b) styles.push('font-weight:700');
+              if (cell.i) styles.push('font-style:italic');
+              if (cell.fs) styles.push(`font-size:${Math.max(6, Math.min(18, cell.fs * 0.85)).toFixed(1)}pt`);
+              if (cell.a) {
+                const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
+                if (alignMap[cell.a]) styles.push(`text-align:${alignMap[cell.a]}`);
+              }
+              if (cell.va) {
+                const vAlignMap = { t: 'top', c: 'middle', m: 'middle', b: 'bottom' };
+                if (vAlignMap[cell.va]) styles.push(`vertical-align:${vAlignMap[cell.va]}`);
+              }
+              if (Array.isArray(cell.bd)) {
+                if (cell.bd[0]) styles.push(`border-top:${cell.bd[0]}`);
+                if (cell.bd[1]) styles.push(`border-right:${cell.bd[1]}`);
+                if (cell.bd[2]) styles.push(`border-bottom:${cell.bd[2]}`);
+                if (cell.bd[3]) styles.push(`border-left:${cell.bd[3]}`);
+              }
+            }
+
+            const rawText = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+            const formattedText = rawText
+              ? escapeHtml(rawText).replace(/\r?\n/g, '<br/>')
+              : '&nbsp;';
+
+            tds += `<td${spanAttrs}${styles.length ? ` style="${styles.join(';')}"` : ''}>${formattedText}</td>`;
+          }
+
+          return `<tr${hStyle ? ` style="${hStyle}"` : ''}>${tds}</tr>`;
+        })
+        .join('');
+
+      return `<table class="dir-table">${colgroupHtml}<tbody>${rowsHtml}</tbody></table>`;
+    }
+
+    async function renderActiveDocument() {
+      const wrapper = document.getElementById('print-pages-wrapper');
+      const badge = document.getElementById('current-route-badge');
+      if (!wrapper) return;
+
+      const item = findItemById(state.selectedId);
+      if (!item) {
+        if (badge) badge.textContent = 'Aucun directoire sélectionné';
+        wrapper.innerHTML = `
+          <div class="legal-sheet" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#475569;padding:48px;">
+            <p style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:8px;">Aucun directoire chargé dans l'espace de travail</p>
+            <p style="font-size:13px;max-width:440px;">Importez vos fichiers Excel via le bouton vert <strong>« Importer Excel → Cloud »</strong> en haut de l'écran pour les enregistrer dans Firestore et les afficher ici en couleur (8,5 × 14 po).</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (badge) {
+        const name = item.fileName || item.sheetName || item.routeCode || item.id;
+        badge.textContent = `${item.depot || ''} — ${name}`;
+      }
+
+      wrapper.innerHTML = await renderSingleSheetHtml(item);
+    }
+
     async function renderSingleSheetHtml(item) {
       if (item.gridDataJson || item.gridData) {
         const gridData = await resolveGridDataForItem(item);
@@ -1446,7 +1755,7 @@
           try {
             const extras = JSON.parse(item.extraSheetsJson);
             if (Array.isArray(extras)) {
-              extras.forEach(ex => {
+              extras.forEach((ex) => {
                 if (ex && ex.gridData && ex.gridData.rows && ex.gridData.rows.length > 0) {
                   html += `<div class="legal-sheet">${renderGridDataToHtml(item, ex.gridData)}</div>`;
                 }
@@ -1458,25 +1767,104 @@
         }
         return html;
       }
-      if (item.presetCard) {
-        return renderOnDemandSheetHtml(item.presetCard);
-      }
-      if (item.presetData) {
-        return renderRouteDirectorySheetHtml(item.presetData);
-      }
       return `<div class="legal-sheet" style="display:flex;align-items:center;justify-content:center;color:#64748b;">Contenu indisponible pour ${escapeHtml(item.id)}</div>`;
     }
 
     // =========================================================================
-    // 7. EXTRACTION EXCEL (STYLES, FUSIONS, COULEURS) & SAUVEGARDE FIRESTORE
+    // 6. EXTRACTION EXCEL (THÈMES, TEINTES, INDEXÉS, FUSIONS) & FIRESTORE
     // =========================================================================
+    const EXCEL_THEME_COLORS = [
+      '#FFFFFF', // 0: Light 1
+      '#000000', // 1: Dark 1
+      '#E7E6E6', // 2: Light 2
+      '#44546A', // 3: Dark 2
+      '#4472C4', // 4: Accent 1
+      '#ED7D31', // 5: Accent 2
+      '#A5A5A5', // 6: Accent 3
+      '#FFC000', // 7: Accent 4
+      '#5B9BD5', // 8: Accent 5
+      '#70AD47'  // 9: Accent 6
+    ];
+
+    const EXCEL_INDEXED_COLORS = {
+      0: '#000000', 1: '#FFFFFF', 2: '#FF0000', 3: '#00FF00', 4: '#0000FF',
+      5: '#FFFF00', 6: '#FF00FF', 7: '#00FFFF', 8: '#000000', 9: '#FFFFFF',
+      10: '#FF0000', 11: '#00FF00', 12: '#0000FF', 13: '#FFFF00', 14: '#FF00FF',
+      15: '#00FFFF', 16: '#800000', 17: '#008000', 18: '#000080', 19: '#808000',
+      20: '#800080', 21: '#008080', 22: '#C0C0C0', 23: '#808080', 24: '#9999FF',
+      25: '#993366', 26: '#FFFFCC', 27: '#CCFFFF', 28: '#660066', 29: '#FF8080',
+      30: '#0066CC', 31: '#CCCCFF', 32: '#000080', 33: '#FF00FF', 34: '#FFFF00',
+      35: '#00FFFF', 36: '#800080', 37: '#800000', 38: '#008080', 39: '#0000FF',
+      40: '#00CCFF', 41: '#CCFFFF', 42: '#CCFFCC', 43: '#FFFF99', 44: '#99CCFF',
+      45: '#FF99CC', 46: '#CC99FF', 47: '#FFCC99', 48: '#3366FF', 49: '#33CCCC',
+      50: '#99CC00', 51: '#FFCC00', 52: '#FF9900', 53: '#FF6600', 54: '#666699',
+      55: '#969696', 56: '#003366', 57: '#339966', 58: '#003300', 59: '#333300',
+      60: '#993300', 61: '#993366', 62: '#333399', 63: '#333333'
+    };
+
+    function applyTintToHex(hex, tint) {
+      if (!hex || typeof tint !== 'number' || tint === 0) return hex;
+      const clean = hex.replace('#', '');
+      let r = parseInt(clean.substring(0, 2), 16);
+      let g = parseInt(clean.substring(2, 4), 16);
+      let b = parseInt(clean.substring(4, 6), 16);
+
+      if (tint < 0) {
+        r = Math.round(r * (1 + tint));
+        g = Math.round(g * (1 + tint));
+        b = Math.round(b * (1 + tint));
+      } else {
+        r = Math.round(r * (1 - tint) + 255 * tint);
+        g = Math.round(g * (1 - tint) + 255 * tint);
+        b = Math.round(b * (1 - tint) + 255 * tint);
+      }
+
+      const toHex = (n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0').toUpperCase();
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
     function normalizeHexColor(colorObj) {
       if (!colorObj) return null;
+
+      if (typeof colorObj === 'string') {
+        let hex = colorObj.trim().replace(/^#/, '');
+        if (hex.length === 8) hex = hex.slice(2);
+        if (/^[0-9A-Fa-f]{6}$/.test(hex)) return `#${hex.toUpperCase()}`;
+        return null;
+      }
+
       if (colorObj.rgb) {
         let hex = String(colorObj.rgb).trim().replace(/^#/, '');
         if (hex.length === 8) hex = hex.slice(2);
-        if (/^[0-9A-Fa-f]{6}$/.test(hex)) return `#${hex.toUpperCase()}`;
+        if (/^[0-9A-Fa-f]{6}$/.test(hex)) {
+          const base = `#${hex.toUpperCase()}`;
+          return typeof colorObj.tint === 'number' ? applyTintToHex(base, colorObj.tint) : base;
+        }
       }
+
+      if (typeof colorObj.theme === 'number' && EXCEL_THEME_COLORS[colorObj.theme]) {
+        const base = EXCEL_THEME_COLORS[colorObj.theme];
+        return typeof colorObj.tint === 'number' ? applyTintToHex(base, colorObj.tint) : base;
+      }
+
+      if (typeof colorObj.indexed === 'number' && EXCEL_INDEXED_COLORS[colorObj.indexed]) {
+        return EXCEL_INDEXED_COLORS[colorObj.indexed];
+      }
+
+      return null;
+    }
+
+    function extractCellFillColor(fillObj) {
+      if (!fillObj) return null;
+      if (fillObj.patternType === 'none') return null;
+
+      const fg = normalizeHexColor(fillObj.fgColor);
+      if (fg && fg !== '#000000') return fg;
+      if (fg === '#000000' && fillObj.patternType === 'solid') return fg;
+
+      const bg = normalizeHexColor(fillObj.bgColor);
+      if (bg) return bg;
+
       return null;
     }
 
@@ -1510,8 +1898,8 @@
       }
 
       const merges = (ws['!merges'] || [])
-        .filter(m => m.s.r <= maxR && m.s.c <= maxC)
-        .map(m => ({
+        .filter((m) => m.s.r <= maxR && m.s.c <= maxC)
+        .map((m) => ({
           sr: m.s.r - range.s.r,
           sc: m.s.c - range.s.c,
           er: Math.min(m.e.r, maxR) - range.s.r,
@@ -1540,11 +1928,11 @@
           }
 
           const s = cell.s || {};
-          const fgFill = s.fill && s.fill.patternType !== 'none' ? normalizeHexColor(s.fill.fgColor) : null;
+          const fgFill = extractCellFillColor(s.fill);
           const fontColor = s.font ? normalizeHexColor(s.font.color) : null;
           const bold = !!(s.font && s.font.bold);
           const italic = !!(s.font && s.font.italic);
-          const fs = (s.font && s.font.sz) ? Number(s.font.sz) : null;
+          const fs = s.font && s.font.sz ? Number(s.font.sz) : null;
 
           let align = null;
           if (s.alignment && s.alignment.horizontal) {
@@ -1583,7 +1971,7 @@
           rowCells.push(Object.keys(compactCell).length > 0 ? compactCell : null);
         }
 
-        const rHeight = (rowsMeta[r] && rowsMeta[r].hpt) ? Number(rowsMeta[r].hpt) : 0;
+        const rHeight = rowsMeta[r] && rowsMeta[r].hpt ? Number(rowsMeta[r].hpt) : 0;
         rows.push({ h: rHeight, c: hasContent ? rowCells : [] });
       }
 
@@ -1653,7 +2041,10 @@
 
             if (byteLength > FIRESTORE_MAX_DOC_BYTES && finalGridData && Array.isArray(finalGridData.rows)) {
               const trimmedRows = [...finalGridData.rows];
-              while (trimmedRows.length > 0 && (!trimmedRows[trimmedRows.length - 1].c || trimmedRows[trimmedRows.length - 1].c.length === 0)) {
+              while (
+                trimmedRows.length > 0 &&
+                (!trimmedRows[trimmedRows.length - 1].c || trimmedRows[trimmedRows.length - 1].c.length === 0)
+              ) {
                 trimmedRows.pop();
               }
               finalGridData = { ...finalGridData, rows: trimmedRows };
@@ -1716,7 +2107,7 @@
     }
 
     // =========================================================================
-    // 8. ZOOM, IMPRESSION SIMPLE, IMPRESSION EN LOT & MODALES FIRESTORE
+    // 7. ZOOM, IMPRESSION SIMPLE, IMPRESSION EN LOT & MODALES FIRESTORE
     // =========================================================================
     function changeZoom(delta) {
       state.zoom = Math.min(1.4, Math.max(0.6, +(state.zoom + delta).toFixed(2)));
@@ -1754,11 +2145,11 @@
 
     function toggleSelectAllBatch() {
       const items = getVisibleItems();
-      const allSelected = items.every(i => state.batchIds.has(i.id));
+      const allSelected = items.every((i) => state.batchIds.has(i.id));
       if (allSelected) {
-        items.forEach(i => state.batchIds.delete(i.id));
+        items.forEach((i) => state.batchIds.delete(i.id));
       } else {
-        items.forEach(i => state.batchIds.add(i.id));
+        items.forEach((i) => state.batchIds.add(i.id));
       }
       document.getElementById('batch-count').textContent = state.batchIds.size;
       renderSidebar();
@@ -1772,17 +2163,19 @@
       if (ids.length === 0) {
         listEl.innerHTML = `<p style="color:#94a3b8;font-style:italic;text-align:center;padding:16px;">Cochez des itinéraires dans la barre latérale gauche pour constituer votre lot d'impression.</p>`;
       } else {
-        listEl.innerHTML = ids.map((id, idx) => {
-          const item = findItemById(id);
-          const title = item ? (item.sheetName || item.routeCode || item.id) : id;
-          const depot = item ? (item.depot || '') : '';
-          return `
-            <div class="batch-item-row">
-              <span><strong>${idx + 1}.</strong> ${escapeHtml(title)} <span style="color:#94a3b8;">(${escapeHtml(depot)})</span></span>
-              <button onclick="toggleBatchItem('${id}'); openBatchPrintModal(); renderSidebar();" style="color:#f87171;font-weight:700;">✕</button>
-            </div>
-          `;
-        }).join('');
+        listEl.innerHTML = ids
+          .map((id, idx) => {
+            const item = findItemById(id);
+            const title = item ? item.sheetName || item.routeCode || item.id : id;
+            const depot = item ? item.depot || '' : '';
+            return `
+              <div class="batch-item-row">
+                <span><strong>${idx + 1}.</strong> ${escapeHtml(title)} <span style="color:#94a3b8;">(${escapeHtml(depot)})</span></span>
+                <button onclick="toggleBatchItem('${id}'); openBatchPrintModal(); renderSidebar();" style="color:#f87171;font-weight:700;">✕</button>
+              </div>
+            `;
+          })
+          .join('');
       }
       modal.classList.remove('hidden');
       lucide.createIcons();
@@ -1850,7 +2243,7 @@
     async function deleteDepotFromCloud(depotName) {
       closeDeleteDepotModal();
       try {
-        const targets = state.cloudDocs.filter(d => d.depot === depotName);
+        const targets = state.cloudDocs.filter((d) => d.depot === depotName);
         if (targets.length === 0) {
           showToast(`Aucun document trouvé pour "${depotName}".`);
           return;
@@ -1860,7 +2253,7 @@
         for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
           const chunk = targets.slice(i, i + CHUNK_SIZE);
           const batch = writeBatch(db);
-          chunk.forEach(item => batch.delete(doc(db, 'directoires', item.id)));
+          chunk.forEach((item) => batch.delete(doc(db, 'directoires', item.id)));
           await batch.commit();
         }
         setUploadProgress(false);
@@ -1892,6 +2285,7 @@
       clearSearch,
       selectDocument,
       selectRouteFromDropdown,
+      renderSidebar,
       changeZoom,
       fitToWidth,
       printCurrentRoute,
