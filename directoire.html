@@ -647,13 +647,156 @@
 
     .dir-table th,
     .dir-table td {
-      border: none;
-      padding: 1px 2px;
-      font-size: 9pt;
-      line-height: 1.1;
-      vertical-align: bottom;
+      border: 0.5pt solid #cbd5e1;
+      padding: 1.5px 3px;
+      font-size: 8.5pt;
+      line-height: 1.12;
+      vertical-align: middle;
       overflow-wrap: break-word;
       word-wrap: break-word;
+    }
+
+    /* =========================================================================
+       CLASSES CSS DÉDIÉES À LA MISE EN PAGE OFFICIELLE DES DIRECTOIRES EXCEL
+       ========================================================================= */
+    .dir-cell-bordered {
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-title-banner {
+      font-size: 11.5pt !important;
+      font-weight: 800 !important;
+      text-align: center !important;
+      letter-spacing: 0.02em;
+      border: 1.5px solid #000000 !important;
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+      padding: 4px 6px !important;
+    }
+
+    .dir-meta-label {
+      font-weight: 700 !important;
+      background-color: #F2F2F2 !important;
+      border: 1px solid #000000 !important;
+      color: #000000 !important;
+    }
+
+    .dir-meta-value {
+      font-weight: 700 !important;
+      border: 1px solid #000000 !important;
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+    }
+
+    .dir-hazard-red {
+      background-color: #FF0000 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-special-red {
+      background-color: #FF0000 !important;
+      color: #FFFFFF !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-split-gold {
+      background-color: #FFD700 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-split-orange {
+      background-color: #FFA500 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-split-pink {
+      background-color: #FFC0CB !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-split-blue {
+      background-color: #0000FF !important;
+      color: #FFFFFF !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-split-green {
+      background-color: #92D050 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-table-header-yellow {
+      background-color: #FFFF00 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      text-align: center !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-stop-peach {
+      background-color: #FFDAB9 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      text-align: center !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-rpo-banner {
+      background-color: #D9E1F2 !important;
+      color: #000000 !important;
+      font-weight: 700 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-mode-banner {
+      background-color: #BDD7EE !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-return-alert {
+      background-color: #FCE4D6 !important;
+      color: #C00000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-nmcq-orange {
+      background-color: #FFA500 !important;
+      color: #000000 !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+      border: 1px solid #000000 !important;
+    }
+
+    .dir-total-cream {
+      background-color: #FFFFE0 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border-top: 1.5px solid #000000 !important;
+      border-bottom: 1.5px solid #000000 !important;
+      border-left: 1px solid #000000 !important;
+      border-right: 1px solid #000000 !important;
+    }
+
+    .dir-section-header {
+      background-color: #D9E1F2 !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      border: 1px solid #000000 !important;
     }
 
     /* 6. Fenêtres Modales & Notifications Toast */
@@ -1706,6 +1849,30 @@
           const scaledH = +(rawH * fitScaleY).toFixed(2);
           const hStyle = `height:${scaledH}pt;`;
           const cells = (rowObj && rowObj.c) || [];
+          const rowTextJoined = cells
+            .map((c) => (c && c.v ? String(c.v) : ''))
+            .join(' ')
+            .toUpperCase();
+
+          // Détection sémantique de la ligne du directoire Postes Canada pour restituer les couleurs officielles
+          const isMainTitleRow = rIdx <= 2 && rowTextJoined.includes('SAINT-HUBERT');
+          const isHazardsRow = rowTextJoined.includes('HAZARDS') || rowTextJoined.includes('DANGERS ET AVERTISSEMENTS');
+          const isSpecialInstrRow = rowTextJoined.includes('INSTRUCTIONS SPÉCIALES') || rowTextJoined.includes('SPECIAL INSTRUCTIONS');
+          const is3WayRow = rowTextJoined.includes('3 PORTIONS') || rowTextJoined.includes('3 WAY');
+          const is3DayRow = rowTextJoined.includes('3 JOURS') || rowTextJoined.includes('3 DAY');
+          const is24WayOr4DayRow = rowTextJoined.includes('2/4 PORTIONS') || rowTextJoined.includes('2/4 WAY') || rowTextJoined.includes('4 JOURS') || rowTextJoined.includes('4 DAY');
+          const isColumnHeaderRow =
+            (rowTextJoined.includes('RTA') || rowTextJoined.includes('FSA') || rowTextJoined.includes('CIVIC')) &&
+            (rowTextJoined.includes('RUE') || rowTextJoined.includes('STREET') || rowTextJoined.includes('SUITE') || rowTextJoined.includes('NM/CQ'));
+          const isStopTotalRow = rowTextJoined.includes('ARRÊT /STOP TOTAL') || rowTextJoined.includes('ARRÊT / STOP TOTAL') || rowTextJoined.includes('STOP TOTAL');
+          const isReturnDepotRow = rowTextJoined.includes('RETOUR AU BUREAU') || rowTextJoined.includes('RETURN TO DEPOT') || rowTextJoined.includes('RETURN TO DÉPÔT');
+          const isModeRow = rowTextJoined.includes('EN VÉHICULE') || rowTextJoined.includes('STOP AND GO') || rowTextJoined.includes('À PIED') || rowTextJoined.includes('FOOT') || rowTextJoined.includes('RURAL') || rowTextJoined.includes('CMB');
+          const isPickupOrSlbHeader =
+            rowTextJoined.includes('RAMASSAGE À HORAIRE FIXE') ||
+            rowTextJoined.includes('LEVÉE DES BPL') ||
+            rowTextJoined.includes('SLB CLEARANCE') ||
+            rowTextJoined.includes('COMPAGNIE / COMPANY');
+
           let tds = '';
 
           for (let cIdx = 0; cIdx < numCols; cIdx++) {
@@ -1720,7 +1887,57 @@
               : '';
 
             const cell = cells[cIdx] || null;
+            const rawText = cell && cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : '';
+            const upperVal = rawText.toUpperCase();
             const styles = [];
+            const cssClasses = [];
+
+            // Attribution automatique des classes CSS officielles fidèles aux classeurs Excel originaux
+            const hasExplicitBg = !!(cell && cell.bg && cell.bg !== '#FFFFFF');
+
+            if (isMainTitleRow && upperVal.includes('SAINT-HUBERT')) {
+              cssClasses.push('dir-title-banner');
+            } else if (isHazardsRow && (upperVal.includes('HAZARD') || upperVal.includes('DANGER') || /^\d+$/.test(upperVal))) {
+              if (!hasExplicitBg) cssClasses.push('dir-hazard-red');
+            } else if (isSpecialInstrRow && cIdx >= 4 && rawText && !upperVal.includes('INSTRUCTIONS SPÉCIALES')) {
+              if (!hasExplicitBg) cssClasses.push('dir-special-red');
+            } else if (is3WayRow && !hasExplicitBg) {
+              if (upperVal.includes('3 PORTIONS') || upperVal.includes('3 WAY') || ['1', '2', '3'].includes(upperVal)) {
+                cssClasses.push('dir-split-gold');
+              } else if (rawText) {
+                cssClasses.push('dir-cell-bordered');
+              }
+            } else if (is3DayRow && !hasExplicitBg) {
+              if (upperVal === '1') cssClasses.push('dir-split-orange');
+              else if (upperVal === '2') cssClasses.push('dir-split-pink');
+              else if (upperVal === '3') cssClasses.push('dir-split-blue');
+              else if (rawText) cssClasses.push('dir-cell-bordered');
+            } else if (is24WayOr4DayRow && rawText && !hasExplicitBg) {
+              if (upperVal === '4') cssClasses.push('dir-split-green');
+              else cssClasses.push('dir-cell-bordered');
+            } else if (isColumnHeaderRow && !hasExplicitBg) {
+              cssClasses.push('dir-table-header-yellow');
+            } else if (isPickupOrSlbHeader && rawText && !hasExplicitBg) {
+              cssClasses.push('dir-section-header');
+            } else if (isStopTotalRow && !hasExplicitBg) {
+              cssClasses.push('dir-total-cream');
+            } else if (isReturnDepotRow && rawText && !hasExplicitBg) {
+              cssClasses.push('dir-return-alert');
+            } else if (isModeRow && rawText && !hasExplicitBg) {
+              cssClasses.push('dir-mode-banner');
+            } else if (rawText) {
+              if (cIdx === 0 && (upperVal.includes('LONGUEUIL') || upperVal.includes('SAINT-HUBERT') || upperVal.includes('CP ') || upperVal.includes('RPO '))) {
+                if (!hasExplicitBg) cssClasses.push('dir-rpo-banner');
+              } else if (cIdx === 3 && /^\d+$/.test(upperVal) && rIdx >= 9) {
+                if (!hasExplicitBg) cssClasses.push('dir-stop-peach');
+              } else if ([14, 16, 18, 20].includes(cIdx) && /^\d+$/.test(upperVal) && rIdx >= 11) {
+                if (!hasExplicitBg) cssClasses.push('dir-nmcq-orange');
+              } else if (rIdx <= 8 && (upperVal.includes('HEURE') || upperVal.includes('TOTAL') || upperVal.includes('TÉLÉPHONE') || upperVal.includes('CLEFS') || upperVal.includes('SURTEMPS') || upperVal.includes('LIVRAISON'))) {
+                if (!hasExplicitBg) cssClasses.push('dir-meta-label');
+              } else {
+                cssClasses.push('dir-cell-bordered');
+              }
+            }
 
             if (cell) {
               if (cell.bg) {
@@ -1737,15 +1954,15 @@
               if (cell.i) styles.push('font-style:italic');
               if (cell.u) styles.push('text-decoration:underline');
 
-              const baseFs = cell.fs ? Number(cell.fs) : 9;
+              const baseFs = cell.fs ? Number(cell.fs) : 8.5;
               const finalFs = +(baseFs * fitScaleY).toFixed(2);
               styles.push(`font-size:${finalFs}pt`);
 
               if (cell.a) {
                 const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
                 if (alignMap[cell.a]) styles.push(`text-align:${alignMap[cell.a]}`);
-              } else if (cell.t === 'n') {
-                styles.push('text-align:right');
+              } else if (cell.t === 'n' || /^\d+$/.test(rawText)) {
+                styles.push('text-align:center');
               }
 
               if (cell.va) {
@@ -1758,7 +1975,7 @@
               } else if (cell.w === 0) {
                 styles.push('white-space:nowrap');
               } else {
-                styles.push(merge ? 'white-space:normal' : 'white-space:nowrap');
+                styles.push(merge || rawText.length > 28 ? 'white-space:normal' : 'white-space:nowrap');
               }
 
               // Récupération des bordures complètes (y compris sur tout le pourtour des cellules fusionnées)
@@ -1794,12 +2011,13 @@
               }
             }
 
-            const rawText = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
             const formattedText = rawText
               ? escapeHtml(rawText).replace(/\r?\n/g, '<br/>')
               : '&nbsp;';
 
-            tds += `<td${spanAttrs}${styles.length ? ` style="${styles.join(';')}"` : ''}>${formattedText}</td>`;
+            const classAttr = cssClasses.length ? ` class="${cssClasses.join(' ')}"` : '';
+            const styleAttr = styles.length ? ` style="${styles.join(';')}"` : '';
+            tds += `<td${spanAttrs}${classAttr}${styleAttr}>${formattedText}</td>`;
           }
 
           return `<tr${hStyle ? ` style="${hStyle}"` : ''}>${tds}</tr>`;
