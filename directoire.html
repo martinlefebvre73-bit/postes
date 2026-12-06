@@ -636,7 +636,7 @@
       break-after: auto;
     }
 
-    /* Tableaux du directoire */
+    /* Tableaux du directoire — Respect strict des bordures d'origine Excel */
     .dir-table {
       width: 100%;
       border-collapse: collapse;
@@ -647,9 +647,9 @@
 
     .dir-table th,
     .dir-table td {
-      border: 1px solid #000000;
-      padding: 2px 3px;
-      font-size: 7.4pt;
+      border: none;
+      padding: 1px 2.5px;
+      font-size: 7.5pt;
       line-height: 1.15;
       vertical-align: middle;
       overflow-wrap: break-word;
@@ -1663,7 +1663,7 @@
 
       const rowsHtml = gridData.rows
         .map((rowObj, rIdx) => {
-          const hStyle = rowObj && rowObj.h > 0 ? `height:${Math.max(11, rowObj.h)}pt;` : '';
+          const hStyle = rowObj && rowObj.h > 0 ? `height:${rowObj.h}pt;` : 'height:13pt;';
           const cells = (rowObj && rowObj.c) || [];
           let tds = '';
 
@@ -1683,14 +1683,19 @@
 
             if (cell) {
               if (cell.bg) {
+                styles.push(`background:${cell.bg} !important`);
                 styles.push(`background-color:${cell.bg} !important`);
               }
               if (cell.fg) {
                 styles.push(`color:${cell.fg} !important`);
               }
+              if (cell.fn) {
+                styles.push(`font-family:'${escapeHtml(cell.fn)}', Arial, sans-serif`);
+              }
               if (cell.b) styles.push('font-weight:700');
               if (cell.i) styles.push('font-style:italic');
-              if (cell.fs) styles.push(`font-size:${Math.max(6, Math.min(18, cell.fs * 0.85)).toFixed(1)}pt`);
+              if (cell.u) styles.push('text-decoration:underline');
+              if (cell.fs) styles.push(`font-size:${cell.fs}pt`);
               if (cell.a) {
                 const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
                 if (alignMap[cell.a]) styles.push(`text-align:${alignMap[cell.a]}`);
@@ -1700,10 +1705,10 @@
                 if (vAlignMap[cell.va]) styles.push(`vertical-align:${vAlignMap[cell.va]}`);
               }
               if (Array.isArray(cell.bd)) {
-                if (cell.bd[0]) styles.push(`border-top:${cell.bd[0]}`);
-                if (cell.bd[1]) styles.push(`border-right:${cell.bd[1]}`);
-                if (cell.bd[2]) styles.push(`border-bottom:${cell.bd[2]}`);
-                if (cell.bd[3]) styles.push(`border-left:${cell.bd[3]}`);
+                styles.push(`border-top:${cell.bd[0] || 'none'}`);
+                styles.push(`border-right:${cell.bd[1] || 'none'}`);
+                styles.push(`border-bottom:${cell.bd[2] || 'none'}`);
+                styles.push(`border-left:${cell.bd[3] || 'none'}`);
               }
             }
 
@@ -1858,12 +1863,24 @@
       if (!fillObj) return null;
       if (fillObj.patternType === 'none') return null;
 
+      // 1. Vérifier fgColor en priorité (format standard Excel)
       const fg = normalizeHexColor(fillObj.fgColor);
-      if (fg && fg !== '#000000') return fg;
-      if (fg === '#000000' && fillObj.patternType === 'solid') return fg;
+      if (fg) {
+        // Ignorer le noir pur par défaut uniquement si ce n'est pas un remplissage solide explicite
+        if (fg === '#000000' && fillObj.patternType && fillObj.patternType !== 'solid') {
+          // passer à bgColor
+        } else {
+          return fg;
+        }
+      }
 
+      // 2. Vérifier bgColor (utilisé par certains exports Excel / LibreOffice)
       const bg = normalizeHexColor(fillObj.bgColor);
-      if (bg) return bg;
+      if (bg && bg !== '#000000') return bg;
+
+      // 3. Vérifier un éventuel startColor / color direct
+      const direct = normalizeHexColor(fillObj.startColor || fillObj.color);
+      if (direct) return direct;
 
       return null;
     }
@@ -1886,34 +1903,50 @@
 
     function extractCompactGridData(ws) {
       if (!ws || !ws['!ref']) return { colWidths: [], merges: [], rows: [] };
-      const range = XLSX.utils.decode_range(ws['!ref']);
-      const maxR = Math.min(range.e.r, 450);
-      const maxC = Math.min(range.e.c, 35);
+      const fullRange = XLSX.utils.decode_range(ws['!ref']);
+      let startR = fullRange.s.r;
+      let startC = fullRange.s.c;
+      let maxR = Math.min(fullRange.e.r, 450);
+      let maxC = Math.min(fullRange.e.c, 35);
+
+      // Respecter la zone d'impression Excel (!Print_Area) si elle est définie
+      if (ws['!Print_Area']) {
+        try {
+          const cleanRef = String(ws['!Print_Area']).split('!').pop().replace(/\$/g, '');
+          const paRange = XLSX.utils.decode_range(cleanRef);
+          startR = paRange.s.r;
+          startC = paRange.s.c;
+          maxR = Math.min(paRange.e.r, 450);
+          maxC = Math.min(paRange.e.c, 35);
+        } catch (e) {
+          console.warn('Print_Area ignoré:', e);
+        }
+      }
 
       const colsMeta = ws['!cols'] || [];
       const colWidths = [];
-      for (let c = range.s.c; c <= maxC; c++) {
+      for (let c = startC; c <= maxC; c++) {
         const w = (colsMeta[c] && (colsMeta[c].wch || colsMeta[c].wpx / 7)) || 8.5;
-        colWidths.push(Math.max(1.5, Math.min(w, 60)));
+        colWidths.push(Math.max(0.8, Math.min(w, 60)));
       }
 
       const merges = (ws['!merges'] || [])
-        .filter((m) => m.s.r <= maxR && m.s.c <= maxC)
+        .filter((m) => m.e.r >= startR && m.s.r <= maxR && m.e.c >= startC && m.s.c <= maxC)
         .map((m) => ({
-          sr: m.s.r - range.s.r,
-          sc: m.s.c - range.s.c,
-          er: Math.min(m.e.r, maxR) - range.s.r,
-          ec: Math.min(m.e.c, maxC) - range.s.c
+          sr: Math.max(m.s.r, startR) - startR,
+          sc: Math.max(m.s.c, startC) - startC,
+          er: Math.min(m.e.r, maxR) - startR,
+          ec: Math.min(m.e.c, maxC) - startC
         }));
 
       const rowsMeta = ws['!rows'] || [];
       const rows = [];
 
-      for (let r = range.s.r; r <= maxR; r++) {
+      for (let r = startR; r <= maxR; r++) {
         const rowCells = [];
         let hasContent = false;
 
-        for (let c = range.s.c; c <= maxC; c++) {
+        for (let c = startC; c <= maxC; c++) {
           const addr = XLSX.utils.encode_cell({ r, c });
           const cell = ws[addr];
           if (!cell) {
@@ -1932,7 +1965,9 @@
           const fontColor = s.font ? normalizeHexColor(s.font.color) : null;
           const bold = !!(s.font && s.font.bold);
           const italic = !!(s.font && s.font.italic);
+          const underline = !!(s.font && s.font.underline);
           const fs = s.font && s.font.sz ? Number(s.font.sz) : null;
+          const fn = s.font && s.font.name ? String(s.font.name) : null;
 
           let align = null;
           if (s.alignment && s.alignment.horizontal) {
@@ -1947,23 +1982,26 @@
 
           let bd = null;
           if (s.border) {
-            bd = [
-              borderSideToCss(s.border.top),
-              borderSideToCss(s.border.right),
-              borderSideToCss(s.border.bottom),
-              borderSideToCss(s.border.left)
-            ];
+            const top = borderSideToCss(s.border.top);
+            const right = borderSideToCss(s.border.right);
+            const bottom = borderSideToCss(s.border.bottom);
+            const left = borderSideToCss(s.border.left);
+            if (top !== 'none' || right !== 'none' || bottom !== 'none' || left !== 'none') {
+              bd = [top, right, bottom, left];
+            }
           }
 
           if (textVal || fgFill || bd) hasContent = true;
 
           const compactCell = {};
           if (textVal) compactCell.v = textVal;
-          if (fgFill && fgFill !== '#FFFFFF') compactCell.bg = fgFill;
+          if (fgFill) compactCell.bg = fgFill;
           if (fontColor && fontColor !== '#000000') compactCell.fg = fontColor;
           if (bold) compactCell.b = 1;
           if (italic) compactCell.i = 1;
+          if (underline) compactCell.u = 1;
           if (fs) compactCell.fs = fs;
+          if (fn && fn !== 'Calibri' && fn !== 'Arial') compactCell.fn = fn;
           if (align) compactCell.a = align;
           if (vAlign) compactCell.va = vAlign;
           if (bd) compactCell.bd = bd;
