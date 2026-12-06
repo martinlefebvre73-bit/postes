@@ -1208,6 +1208,37 @@
     </div>
   </div>
 
+  <!-- Modale de sélection de l'Aéroport lors de l'importation (.no-print) -->
+  <div id="import-depot-modal" class="modal-backdrop no-print hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i data-lucide="folder-input" style="width:18px;height:18px;color:#34d399;"></i>
+          Destination des fichiers importés
+        </h3>
+        <button onclick="cancelImportDepotSelection()" style="color:#94a3b8;">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+      <p id="import-depot-summary" class="modal-body-text">
+        Choisissez dans quel Aéroport enregistrer les fichiers sélectionnés :
+      </p>
+      <div class="modal-action-list">
+        <button onclick="confirmImportToDepot('Aéroport 1')" class="modal-action-item" style="border-color:#10b981;">
+          <span><strong>Aéroport 1</strong> — Saint-Hubert LCD (Aéro 1)</span>
+          <i data-lucide="arrow-right-circle" style="width:18px;height:18px;color:#34d399;"></i>
+        </button>
+        <button onclick="confirmImportToDepot('Aéroport 2')" class="modal-action-item" style="border-color:#fbbf24;">
+          <span><strong>Aéroport 2</strong> — Saint-Hubert LCD (Aéro 2)</span>
+          <i data-lucide="arrow-right-circle" style="width:18px;height:18px;color:#fbbf24;"></i>
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button onclick="cancelImportDepotSelection()" class="btn btn-slate">Annuler</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Notification Toast (.no-print) -->
   <div id="toast-box" class="toast-notification no-print hidden">
     <i data-lucide="check-circle" style="width:17px;height:17px;color:#34d399;flex-shrink:0;"></i>
@@ -1259,7 +1290,8 @@
       searchQuery: '',
       zoom: 1.0,
       batchIds: new Set(),
-      cloudDocs: []
+      cloudDocs: [],
+      pendingImportFiles: []
     };
 
     // =========================================================================
@@ -1296,8 +1328,8 @@
           docs.sort((a, b) => {
             const dA = (a.depot || '').localeCompare(b.depot || '', 'fr');
             if (dA !== 0) return dA;
-            return (a.sheetName || a.routeCode || a.id).localeCompare(
-              b.sheetName || b.routeCode || b.id,
+            return (a.sheetName || a.fileName || a.routeCode || a.id).localeCompare(
+              b.sheetName || b.fileName || b.routeCode || b.id,
               'fr',
               { numeric: true }
             );
@@ -1331,13 +1363,18 @@
       );
     }
 
-    function showToast(msg) {
-      const box = document.getElementById('toast-box');
-      const txt = document.getElementById('toast-message');
-      txt.textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
+    function stripFileExtension(fileName) {
+      return String(fileName || '').replace(/\.(xlsx|xls|xlsm|csv)$/i, '').trim();
+    }
+
+    function normalizeDocId(depotLabel, fileBaseName) {
+      const prefix = depotLabel === 'Aéroport 2' ? 'aero2' : 'aero1';
+      const cleanName = String(fileBaseName || 'fichier')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return `${prefix}_${cleanName || 'doc'}`;
     }
 
     function setUploadProgress(visible, label = '', pct = 0) {
@@ -1355,760 +1392,8 @@
       pctEl.textContent = `${Math.round(pct)}%`;
     }
 
-    function normalizeDocId(depotLabel, sheetName) {
-      const prefix = depotLabel === 'Aéroport 2' ? 'aero2' : 'aero1';
-      const cleanSheet = String(sheetName || 'feuille')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      return `${prefix}_${cleanSheet || 'doc'}`;
-    }
-
     async function clearEntireFirestoreCollection() {
-      closeDeleteDepotModal();
-      try {
-        setFirebaseStatus('syncing', 'Vidage de Firestore...');
-        setUploadProgress(true, 'Lecture des documents de la collection "directoires"...', 15);
-
-        const snap = await getDocs(DIRECTOIRES_COL);
-        const total = snap.size;
-
-        if (total === 0) {
-          setUploadProgress(false);
-          setFirebaseStatus('online', 'Firestore prêt (0 docs)');
-          showToast('La collection Firestore "directoires" est déjà complètement vide.');
-          return;
-        }
-
-        const docRefs = [];
-        snap.forEach((d) => docRefs.push(d.ref));
-
-        const CHUNK_SIZE = 25;
-        let deleted = 0;
-        for (let i = 0; i < docRefs.length; i += CHUNK_SIZE) {
-          const chunk = docRefs.slice(i, i + CHUNK_SIZE);
-          const batch = writeBatch(db);
-          chunk.forEach((ref) => batch.delete(ref));
-          await batch.commit();
-          deleted += chunk.length;
-          const pct = Math.round((deleted / total) * 100);
-          setUploadProgress(true, `Suppression : ${deleted} / ${total} documents...`, pct);
-        }
-
-        state.cloudDocs = [];
-        state.selectedId = '';
-        state.batchIds.clear();
-        document.getElementById('batch-count').textContent = '0';
-
-        setUploadProgress(false);
-        setFirebaseStatus('online', 'Firestore prêt (0 docs)');
-        renderSidebar();
-        await renderActiveDocument();
-        showToast(`${total} document(s) supprimé(s). La base Firestore "directoires" est maintenant vide.`);
-      } catch (err) {
-        console.error('Erreur clearEntireFirestoreCollection:', err);
-        setUploadProgress(false);
-        setFirebaseStatus('error', 'Erreur vidage Firestore');
-        showToast('Erreur lors du vidage de Firestore : ' + err.message);
-      }
-    }
-
-    // =========================================================================
-    // 4. IMPORTATION EXCEL (.XLSX) -> EXTRACTION GRIDDATA + SAUVEGARDE FIRESTORE/STORAGE
-    // =========================================================================
-    function setupFileUpload() {
-      const input = document.getElementById('excel-upload');
-      input.addEventListener('change', async (e) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-
-        setFirebaseStatus('syncing', 'Importation Excel vers Cloud...');
-        setUploadProgress(true, 'Analyse des fichiers Excel...', 5);
-
-        let allPayloads = [];
-
-        for (const file of files) {
-          try {
-            const buffer = await file.arrayBuffer();
-            const wb = XLSX.read(buffer, {
-              type: 'array',
-              cellStyles: true,
-              cellDates: true,
-              cellNF: true
-            });
-
-            const upperName = file.name.toUpperCase();
-            const detectedDepot = (upperName.includes('AÉROPORT 2') || upperName.includes('AEROPORT 2') || upperName.includes('AERO 2'))
-              ? 'Aéroport 2'
-              : 'Aéroport 1';
-
-            wb.SheetNames.forEach((sheetName) => {
-              const ws = wb.Sheets[sheetName];
-              const gridData = extractCompactGridData(ws);
-              const meta = extractSheetMetadata(ws, sheetName, detectedDepot, file.name);
-              const docId = normalizeDocId(detectedDepot, sheetName);
-
-              allPayloads.push({
-                id: docId,
-                depot: detectedDepot,
-                fileName: file.name,
-                sheetName: sheetName,
-                routeCode: meta.routeCode,
-                title: meta.title,
-                startTime: meta.startTime,
-                totalPdr: meta.totalPdr,
-                keys: meta.keys,
-                specialInstructions: meta.specialInstructions,
-                category: meta.category,
-                searchText: meta.searchText,
-                gridData: gridData
-              });
-            });
-          } catch (err) {
-            console.error('Erreur lecture Excel:', err);
-            showToast(`Erreur de lecture sur ${file.name}`);
-          }
-        }
-
-        if (allPayloads.length > 0) {
-          await savePayloadsToFirestoreAndStorage(allPayloads);
-          state.selectedId = allPayloads[0].id;
-          state.activeTab = allPayloads[0].depot === 'Aéroport 2' ? 'aero2' : 'aero1';
-          switchTab(state.activeTab);
-        } else {
-          setUploadProgress(false);
-        }
-
-        input.value = '';
-      });
-    }
-
-    function extractExcelColor(colorObj) {
-      if (!colorObj) return null;
-      if (colorObj.rgb) {
-        const clean = String(colorObj.rgb).replace(/^FF/i, '');
-        if (/^[0-9A-Fa-f]{6}$/.test(clean) && clean !== '000000') {
-          return '#' + clean;
-        }
-        if (clean === '000000' && colorObj.theme === undefined) {
-          return '#000000';
-        }
-      }
-      const themePalette = {
-        0: '#FFFFFF',
-        1: '#000000',
-        2: '#E7E6E6',
-        3: '#44546A',
-        4: '#4472C4',
-        5: '#ED7D31',
-        6: '#A5A5A5',
-        7: '#FFC000',
-        8: '#5B9BD5',
-        9: '#70AD47'
-      };
-      if (colorObj.theme !== undefined && themePalette[colorObj.theme]) {
-        return themePalette[colorObj.theme];
-      }
-      return null;
-    }
-
-    function extractCompactGridData(ws) {
-      if (!ws || !ws['!ref']) {
-        return { rowsCount: 0, colsCount: 0, colWidths: [], merges: [], rows: [] };
-      }
-
-      const range = XLSX.utils.decode_range(ws['!ref']);
-      const merges = (ws['!merges'] || []).map(m => ({
-        sr: m.s.r - range.s.r,
-        sc: m.s.c - range.s.c,
-        er: m.e.r - range.s.r,
-        ec: m.e.c - range.s.c
-      }));
-
-      const cols = ws['!cols'] || [];
-      const rowProps = ws['!rows'] || [];
-      const colWidths = [];
-      for (let c = range.s.c; c <= range.e.c; c++) {
-        colWidths.push((cols[c] && cols[c].wch) ? Math.max(Math.round(cols[c].wch), 2) : 8);
-      }
-
-      const mapBorderSide = (side) => {
-        if (!side || !side.style) return '';
-        const color = extractExcelColor(side.color) || '#000000';
-        const styleMap = {
-          thin: `1px solid ${color}`,
-          medium: `2px solid ${color}`,
-          thick: `3px solid ${color}`,
-          double: `3px double ${color}`,
-          dotted: `1px dotted ${color}`,
-          dashed: `1px dashed ${color}`,
-          hair: `0.5px solid ${color}`
-        };
-        return styleMap[side.style] || `1px solid ${color}`;
-      };
-
-      const rows = [];
-      for (let r = range.s.r; r <= range.e.r; r++) {
-        const h = (rowProps[r] && rowProps[r].hpt) ? Math.round(rowProps[r].hpt) : 0;
-        const cells = [];
-
-        for (let c = range.s.c; c <= range.e.c; c++) {
-          const cellAddr = XLSX.utils.encode_cell({ r, c });
-          const cell = ws[cellAddr];
-          if (!cell) {
-            cells.push(null);
-            continue;
-          }
-
-          let val = '';
-          if (cell.w !== undefined && cell.w !== null) val = String(cell.w);
-          else if (cell.v instanceof Date) val = cell.v.toISOString().slice(0, 10);
-          else if (cell.v !== undefined && cell.v !== null) val = String(cell.v);
-
-          const styleObj = cell.s || {};
-          const bg = (styleObj.fill && styleObj.fill.fgColor) ? extractExcelColor(styleObj.fill.fgColor) : null;
-          const fg = (styleObj.font && styleObj.font.color) ? extractExcelColor(styleObj.font.color) : null;
-          const fs = (styleObj.font && styleObj.font.sz) ? Number(styleObj.font.sz) : 0;
-          const b = (styleObj.font && styleObj.font.bold) ? 1 : 0;
-          const it = (styleObj.font && styleObj.font.italic) ? 1 : 0;
-          const al = (styleObj.alignment && styleObj.alignment.horizontal) ? styleObj.alignment.horizontal[0] : '';
-          const va = (styleObj.alignment && styleObj.alignment.vertical) ? styleObj.alignment.vertical[0] : '';
-          const wrap = (styleObj.alignment && styleObj.alignment.wrapText) ? 1 : 0;
-
-          const bdr = styleObj.border || {};
-          const bt = mapBorderSide(bdr.top);
-          const br = mapBorderSide(bdr.right);
-          const bb = mapBorderSide(bdr.bottom);
-          const bl = mapBorderSide(bdr.left);
-          const hasExplicitBorder = !!(bdr.top || bdr.right || bdr.bottom || bdr.left);
-
-          if (!val && !bg && !fg && !b && !it && !al && !hasExplicitBorder) {
-            cells.push(null);
-          } else {
-            const obj = {};
-            if (val) obj.v = val;
-            if (bg) obj.bg = bg;
-            if (fg) obj.fg = fg;
-            if (fs) obj.fs = fs;
-            if (b) obj.b = 1;
-            if (it) obj.i = 1;
-            if (al) obj.a = al;
-            if (va) obj.va = va;
-            if (wrap) obj.w = 1;
-            if (hasExplicitBorder) {
-              obj.bd = [bt, br, bb, bl];
-            }
-            cells.push(obj);
-          }
-        }
-
-        while (cells.length > 0 && cells[cells.length - 1] === null) {
-          cells.pop();
-        }
-        rows.push({ h, c: cells });
-      }
-
-      return {
-        rowsCount: range.e.r - range.s.r + 1,
-        colsCount: range.e.c - range.s.c + 1,
-        colWidths,
-        merges,
-        rows
-      };
-    }
-
-    function extractSheetMetadata(ws, sheetName, depot, fileName) {
-      let plainTokens = [];
-      let routeCode = sheetName;
-      let title = `${depot} — ${sheetName}`;
-      let startTime = '';
-      let totalPdr = 0;
-      let keys = '';
-      let specialInstructions = '';
-
-      if (ws && ws['!ref']) {
-        const range = XLSX.utils.decode_range(ws['!ref']);
-        const maxR = Math.min(range.e.r, 150);
-        for (let r = range.s.r; r <= maxR; r++) {
-          for (let c = range.s.c; c <= range.e.c; c++) {
-            const cell = ws[XLSX.utils.encode_cell({ r, c })];
-            if (!cell) continue;
-            const txt = (cell.w !== undefined ? String(cell.w) : String(cell.v || '')).trim();
-            if (!txt) continue;
-            plainTokens.push(txt);
-
-            const lcMatch = txt.match(/\b(LC\d{4}|\d{2,3}TP|SS\d{3})\b/i);
-            if (lcMatch && routeCode === sheetName) {
-              routeCode = lcMatch[1].toUpperCase();
-            }
-            if (r <= 3 && (txt.includes('SAINT-HUBERT') || txt.includes('AÉROPORT'))) {
-              title = txt;
-            }
-            if (/^\d{1,2}[hH:]\d{2}$/.test(txt) && !startTime && r <= 10) {
-              startTime = txt.toUpperCase();
-            }
-            if (/clefs|keys/i.test(txt) && r <= 12) {
-              const nextCell = ws[XLSX.utils.encode_cell({ r, c: c + 1 })] || ws[XLSX.utils.encode_cell({ r, c: c + 2 })];
-              if (nextCell && nextCell.v) keys = String(nextCell.w || nextCell.v).trim();
-            }
-            if (/total pdr/i.test(txt) && r <= 10) {
-              const nextCell = ws[XLSX.utils.encode_cell({ r, c: c + 1 })] || ws[XLSX.utils.encode_cell({ r, c: c + 2 })];
-              if (nextCell && !isNaN(Number(nextCell.v))) totalPdr = Number(nextCell.v);
-            }
-            if (/instructions sp[ée]ciales/i.test(txt) && r <= 14) {
-              const nextCell = ws[XLSX.utils.encode_cell({ r, c: c + 1 })] || ws[XLSX.utils.encode_cell({ r, c: c + 2 })];
-              if (nextCell && nextCell.v) specialInstructions = String(nextCell.w || nextCell.v).trim();
-            }
-          }
-        }
-      }
-
-      const isSurDemande = /sur\s*demande/i.test(sheetName);
-      return {
-        routeCode,
-        title,
-        startTime,
-        totalPdr,
-        keys,
-        specialInstructions,
-        category: isSurDemande ? 'sur_demande' : 'route',
-        searchText: `${depot} ${sheetName} ${routeCode} ${title} ${keys} ${plainTokens.join(' ')}`.toLowerCase().slice(0, 12000)
-      };
-    }
-
-    async function savePayloadsToFirestoreAndStorage(payloads) {
-      const total = payloads.length;
-      // Lots de 10 feuilles max pour éviter de dépasser la limite de taille de requête batch Firestore (10 Mo)
-      const CHUNK_SIZE = 10;
-      let processed = 0;
-      let compactedCount = 0;
-
-      try {
-        for (let i = 0; i < total; i += CHUNK_SIZE) {
-          const chunk = payloads.slice(i, i + CHUNK_SIZE);
-          const batch = writeBatch(db);
-
-          for (const item of chunk) {
-            let finalGridData = item.gridData;
-            let gridJsonStr = JSON.stringify(finalGridData);
-            let byteLength = new TextEncoder().encode(gridJsonStr).length;
-
-            // Si une feuille dépasse 950 Ko, on compacte les lignes vides de fin pour qu'elle tienne 100 % dans Firestore
-            if (byteLength > FIRESTORE_MAX_DOC_BYTES && finalGridData && Array.isArray(finalGridData.rows)) {
-              const trimmedRows = [...finalGridData.rows];
-              while (trimmedRows.length > 0 && (!trimmedRows[trimmedRows.length - 1].c || trimmedRows[trimmedRows.length - 1].c.length === 0)) {
-                trimmedRows.pop();
-              }
-              finalGridData = { ...finalGridData, rows: trimmedRows };
-              gridJsonStr = JSON.stringify(finalGridData);
-              byteLength = new TextEncoder().encode(gridJsonStr).length;
-              compactedCount++;
-            }
-
-            const docRef = doc(db, 'directoires', item.id);
-            const firestoreRecord = {
-              id: item.id,
-              depot: item.depot,
-              fileName: item.fileName,
-              sheetName: item.sheetName,
-              routeCode: item.routeCode,
-              title: item.title,
-              startTime: item.startTime,
-              totalPdr: item.totalPdr,
-              keys: item.keys,
-              specialInstructions: item.specialInstructions,
-              category: item.category,
-              searchText: item.searchText,
-              // Sauvegarde directe en chaîne JSON compacte dans Firestore (supporte les tableaux imbriqués sans erreur)
-              gridDataJson: gridJsonStr,
-              gridData: null,
-              updatedAt: serverTimestamp()
-            };
-
-            batch.set(docRef, firestoreRecord);
-          }
-
-          await batch.commit();
-          processed += chunk.length;
-          const pct = Math.round((processed / total) * 100);
-          setUploadProgress(
-            true,
-            `Sauvegarde dans Firestore ("directoires") : ${processed} / ${total} feuilles...`,
-            pct
-          );
-        }
-
-        setUploadProgress(false);
-        setFirebaseStatus('online', `Cloud synchronisé (${state.cloudDocs.length} docs)`);
-        const extraMsg = compactedCount > 0 ? ` (${compactedCount} optimisée(s))` : '';
-        showToast(`${total} feuille(s) Excel sauvegardée(s) directement dans Firestore "directoires"${extraMsg} !`);
-      } catch (err) {
-        console.error('Erreur sauvegarde Firestore:', err);
-        setUploadProgress(false);
-        setFirebaseStatus('error', 'Erreur sauvegarde Firestore');
-        showToast('Erreur lors de la sauvegarde dans Firestore : ' + err.message);
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function renderGridDataToHtml(item, gridData) {
-      if (!gridData || !gridData.rows || gridData.rows.length === 0) {
-        return `<div style="padding:16px;text-align:center;color:#64748b;">Feuille vide : ${escapeHtml(item.sheetName || item.id)}</div>`;
-      }
-
-      const { colWidths = [], merges = [], rows = [] } = gridData;
-      const skipMap = new Set();
-      const spanMap = new Map();
-
-      merges.forEach(m => {
-        const key = `${m.sr},${m.sc}`;
-        spanMap.set(key, {
-          rowspan: m.er - m.sr + 1,
-          colspan: m.ec - m.sc + 1
-        });
-        for (let r = m.sr; r <= m.er; r++) {
-          for (let c = m.sc; c <= m.ec; c++) {
-            if (r === m.sr && c === m.sc) continue;
-            skipMap.add(`${r},${c}`);
-          }
-        }
-      });
-
-      const totalWeight = colWidths.reduce((acc, w) => acc + (w || 8), 0) || 1;
-      const colgroupHtml = '<colgroup>' + colWidths.map(w => {
-        const pct = (((w || 8) / totalWeight) * 100).toFixed(3);
-        return `<col style="width:${pct}%;">`;
-      }).join('') + '</colgroup>';
-
-      const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
-      const vAlignMap = { t: 'top', c: 'middle', m: 'middle', b: 'bottom' };
-      const colsCount = colWidths.length || 1;
-      let tbodyHtml = '';
-
-      for (let r = 0; r < rows.length; r++) {
-        const rowObj = rows[r] || { h: 0, c: [] };
-        const rowH = rowObj.h ? `height:${Math.max(rowObj.h, 11)}pt;` : '';
-        tbodyHtml += `<tr style="${rowH}">`;
-
-        for (let c = 0; c < colsCount; c++) {
-          const coord = `${r},${c}`;
-          if (skipMap.has(coord)) continue;
-
-          const cell = (rowObj.c && rowObj.c[c]) ? rowObj.c[c] : null;
-          const span = spanMap.get(coord);
-
-          let attrs = '';
-          if (span) {
-            if (span.rowspan > 1) attrs += ` rowspan="${span.rowspan}"`;
-            if (span.colspan > 1) attrs += ` colspan="${span.colspan}"`;
-          }
-
-          let borderCss = 'border:1px solid #000000;';
-          if (cell && Array.isArray(cell.bd)) {
-            const [bt, br, bb, bl] = cell.bd;
-            borderCss = `border-top:${bt || 'none'};border-right:${br || 'none'};border-bottom:${bb || 'none'};border-left:${bl || 'none'};`;
-          }
-
-          const fontSize = (cell && cell.fs) ? `${Math.max(6, Math.min(cell.fs, 24))}pt` : '7.2pt';
-          let inlineStyle = `${borderCss} padding:1.5px 2.5px; font-size:${fontSize}; line-height:1.12; overflow-wrap:break-word;`;
-          let displayVal = '';
-
-          if (cell) {
-            if (cell.v) displayVal = escapeHtml(cell.v).replace(/\r?\n/g, '<br/>');
-            if (cell.bg) inlineStyle += `background-color:${cell.bg} !important;`;
-            if (cell.fg) inlineStyle += `color:${cell.fg} !important;`;
-            if (cell.b) inlineStyle += 'font-weight:bold;';
-            if (cell.i) inlineStyle += 'font-style:italic;';
-            if (cell.a && alignMap[cell.a]) inlineStyle += `text-align:${alignMap[cell.a]};`;
-            if (cell.va && vAlignMap[cell.va]) inlineStyle += `vertical-align:${vAlignMap[cell.va]};`;
-          }
-
-          tbodyHtml += `<td${attrs} style="${inlineStyle}">${displayVal || '&nbsp;'}</td>`;
-        }
-        tbodyHtml += '</tr>';
-      }
-
-      return `
-        <table class="dir-table">
-          ${colgroupHtml}
-          <tbody>${tbodyHtml}</tbody>
-        </table>
-      `;
-    }
-
-    function renderRouteDirectorySheetHtml(route) {
-      const renderSplitCells = (list, maxCols = 4) => {
-        let html = '';
-        for (let i = 0; i < maxCols; i++) {
-          const item = list && list[i];
-          if (item) {
-            html += `<td class="${item.bg || ''} txt-center font-bold" style="width:4%;">${escapeHtml(item.num)}</td>`;
-            html += `<td colspan="2" class="txt-center font-bold">${escapeHtml(item.range)}</td>`;
-          } else {
-            html += `<td style="width:4%;"></td><td colspan="2"></td>`;
-          }
-        }
-        return html;
-      };
-
-      const pickupsHtml = (route.pickups && route.pickups.length > 0)
-        ? route.pickups.map(p => `
-            <tr>
-              <td colspan="5" class="font-bold">${escapeHtml(p.company)}</td>
-              <td colspan="4">${escapeHtml(p.address)}</td>
-              <td class="txt-center font-bold">${escapeHtml(p.mon)}</td>
-              <td class="txt-center font-bold">${escapeHtml(p.tue)}</td>
-              <td class="txt-center font-bold">${escapeHtml(p.wed)}</td>
-              <td class="txt-center font-bold">${escapeHtml(p.thu)}</td>
-              <td colspan="2" class="txt-center font-bold">${escapeHtml(p.fri)}</td>
-            </tr>
-          `).join('')
-        : `<tr><td colspan="15" class="txt-center" style="color:#64748b;">Aucun ramassage à horaire fixe enregistré</td></tr>`;
-
-      const slbHtml = (route.slbClearances && route.slbClearances.length > 0)
-        ? route.slbClearances.map(s => `
-            <tr>
-              <td colspan="9" class="font-bold">${escapeHtml(s.address)}</td>
-              <td class="txt-center font-bold">${escapeHtml(s.mon)}</td>
-              <td class="txt-center font-bold">${escapeHtml(s.tue)}</td>
-              <td class="txt-center font-bold">${escapeHtml(s.wed)}</td>
-              <td class="txt-center font-bold">${escapeHtml(s.thu)}</td>
-              <td colspan="2" class="txt-center font-bold">${escapeHtml(s.fri)}</td>
-            </tr>
-          `).join('')
-        : `<tr><td colspan="15" class="txt-center" style="color:#64748b;">Voir TDP / PDT pour la levée des BPL / SLB</td></tr>`;
-
-      const stopsHtml = (route.stops || []).map(stop => {
-        const rowsHtml = (stop.rows || []).map(r => `
-          <tr>
-            <td class="txt-center font-bold">${escapeHtml(r.code)}</td>
-            <td colspan="2" class="font-bold">${escapeHtml(r.street)}</td>
-            <td class="txt-center">${escapeHtml(r.fromC)}</td>
-            <td class="txt-center">${escapeHtml(r.fromS)}</td>
-            <td class="txt-center">${escapeHtml(r.toC)}</td>
-            <td class="txt-center">${escapeHtml(r.toS)}</td>
-            <td class="txt-center">${escapeHtml(r.r)}</td>
-            <td class="txt-center bg-excel-orange">${escapeHtml(r.rNm)}</td>
-            <td class="txt-center">${escapeHtml(r.a)}</td>
-            <td class="txt-center bg-excel-orange">${escapeHtml(r.aNm)}</td>
-            <td class="txt-center">${escapeHtml(r.cb)}</td>
-            <td class="txt-center bg-excel-orange">${escapeHtml(r.cbNm)}</td>
-            <td class="txt-center font-bold">${escapeHtml(r.pdr)}</td>
-            <td class="txt-center bg-excel-orange font-bold">${escapeHtml(r.nm)}</td>
-            <td style="font-size:6.5pt;">${escapeHtml(r.attention)}</td>
-          </tr>
-        `).join('');
-
-        return `
-          <tr>
-            <td colspan="11" class="dir-cp-banner">${escapeHtml(stop.cp)}</td>
-            <td colspan="2" class="txt-center font-bold bg-excel-yellow">RTA: ${escapeHtml(stop.rta)}</td>
-            <td colspan="3" class="txt-center font-bold bg-excel-peach">Arrêt / Stop #${stop.stopNum}</td>
-          </tr>
-          <tr>
-            <td colspan="16" class="dir-mode-banner">${escapeHtml(stop.mode)}</td>
-          </tr>
-          ${rowsHtml}
-          <tr class="bg-excel-cream font-bold">
-            <td colspan="13" class="txt-right">Arrêt / Stop #${stop.stopNum} Total :</td>
-            <td class="txt-center">${stop.subtotalPdr || 0}</td>
-            <td class="txt-center">${stop.subtotalNm || 0}</td>
-            <td></td>
-          </tr>
-        `;
-      }).join('');
-
-      return `
-        <div class="legal-sheet">
-          <table class="dir-table" style="margin-bottom:4px;">
-            <tr>
-              <td colspan="12" class="dir-header-title">${escapeHtml(route.depotTitle)} - ${escapeHtml(route.routeCode)}</td>
-              <td colspan="3" class="txt-center dir-meta-label">Imprimé / Printed<br/><strong>${escapeHtml(route.printedDate || '2025-11-01')}</strong></td>
-            </tr>
-            <tr>
-              <td colspan="3" class="dir-meta-label">Heure de Début / Start Time</td>
-              <td colspan="2" class="txt-center font-bold bg-excel-yellow">${escapeHtml(route.startTime || '8H00')}</td>
-              <td colspan="3" class="dir-meta-label">Total PDR / POC</td>
-              <td colspan="2" class="txt-center font-bold" style="font-size:9pt;">${route.totalPdr || 0}</td>
-              <td colspan="4" class="bg-excel-red font-bold txt-center">Dangers / Warnings</td>
-              <td class="bg-excel-red font-bold txt-center">${route.hazardsCount || 0}</td>
-            </tr>
-            <tr>
-              <td colspan="3" class="dir-meta-label">Téléphone / Phone</td>
-              <td colspan="2" class="txt-center font-bold">${escapeHtml(route.phone || '450-341-0189')}</td>
-              <td colspan="3" class="dir-meta-label">Clefs / Keys</td>
-              <td colspan="7" class="font-bold">${escapeHtml(route.keys || '')}</td>
-            </tr>
-            <tr>
-              <td colspan="3" class="dir-meta-label">Instructions spéciales</td>
-              <td colspan="12" class="dir-special-banner">${escapeHtml(route.specialInstructions || '')}</td>
-            </tr>
-          </table>
-
-          <table class="dir-table" style="margin-bottom:4px;">
-            <tr class="bg-excel-gray font-bold">
-              <td colspan="15">Ramassage à horaire fixe par le client / Scheduled Customer Pickup</td>
-            </tr>
-            <tr class="bg-excel-yellow font-bold txt-center">
-              <td colspan="5">Compagnie / Company</td>
-              <td colspan="4">Adresse / Address</td>
-              <td>Lun</td>
-              <td>Mar</td>
-              <td>Mer</td>
-              <td>Jeu</td>
-              <td colspan="2">Ven</td>
-            </tr>
-            ${pickupsHtml}
-            <tr class="bg-excel-gray font-bold">
-              <td colspan="15">Levée des BPL / SLB Clearance</td>
-            </tr>
-            ${slbHtml}
-          </table>
-
-          <table class="dir-table" style="margin-bottom:4px;">
-            <tr>
-              <td rowspan="2" colspan="2" class="dir-meta-label txt-center">Surtemps /<br/>OT SPLITS</td>
-              <td class="font-bold">2/4 portions</td>
-              ${renderSplitCells(route.otSplits?.way24, 4)}
-            </tr>
-            <tr>
-              <td class="bg-excel-gold font-bold">3 portions</td>
-              ${renderSplitCells(route.otSplits?.way3, 4)}
-            </tr>
-            <tr>
-              <td rowspan="2" colspan="2" class="dir-meta-label txt-center">NM/CQ<br/>Livraison</td>
-              <td class="font-bold">3 jours / 3 Day</td>
-              ${renderSplitCells(route.otSplits?.day3, 4)}
-            </tr>
-            <tr>
-              <td class="font-bold">4 jours / 4 Day</td>
-              ${renderSplitCells(route.otSplits?.day4, 4)}
-            </tr>
-          </table>
-
-          <table class="dir-table">
-            <thead>
-              <tr class="bg-excel-yellow font-bold txt-center">
-                <th rowspan="2" style="width:6%;">Code<br/>attache</th>
-                <th rowspan="2" colspan="2" style="width:24%;">Rue / Street</th>
-                <th colspan="2" style="width:11%;">De / From</th>
-                <th colspan="2" style="width:11%;">À / To</th>
-                <th colspan="2" style="width:8%;">R</th>
-                <th colspan="2" style="width:8%;">A</th>
-                <th colspan="2" style="width:8%;">C/B</th>
-                <th rowspan="2" style="width:6%;">PDR<br/>Total</th>
-                <th rowspan="2" style="width:6%;">NM/CQ<br/>Total</th>
-                <th rowspan="2" style="width:12%;">Attention</th>
-              </tr>
-              <tr class="bg-excel-yellow font-bold txt-center">
-                <th>Civic</th>
-                <th>Suite</th>
-                <th>Civic</th>
-                <th>Suite</th>
-                <th>R</th>
-                <th>NM</th>
-                <th>A</th>
-                <th>NM</th>
-                <th>C/B</th>
-                <th>NM</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${stopsHtml}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    function renderOnDemandSheetHtml(card) {
-      const sectorsHtml = (card.sectors || []).map(sec => `
-        <div class="ondemand-box">
-          <div class="ondemand-box-title">
-            <span>${escapeHtml(sec.name)}</span>
-            <span>${sec.routes.length} routes</span>
-          </div>
-          <div class="ondemand-routes">
-            ${sec.routes.map(r => `<span class="ondemand-chip ${sec.bg}">${escapeHtml(r)}</span>`).join('')}
-          </div>
-        </div>
-      `).join('');
-
-      return `
-        <div class="legal-sheet">
-          <div class="ondemand-header">
-            <div>
-              <div style="font-size:14pt;font-weight:900;">${escapeHtml(card.title)}</div>
-              <div style="font-size:8.5pt;font-weight:600;margin-top:2px;">${escapeHtml(card.subtitle || '')}</div>
-            </div>
-            <div style="text-align:right;font-size:8pt;font-weight:700;">
-              SAINT-HUBERT LCD<br/>FORMAT LÉGAL 8,5 × 14 PO
-            </div>
-          </div>
-          <div class="ondemand-grid">
-            ${sectorsHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 5. NAVIGATION, ONGLETS & RECHERCHE INSTANTANÉE SUR LES DONNÉES CLOUD
-    // =========================================================================
-    function updateTabCounters() {
-      const pool = getAllItemsPool();
-      const c1 = pool.filter(i => i.depot === 'Aéroport 1' && i.category !== 'sur_demande').length;
-      const c2 = pool.filter(i => i.depot === 'Aéroport 2' && i.category !== 'sur_demande').length;
-      const cOd = pool.filter(i => i.category === 'sur_demande').length;
-
-      document.getElementById('count-aero1').textContent = `(${c1})`;
-      document.getElementById('count-aero2').textContent = `(${c2})`;
-      document.getElementById('count-ondemand').textContent = `(${cOd})`;
-      document.getElementById('count-all').textContent = pool.length;
-    }
-
-    function getAllItemsPool() {
-      return state.cloudDocs;
-    }
-
-    function switchTab(tab) {
-      state.activeTab = tab;
-      ['aero1', 'aero2', 'ondemand', 'all'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (!btn) return;
-        if (t === tab) btn.classList.add('active');
-        else btn.classList.remove('active');
-      });
-
-      const items = getVisibleItems();
-      if (items.length > 0 && !items.some(i => i.id === state.selectedId)) {
-        state.selectedId = items[0].id;
-      }
-      renderSidebar();
-      renderActiveDocument();
-    }
-
-    function handleSearch(val) {
-      state.searchQuery = val.trim().toLowerCase();
-      const clearBtn = document.getElementById('clear-search-btn');
-      if (state.searchQuery) clearBtn.classList.remove('hidden');
-      else clearBtn.classList.add('hidden');
-      renderSidebar();
-    }
-
-    function clearSearch() {
-      document.getElementById('search-input').value = '';
-      handleSearch('');
-    }
-
+// ... existing code ... -->
     function getVisibleItems() {
       const q = state.searchQuery;
       const pool = getAllItemsPool();
@@ -2130,18 +1415,18 @@
     }
 
     function extractPureRouteNumbers(item) {
-      const candidates = [item.sheetName, item.routeCode];
+      const rawName = stripFileExtension(item.fileName || item.sheetName || '');
+      const cleanedName = rawName.replace(/a[ée]roport\s*[12]/gi, ' ');
+      const candidates = [cleanedName, item.routeCode];
       const numbers = new Set();
 
       candidates.forEach(raw => {
         if (!raw) return;
         const str = String(raw).trim();
-        // Extrait uniquement les blocs numériques (en ignorant le nom du fichier Excel et "Aéroport 1/2")
         const matches = str.match(/\d+/g);
         if (matches) {
           matches.forEach(numStr => {
             numbers.add(numStr);
-            // Ajoute aussi sans les zéros initiaux (ex: LC0201 -> 0201 et 201, LC0001 -> 0001 et 1)
             const normalized = String(parseInt(numStr, 10));
             if (normalized !== 'NaN') numbers.add(normalized);
           });
@@ -2152,150 +1437,26 @@
     }
 
     function matchesRouteNumberOnly(item, query) {
-      const digitsOnlyQuery = query.replace(/\D+/g, '');
-      if (!digitsOnlyQuery) return false;
-
-      const normalizedQuery = String(parseInt(digitsOnlyQuery, 10));
-      const routeNumbers = extractPureRouteNumbers(item);
-
-      return routeNumbers.some(num =>
-        num === digitsOnlyQuery ||
-        num === normalizedQuery ||
-        num.startsWith(digitsOnlyQuery) ||
-        num.startsWith(normalizedQuery)
-      );
-    }
-
-    function buildSearchIndex(item) {
-      if (item.searchText) return item.searchText;
-      if (item.presetCard) {
-        return `${item.title} ${item.depot} ${JSON.stringify(item.presetCard.sectors)}`.toLowerCase();
-      }
-      if (item.presetData) {
-        const r = item.presetData;
-        const streets = (r.stops || []).flatMap(s => s.rows.map(row => `${row.street} ${row.rta} ${row.cp} ${row.attention}`)).join(' ');
-        return `${r.routeCode} ${r.shortName} ${r.depotTitle} ${r.keys} ${r.specialInstructions} ${streets}`.toLowerCase();
-      }
-      return `${item.id} ${item.depot} ${item.sheetName} ${item.routeCode} ${item.title} ${item.keys}`.toLowerCase();
-    }
-
-    function renderSidebar() {
-      const container = document.getElementById('route-list-container');
-      const dropdown = document.getElementById('quick-route-select');
-      const items = getVisibleItems();
-
-      dropdown.innerHTML = '<option value="">— Accès rapide (' + items.length + ') —</option>' +
-        items.map(item => {
-          const label = `${item.sheetName || item.routeCode} (${item.depot || ''})`;
-          return `<option value="${item.id}" ${item.id === state.selectedId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-        }).join('');
-
-      if (items.length === 0) {
-        container.innerHTML = `
-          <div style="text-align:center;padding:24px;color:#94a3b8;font-size:12px;border:1px dashed #334155;border-radius:12px;margin:8px;">
-            <p style="font-weight:700;color:#e2e8f0;margin-bottom:6px;">Aucun directoire enregistré</p>
-            <p>Cliquez sur <strong>« Imprimer / Importer Excel → Cloud »</strong> en haut pour sauvegarder vos fichiers dans Firestore.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = items.map(item => {
-        const isSelected = item.id === state.selectedId;
-        const isChecked = state.batchIds.has(item.id);
-        const title = item.sheetName || item.routeCode || item.id;
-        const sub = item.title || item.fileName || '';
-        const pdrBadge = item.totalPdr ? `<span class="pdr-badge">${item.totalPdr} PDR</span>` : '';
-        const depotTag = item.depot === 'Aéroport 2' ? 'Aéro 2' : 'Aéro 1';
-        const cloudTag = (item.gridDataJson || item.gridData) ? `<span class="tag-storage">Firestore</span>` : '';
-
-        return `
-          <div onclick="selectDocument('${item.id}')" class="route-card ${isSelected ? 'selected' : ''}">
-            <input
-              type="checkbox"
-              ${isChecked ? 'checked' : ''}
-              onclick="event.stopPropagation(); toggleBatchItem('${item.id}')"
-              class="route-card-checkbox"
-              title="Inclure dans l'impression en lot"
-            />
-            <div class="route-card-body">
-              <div class="route-card-top">
-                <span class="route-card-title">${escapeHtml(title)}</span>
-                ${pdrBadge}
-              </div>
-              <p class="route-card-sub">${escapeHtml(sub)}</p>
-              <div class="route-card-tags">
-                <span class="tag-depot">${depotTag}</span>
-                ${cloudTag}
-                ${item.keys ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Clés: ${escapeHtml(item.keys)}</span>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-    }
-
-    function selectDocument(id) {
-      state.selectedId = id;
-      renderSidebar();
-      renderActiveDocument();
-    }
-
-    function selectRouteFromDropdown(id) {
-      if (id) selectDocument(id);
-    }
-
-    // =========================================================================
-    // 6. RENDU EXACT DU DIRECTOIRE (FIRESTORE / STORAGE / MODÈLES)
-    // =========================================================================
-    function findItemById(id) {
-      return getAllItemsPool().find(item => item.id === id);
-    }
-
-    async function resolveGridDataForItem(item) {
-      if (item.gridDataJson && typeof item.gridDataJson === 'string') {
-        try {
-          return JSON.parse(item.gridDataJson);
-        } catch (err) {
-          console.error('Erreur désérialisation gridDataJson Firestore:', err);
-          return null;
-        }
-      }
-      if (item.gridData && typeof item.gridData === 'object') {
-        return item.gridData;
-      }
-      return null;
-    }
-
-    async function renderActiveDocument() {
-      const wrapper = document.getElementById('print-pages-wrapper');
-      const badge = document.getElementById('current-route-badge');
-      const item = findItemById(state.selectedId);
-
-      if (!item) {
-        badge.textContent = 'Base Firestore vide (0 document)';
-        wrapper.innerHTML = `
-          <div class="legal-sheet" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#475569;text-align:center;padding:40px;">
-            <div style="font-size:16pt;font-weight:800;color:#0f172a;">Collection Firestore « directoires » prête</div>
-            <div style="font-size:10.5pt;max-width:460px;line-height:1.5;">
-              Aucun directoire n'est actuellement chargé.<br/>
-              Importez vos fichiers Excel (<strong>.xlsx</strong>) via le bouton vert <strong>« Importer Excel → Cloud »</strong> en haut à droite pour les enregistrer automatiquement dans Firestore.
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      badge.textContent = `${item.depot || ''} • ${item.sheetName || item.routeCode} (${item.id})`;
-      wrapper.innerHTML = await renderSingleSheetHtml(item);
-    }
-
+// ... existing code ... -->
     async function renderSingleSheetHtml(item) {
       if (item.gridDataJson || item.gridData) {
         const gridData = await resolveGridDataForItem(item);
-        return `<div class="legal-sheet">${renderGridDataToHtml(item, gridData)}</div>`;
+        let html = `<div class="legal-sheet">${renderGridDataToHtml(item, gridData)}</div>`;
+        if (item.extraSheetsJson) {
+          try {
+            const extras = JSON.parse(item.extraSheetsJson);
+            if (Array.isArray(extras)) {
+              extras.forEach(ex => {
+                if (ex && ex.gridData && ex.gridData.rows && ex.gridData.rows.length > 0) {
+                  html += `<div class="legal-sheet">${renderGridDataToHtml(item, ex.gridData)}</div>`;
+                }
+              });
+            }
+          } catch (e) {
+            console.warn('Feuilles supplémentaires ignorées:', e);
+          }
+        }
+        return html;
       }
       if (item.presetCard) {
         return renderOnDemandSheetHtml(item.presetCard);
@@ -2307,7 +1468,255 @@
     }
 
     // =========================================================================
-    // 7. ZOOM, IMPRESSION SIMPLE, IMPRESSION EN LOT & SUPPRESSION FIRESTORE
+    // 7. EXTRACTION EXCEL (STYLES, FUSIONS, COULEURS) & SAUVEGARDE FIRESTORE
+    // =========================================================================
+    function normalizeHexColor(colorObj) {
+      if (!colorObj) return null;
+      if (colorObj.rgb) {
+        let hex = String(colorObj.rgb).trim().replace(/^#/, '');
+        if (hex.length === 8) hex = hex.slice(2);
+        if (/^[0-9A-Fa-f]{6}$/.test(hex)) return `#${hex.toUpperCase()}`;
+      }
+      return null;
+    }
+
+    function borderSideToCss(side) {
+      if (!side || !side.style) return 'none';
+      const widthMap = {
+        hair: '0.5px solid',
+        thin: '1px solid',
+        medium: '1.5px solid',
+        thick: '2.5px solid',
+        double: '3px double',
+        dotted: '1px dotted',
+        dashed: '1px dashed'
+      };
+      const base = widthMap[side.style] || '1px solid';
+      const color = normalizeHexColor(side.color) || '#000000';
+      return `${base} ${color}`;
+    }
+
+    function extractCompactGridData(ws) {
+      if (!ws || !ws['!ref']) return { colWidths: [], merges: [], rows: [] };
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const maxR = Math.min(range.e.r, 450);
+      const maxC = Math.min(range.e.c, 35);
+
+      const colsMeta = ws['!cols'] || [];
+      const colWidths = [];
+      for (let c = range.s.c; c <= maxC; c++) {
+        const w = (colsMeta[c] && (colsMeta[c].wch || colsMeta[c].wpx / 7)) || 8.5;
+        colWidths.push(Math.max(1.5, Math.min(w, 60)));
+      }
+
+      const merges = (ws['!merges'] || [])
+        .filter(m => m.s.r <= maxR && m.s.c <= maxC)
+        .map(m => ({
+          sr: m.s.r - range.s.r,
+          sc: m.s.c - range.s.c,
+          er: Math.min(m.e.r, maxR) - range.s.r,
+          ec: Math.min(m.e.c, maxC) - range.s.c
+        }));
+
+      const rowsMeta = ws['!rows'] || [];
+      const rows = [];
+
+      for (let r = range.s.r; r <= maxR; r++) {
+        const rowCells = [];
+        let hasContent = false;
+
+        for (let c = range.s.c; c <= maxC; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          const cell = ws[addr];
+          if (!cell) {
+            rowCells.push(null);
+            continue;
+          }
+
+          let textVal = '';
+          if (cell.w !== undefined && cell.w !== null) textVal = String(cell.w);
+          else if (cell.v !== undefined && cell.v !== null) {
+            textVal = cell.v instanceof Date ? cell.v.toLocaleDateString('fr-CA') : String(cell.v);
+          }
+
+          const s = cell.s || {};
+          const fgFill = s.fill && s.fill.patternType !== 'none' ? normalizeHexColor(s.fill.fgColor) : null;
+          const fontColor = s.font ? normalizeHexColor(s.font.color) : null;
+          const bold = !!(s.font && s.font.bold);
+          const italic = !!(s.font && s.font.italic);
+          const fs = (s.font && s.font.sz) ? Number(s.font.sz) : null;
+
+          let align = null;
+          if (s.alignment && s.alignment.horizontal) {
+            const h = s.alignment.horizontal[0];
+            if (['l', 'c', 'r', 'j'].includes(h)) align = h;
+          }
+          let vAlign = null;
+          if (s.alignment && s.alignment.vertical) {
+            const v = s.alignment.vertical[0];
+            if (['t', 'c', 'm', 'b'].includes(v)) vAlign = v;
+          }
+
+          let bd = null;
+          if (s.border) {
+            bd = [
+              borderSideToCss(s.border.top),
+              borderSideToCss(s.border.right),
+              borderSideToCss(s.border.bottom),
+              borderSideToCss(s.border.left)
+            ];
+          }
+
+          if (textVal || fgFill || bd) hasContent = true;
+
+          const compactCell = {};
+          if (textVal) compactCell.v = textVal;
+          if (fgFill && fgFill !== '#FFFFFF') compactCell.bg = fgFill;
+          if (fontColor && fontColor !== '#000000') compactCell.fg = fontColor;
+          if (bold) compactCell.b = 1;
+          if (italic) compactCell.i = 1;
+          if (fs) compactCell.fs = fs;
+          if (align) compactCell.a = align;
+          if (vAlign) compactCell.va = vAlign;
+          if (bd) compactCell.bd = bd;
+
+          rowCells.push(Object.keys(compactCell).length > 0 ? compactCell : null);
+        }
+
+        const rHeight = (rowsMeta[r] && rowsMeta[r].hpt) ? Number(rowsMeta[r].hpt) : 0;
+        rows.push({ h: rHeight, c: hasContent ? rowCells : [] });
+      }
+
+      while (rows.length > 0 && rows[rows.length - 1].c.length === 0) {
+        rows.pop();
+      }
+
+      return { colWidths, merges, rows };
+    }
+
+    function extractSheetMetadata(ws, displayFileName, depotLabel, originalFileName) {
+      let fullText = `${displayFileName} ${originalFileName}`;
+      let totalPdr = '';
+      let keys = '';
+      let startTime = '';
+      let specialInstructions = '';
+
+      if (ws && ws['!ref']) {
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const maxR = Math.min(range.e.r, 45);
+        const maxC = Math.min(range.e.c, 22);
+        for (let r = range.s.r; r <= maxR; r++) {
+          for (let c = range.s.c; c <= maxC; c++) {
+            const cell = ws[XLSX.utils.encode_cell({ r, c })];
+            if (!cell || cell.v === undefined || cell.v === null) continue;
+            const val = String(cell.w ?? cell.v).trim();
+            if (!val) continue;
+            fullText += ' ' + val;
+
+            if (/^\d{3,4}$/.test(val) && !totalPdr && r <= 5 && c >= 10) totalPdr = val;
+            if (/^\d{4,5}(,\s*\d{4,5})+/.test(val) && !keys) keys = val;
+            if (/^\d{1,2}[hH]\d{2}$/.test(val) && !startTime) startTime = val;
+          }
+        }
+      }
+
+      const numMatch = displayFileName.match(/\d+/);
+      const routeCode = numMatch ? numMatch[0] : displayFileName;
+      const isOnDemand = /sur\s*demande/i.test(displayFileName);
+
+      return {
+        routeCode,
+        startTime,
+        totalPdr,
+        keys,
+        specialInstructions,
+        category: isOnDemand ? 'sur_demande' : 'route',
+        searchText: fullText.toLowerCase()
+      };
+    }
+
+    async function savePayloadsToFirestoreAndStorage(payloads, selectedDepot = '') {
+      const total = payloads.length;
+      const CHUNK_SIZE = 10;
+      let processed = 0;
+      let compactedCount = 0;
+
+      try {
+        for (let i = 0; i < total; i += CHUNK_SIZE) {
+          const chunk = payloads.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
+
+          for (const item of chunk) {
+            let finalGridData = item.gridData;
+            let gridJsonStr = JSON.stringify(finalGridData);
+            let byteLength = new TextEncoder().encode(gridJsonStr).length;
+
+            if (byteLength > FIRESTORE_MAX_DOC_BYTES && finalGridData && Array.isArray(finalGridData.rows)) {
+              const trimmedRows = [...finalGridData.rows];
+              while (trimmedRows.length > 0 && (!trimmedRows[trimmedRows.length - 1].c || trimmedRows[trimmedRows.length - 1].c.length === 0)) {
+                trimmedRows.pop();
+              }
+              finalGridData = { ...finalGridData, rows: trimmedRows };
+              gridJsonStr = JSON.stringify(finalGridData);
+              byteLength = new TextEncoder().encode(gridJsonStr).length;
+              compactedCount++;
+            }
+
+            let extraSheetsJson = '';
+            if (item.extraSheets && item.extraSheets.length > 0) {
+              const candidateExtra = JSON.stringify(item.extraSheets);
+              if (byteLength + new TextEncoder().encode(candidateExtra).length < FIRESTORE_MAX_DOC_BYTES) {
+                extraSheetsJson = candidateExtra;
+              }
+            }
+
+            const docRef = doc(db, 'directoires', item.id);
+            const firestoreRecord = {
+              id: item.id,
+              depot: item.depot,
+              fileName: item.fileName,
+              sheetName: item.sheetName,
+              routeCode: item.routeCode,
+              title: item.title,
+              startTime: item.startTime,
+              totalPdr: item.totalPdr,
+              keys: item.keys,
+              specialInstructions: item.specialInstructions,
+              category: item.category,
+              searchText: item.searchText,
+              gridDataJson: gridJsonStr,
+              extraSheetsJson: extraSheetsJson,
+              gridData: null,
+              updatedAt: serverTimestamp()
+            };
+
+            batch.set(docRef, firestoreRecord);
+          }
+
+          await batch.commit();
+          processed += chunk.length;
+          const pct = Math.round((processed / total) * 100);
+          setUploadProgress(
+            true,
+            `Sauvegarde dans ${selectedDepot || 'Firestore'} : ${processed} / ${total} fichier(s)...`,
+            pct
+          );
+        }
+
+        setUploadProgress(false);
+        setFirebaseStatus('online', `Cloud synchronisé (${state.cloudDocs.length} docs)`);
+        const extraMsg = compactedCount > 0 ? ` (${compactedCount} optimisé(s))` : '';
+        showToast(`${total} fichier(s) sauvegardé(s) dans ${selectedDepot || 'Firestore'} selon leur nom de fichier${extraMsg} !`);
+      } catch (err) {
+        console.error('Erreur sauvegarde Firestore:', err);
+        setUploadProgress(false);
+        setFirebaseStatus('error', 'Erreur sauvegarde Firestore');
+        showToast('Erreur lors de la sauvegarde dans Firestore : ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // 8. ZOOM, IMPRESSION SIMPLE, IMPRESSION EN LOT & MODALES FIRESTORE
     // =========================================================================
     function changeZoom(delta) {
       state.zoom = Math.min(1.4, Math.max(0.6, +(state.zoom + delta).toFixed(2)));
@@ -2365,11 +1774,12 @@
       } else {
         listEl.innerHTML = ids.map((id, idx) => {
           const item = findItemById(id);
-          const name = item ? `${item.sheetName || item.routeCode} (${item.depot || ''})` : id;
+          const title = item ? (item.sheetName || item.routeCode || item.id) : id;
+          const depot = item ? (item.depot || '') : '';
           return `
             <div class="batch-item-row">
-              <span><strong>#${idx + 1}</strong> — ${escapeHtml(name)}</span>
-              <button onclick="toggleBatchItem('${id}'); openBatchPrintModal(); renderSidebar();" style="color:#f87171;font-size:11px;">Retirer</button>
+              <span><strong>${idx + 1}.</strong> ${escapeHtml(title)} <span style="color:#94a3b8;">(${escapeHtml(depot)})</span></span>
+              <button onclick="toggleBatchItem('${id}'); openBatchPrintModal(); renderSidebar();" style="color:#f87171;font-weight:700;">✕</button>
             </div>
           `;
         }).join('');
@@ -2385,37 +1795,30 @@
     function clearBatchSelection() {
       state.batchIds.clear();
       document.getElementById('batch-count').textContent = '0';
-      renderSidebar();
       openBatchPrintModal();
+      renderSidebar();
     }
 
     async function executeBatchPrint() {
       const ids = Array.from(state.batchIds);
       if (ids.length === 0) {
-        showToast('Veuillez cocher au moins un itinéraire pour le lot.');
+        showToast('Aucun directoire sélectionné dans le lot.');
         return;
       }
       closeBatchPrintModal();
-      showToast(`Préparation de ${ids.length} directoire(s) pour impression...`);
-
       const wrapper = document.getElementById('print-pages-wrapper');
       const prevTransform = wrapper.style.transform;
       wrapper.style.transform = 'none';
 
-      const htmlParts = [];
+      let combinedHtml = '';
       for (const id of ids) {
         const item = findItemById(id);
-        if (item) {
-          htmlParts.push(await renderSingleSheetHtml(item));
-        }
+        if (item) combinedHtml += await renderSingleSheetHtml(item);
       }
-      wrapper.innerHTML = htmlParts.join('');
-
-      setTimeout(async () => {
-        window.print();
-        wrapper.style.transform = prevTransform;
-        await renderActiveDocument();
-      }, 200);
+      wrapper.innerHTML = combinedHtml;
+      window.print();
+      wrapper.style.transform = prevTransform;
+      await renderActiveDocument();
     }
 
     function openDeleteDepotModal() {
@@ -2427,39 +1830,32 @@
       document.getElementById('cloud-manage-modal').classList.add('hidden');
     }
 
-    async function deleteDocumentAndStorage(item) {
-      if (!item) return;
-      await deleteDoc(doc(db, 'directoires', item.id));
-    }
-
     async function deleteCurrentDocumentFromCloud() {
-      const item = findItemById(state.selectedId);
-      if (!item) return;
       closeDeleteDepotModal();
+      if (!state.selectedId) {
+        showToast('Aucun directoire sélectionné à supprimer.');
+        return;
+      }
       try {
-        setFirebaseStatus('syncing', 'Suppression...');
-        await deleteDocumentAndStorage(item);
-        state.batchIds.delete(item.id);
+        await deleteDoc(doc(db, 'directoires', state.selectedId));
+        state.batchIds.delete(state.selectedId);
         document.getElementById('batch-count').textContent = state.batchIds.size;
-        showToast(`Document "${item.sheetName || item.id}" supprimé de Firestore.`);
+        showToast(`Document "${state.selectedId}" supprimé de Firestore.`);
       } catch (err) {
         console.error(err);
-        showToast('Erreur suppression : ' + err.message);
+        showToast('Erreur suppression du document : ' + err.message);
       }
     }
 
     async function deleteDepotFromCloud(depotName) {
       closeDeleteDepotModal();
-      const targets = state.cloudDocs.filter(d => d.depot === depotName);
-      if (targets.length === 0) {
-        showToast(`Aucun document trouvé pour ${depotName}.`);
-        return;
-      }
-
       try {
-        setFirebaseStatus('syncing', `Suppression ${depotName}...`);
-        setUploadProgress(true, `Suppression de ${targets.length} documents (${depotName})...`, 20);
-
+        const targets = state.cloudDocs.filter(d => d.depot === depotName);
+        if (targets.length === 0) {
+          showToast(`Aucun document trouvé pour "${depotName}".`);
+          return;
+        }
+        setUploadProgress(true, `Suppression de ${targets.length} document(s) de "${depotName}"...`, 30);
         const CHUNK_SIZE = 25;
         for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
           const chunk = targets.slice(i, i + CHUNK_SIZE);
@@ -2467,7 +1863,6 @@
           chunk.forEach(item => batch.delete(doc(db, 'directoires', item.id)));
           await batch.commit();
         }
-
         setUploadProgress(false);
         showToast(`${targets.length} document(s) de "${depotName}" supprimés de Firestore.`);
       } catch (err) {
@@ -2475,6 +1870,20 @@
         setUploadProgress(false);
         showToast('Erreur suppression du dépôt : ' + err.message);
       }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-message');
+      if (!box || !msgEl) return;
+      msgEl.textContent = message;
+      box.classList.remove('hidden');
+      lucide.createIcons();
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 4200);
     }
 
     Object.assign(window, {
@@ -2496,7 +1905,9 @@
       openDeleteDepotModal,
       closeDeleteDepotModal,
       deleteCurrentDocumentFromCloud,
-      deleteDepotFromCloud
+      deleteDepotFromCloud,
+      cancelImportDepotSelection,
+      confirmImportToDepot
     });
   </script>
 </body>
