@@ -1778,7 +1778,7 @@
     }
 
     // =========================================================================
-    // 5. RENDU EXACT DE LA FEUILLE EXCEL (COULEURS, BORDURES, FUSIONS)
+    // 5. RENDU EXACT DE LA FEUILLE EXCEL (TIERS ROSE/BLEU/ORANGE, BORDURES)
     // =========================================================================
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1854,25 +1854,43 @@
             .join(' ')
             .toUpperCase();
 
-          // Détection sémantique de la ligne du directoire Postes Canada pour restituer les couleurs officielles
+          // Détection sémantique des lignes du directoire Postes Canada
           const isMainTitleRow = rIdx <= 2 && rowTextJoined.includes('SAINT-HUBERT');
           const isHazardsRow = rowTextJoined.includes('HAZARDS') || rowTextJoined.includes('DANGERS ET AVERTISSEMENTS');
           const isSpecialInstrRow = rowTextJoined.includes('INSTRUCTIONS SPÉCIALES') || rowTextJoined.includes('SPECIAL INSTRUCTIONS');
           const is3WayRow = rowTextJoined.includes('3 PORTIONS') || rowTextJoined.includes('3 WAY');
           const is3DayRow = rowTextJoined.includes('3 JOURS') || rowTextJoined.includes('3 DAY');
-          const is24WayOr4DayRow = rowTextJoined.includes('2/4 PORTIONS') || rowTextJoined.includes('2/4 WAY') || rowTextJoined.includes('4 JOURS') || rowTextJoined.includes('4 DAY');
+          const is24WayOr4DayRow =
+            rowTextJoined.includes('2/4 PORTIONS') ||
+            rowTextJoined.includes('2/4 WAY') ||
+            rowTextJoined.includes('4 JOURS') ||
+            rowTextJoined.includes('4 DAY');
           const isColumnHeaderRow =
             (rowTextJoined.includes('RTA') || rowTextJoined.includes('FSA') || rowTextJoined.includes('CIVIC')) &&
             (rowTextJoined.includes('RUE') || rowTextJoined.includes('STREET') || rowTextJoined.includes('SUITE') || rowTextJoined.includes('NM/CQ'));
-          const isStopTotalRow = rowTextJoined.includes('ARRÊT /STOP TOTAL') || rowTextJoined.includes('ARRÊT / STOP TOTAL') || rowTextJoined.includes('STOP TOTAL');
-          const isReturnDepotRow = rowTextJoined.includes('RETOUR AU BUREAU') || rowTextJoined.includes('RETURN TO DEPOT') || rowTextJoined.includes('RETURN TO DÉPÔT');
-          const isModeRow = rowTextJoined.includes('EN VÉHICULE') || rowTextJoined.includes('STOP AND GO') || rowTextJoined.includes('À PIED') || rowTextJoined.includes('FOOT') || rowTextJoined.includes('RURAL') || rowTextJoined.includes('CMB');
+          const isStopTotalRow =
+            rowTextJoined.includes('ARRÊT /STOP TOTAL') ||
+            rowTextJoined.includes('ARRÊT / STOP TOTAL') ||
+            rowTextJoined.includes('STOP TOTAL');
+          const isReturnDepotRow =
+            rowTextJoined.includes('RETOUR AU BUREAU') ||
+            rowTextJoined.includes('RETURN TO DEPOT') ||
+            rowTextJoined.includes('RETURN TO DÉPÔT');
+          const isModeRow =
+            rowTextJoined.includes('EN VÉHICULE') ||
+            rowTextJoined.includes('STOP AND GO') ||
+            rowTextJoined.includes('À PIED') ||
+            rowTextJoined.includes('FOOT') ||
+            rowTextJoined.includes('RURAL') ||
+            rowTextJoined.includes('CMB');
           const isPickupOrSlbHeader =
             rowTextJoined.includes('RAMASSAGE À HORAIRE FIXE') ||
             rowTextJoined.includes('LEVÉE DES BPL') ||
             rowTextJoined.includes('SLB CLEARANCE') ||
             rowTextJoined.includes('COMPAGNIE / COMPANY');
 
+          // Suivi du tier courant sur la ligne "3 jours / 3 Day" (1 = Orange, 2 = Rose, 3 = Bleu)
+          let active3DayTier = 0;
           let tds = '';
 
           for (let cIdx = 0; cIdx < numCols; cIdx++) {
@@ -1892,59 +1910,107 @@
             const styles = [];
             const cssClasses = [];
 
-            // Attribution automatique des classes CSS officielles fidèles aux classeurs Excel originaux
-            const hasExplicitBg = !!(cell && cell.bg && cell.bg !== '#FFFFFF');
+            // Ignorer le blanc par défaut (#FFFFFF) afin qu'il ne masque jamais les tiers rose, bleu et orange
+            const nonWhiteBg = cell && cell.bg && cell.bg !== '#FFFFFF' ? cell.bg : null;
+            const hasExplicitBg = !!nonWhiteBg;
+            let semanticColored = false;
+
+            if (is3DayRow) {
+              if (upperVal === '1') active3DayTier = 1;
+              else if (upperVal === '2') active3DayTier = 2;
+              else if (upperVal === '3') active3DayTier = 3;
+            }
 
             if (isMainTitleRow && upperVal.includes('SAINT-HUBERT')) {
               cssClasses.push('dir-title-banner');
+              semanticColored = true;
             } else if (isHazardsRow && (upperVal.includes('HAZARD') || upperVal.includes('DANGER') || /^\d+$/.test(upperVal))) {
-              if (!hasExplicitBg) cssClasses.push('dir-hazard-red');
+              if (!hasExplicitBg) {
+                cssClasses.push('dir-hazard-red');
+                semanticColored = true;
+              }
             } else if (isSpecialInstrRow && cIdx >= 4 && rawText && !upperVal.includes('INSTRUCTIONS SPÉCIALES')) {
-              if (!hasExplicitBg) cssClasses.push('dir-special-red');
-            } else if (is3WayRow && !hasExplicitBg) {
-              if (upperVal.includes('3 PORTIONS') || upperVal.includes('3 WAY') || ['1', '2', '3'].includes(upperVal)) {
+              if (!hasExplicitBg) {
+                cssClasses.push('dir-special-red');
+                semanticColored = true;
+              }
+            } else if (is3WayRow) {
+              if (!hasExplicitBg && (upperVal.includes('3 PORTIONS') || upperVal.includes('3 WAY') || ['1', '2', '3'].includes(upperVal))) {
                 cssClasses.push('dir-split-gold');
+                semanticColored = true;
               } else if (rawText) {
                 cssClasses.push('dir-cell-bordered');
               }
-            } else if (is3DayRow && !hasExplicitBg) {
-              if (upperVal === '1') cssClasses.push('dir-split-orange');
-              else if (upperVal === '2') cssClasses.push('dir-split-pink');
-              else if (upperVal === '3') cssClasses.push('dir-split-blue');
-              else if (rawText) cssClasses.push('dir-cell-bordered');
-            } else if (is24WayOr4DayRow && rawText && !hasExplicitBg) {
-              if (upperVal === '4') cssClasses.push('dir-split-green');
-              else cssClasses.push('dir-cell-bordered');
+            } else if (is3DayRow) {
+              if (!hasExplicitBg && (upperVal === '1' || (active3DayTier === 1 && rawText && !upperVal.includes('3 JOURS') && !upperVal.includes('3 DAY')))) {
+                cssClasses.push('dir-split-orange');
+                semanticColored = true;
+              } else if (!hasExplicitBg && (upperVal === '2' || (active3DayTier === 2 && rawText))) {
+                cssClasses.push('dir-split-pink');
+                semanticColored = true;
+              } else if (!hasExplicitBg && (upperVal === '3' || (active3DayTier === 3 && rawText))) {
+                cssClasses.push('dir-split-blue');
+                semanticColored = true;
+              } else if (rawText) {
+                cssClasses.push('dir-cell-bordered');
+              }
+            } else if (is24WayOr4DayRow && rawText) {
+              if (!hasExplicitBg && upperVal === '4') {
+                cssClasses.push('dir-split-green');
+                semanticColored = true;
+              } else {
+                cssClasses.push('dir-cell-bordered');
+              }
             } else if (isColumnHeaderRow && !hasExplicitBg) {
               cssClasses.push('dir-table-header-yellow');
+              semanticColored = true;
             } else if (isPickupOrSlbHeader && rawText && !hasExplicitBg) {
               cssClasses.push('dir-section-header');
+              semanticColored = true;
             } else if (isStopTotalRow && !hasExplicitBg) {
               cssClasses.push('dir-total-cream');
+              semanticColored = true;
             } else if (isReturnDepotRow && rawText && !hasExplicitBg) {
               cssClasses.push('dir-return-alert');
+              semanticColored = true;
             } else if (isModeRow && rawText && !hasExplicitBg) {
               cssClasses.push('dir-mode-banner');
+              semanticColored = true;
             } else if (rawText) {
               if (cIdx === 0 && (upperVal.includes('LONGUEUIL') || upperVal.includes('SAINT-HUBERT') || upperVal.includes('CP ') || upperVal.includes('RPO '))) {
-                if (!hasExplicitBg) cssClasses.push('dir-rpo-banner');
+                if (!hasExplicitBg) {
+                  cssClasses.push('dir-rpo-banner');
+                  semanticColored = true;
+                }
               } else if (cIdx === 3 && /^\d+$/.test(upperVal) && rIdx >= 9) {
-                if (!hasExplicitBg) cssClasses.push('dir-stop-peach');
+                if (!hasExplicitBg) {
+                  cssClasses.push('dir-stop-peach');
+                  semanticColored = true;
+                }
               } else if ([14, 16, 18, 20].includes(cIdx) && /^\d+$/.test(upperVal) && rIdx >= 11) {
-                if (!hasExplicitBg) cssClasses.push('dir-nmcq-orange');
+                if (!hasExplicitBg) {
+                  cssClasses.push('dir-nmcq-orange');
+                  semanticColored = true;
+                }
               } else if (rIdx <= 8 && (upperVal.includes('HEURE') || upperVal.includes('TOTAL') || upperVal.includes('TÉLÉPHONE') || upperVal.includes('CLEFS') || upperVal.includes('SURTEMPS') || upperVal.includes('LIVRAISON'))) {
-                if (!hasExplicitBg) cssClasses.push('dir-meta-label');
+                if (!hasExplicitBg) {
+                  cssClasses.push('dir-meta-label');
+                  semanticColored = true;
+                }
               } else {
                 cssClasses.push('dir-cell-bordered');
               }
             }
 
             if (cell) {
-              if (cell.bg) {
-                styles.push(`background:${cell.bg} !important`);
-                styles.push(`background-color:${cell.bg} !important`);
+              if (nonWhiteBg) {
+                styles.push(`background:${nonWhiteBg} !important`);
+                styles.push(`background-color:${nonWhiteBg} !important`);
+              } else if (cell.bg === '#FFFFFF' && !semanticColored) {
+                styles.push('background-color:#FFFFFF');
               }
-              if (cell.fg) {
+
+              if (cell.fg && !semanticColored) {
                 styles.push(`color:${cell.fg} !important`);
               }
               if (cell.fn) {
@@ -2166,7 +2232,6 @@
       // 1. Vérifier fgColor en priorité (format standard Excel)
       const fg = normalizeHexColor(fillObj.fgColor);
       if (fg) {
-        // Ignorer le noir pur par défaut uniquement si ce n'est pas un remplissage solide explicite
         if (fg === '#000000' && fillObj.patternType && fillObj.patternType !== 'solid') {
           // passer à bgColor
         } else {
@@ -2285,9 +2350,12 @@
             const v = s.alignment.vertical[0];
             if (['t', 'c', 'm', 'b'].includes(v)) vAlign = v;
           }
-          const wrapText = s.alignment && typeof s.alignment.wrapText === 'boolean'
-            ? (s.alignment.wrapText ? 1 : 0)
-            : null;
+          const wrapText =
+            s.alignment && typeof s.alignment.wrapText === 'boolean'
+              ? s.alignment.wrapText
+                ? 1
+                : 0
+              : null;
 
           let bd = null;
           if (s.border) {
@@ -2322,7 +2390,11 @@
 
         const rowInfo = rowsMeta[r];
         const rHeight = rowInfo
-          ? (typeof rowInfo.hpt === 'number' ? rowInfo.hpt : (typeof rowInfo.hpx === 'number' ? rowInfo.hpx * 0.75 : 0))
+          ? typeof rowInfo.hpt === 'number'
+            ? rowInfo.hpt
+            : typeof rowInfo.hpx === 'number'
+            ? rowInfo.hpx * 0.75
+            : 0
           : 0;
         rows.push({ h: rHeight, c: hasContent ? rowCells : [] });
       }
