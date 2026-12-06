@@ -1243,9 +1243,36 @@
       return String(fileName || '').replace(/\.(xlsx|xls|xlsm|csv)$/i, '').trim();
     }
 
-    function normalizeDocId(depotLabel, fileBaseName) {
+    function extractLcNumberFromWorksheet(ws, fallbackName) {
+      if (ws && ws['!ref']) {
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const maxR = Math.min(range.e.r, 15);
+        const maxC = Math.min(range.e.c, 22);
+        for (let r = range.s.r; r <= maxR; r++) {
+          for (let c = range.s.c; c <= maxC; c++) {
+            const cell = ws[XLSX.utils.encode_cell({ r, c })];
+            if (!cell || (cell.v === undefined && cell.w === undefined)) continue;
+            const text = String(cell.w ?? cell.v).trim();
+            if (!text) continue;
+            // Recherche explicite d'un code LC (ex: LC0001, LC0201, LC 0090TP)
+            const lcMatch = text.match(/\b(LC\s*\d+[A-Z0-9]*)\b/i);
+            if (lcMatch) {
+              return lcMatch[1].replace(/\s+/g, '').toUpperCase();
+            }
+          }
+        }
+      }
+      // Repli si le nom du fichier contient déjà LCxxxx
+      const fileLcMatch = String(fallbackName || '').match(/\b(LC\s*\d+[A-Z0-9]*)\b/i);
+      if (fileLcMatch) {
+        return fileLcMatch[1].replace(/\s+/g, '').toUpperCase();
+      }
+      return '';
+    }
+
+    function normalizeDocId(depotLabel, identifierName) {
       const prefix = depotLabel === 'Aéroport 2' ? 'aero2' : 'aero1';
-      const cleanName = String(fileBaseName || 'fichier')
+      const cleanName = String(identifierName || 'fichier')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
@@ -1350,13 +1377,17 @@
           });
 
           const fileBaseName = stripFileExtension(file.name);
-          const docId = normalizeDocId(depotLabel, fileBaseName);
           const sheetNames = wb.SheetNames || [];
           const primarySheetName = sheetNames[0] || fileBaseName;
           const primaryWs = wb.Sheets[primarySheetName];
 
+          // Extraction du numéro LC contenu dans le fichier Excel original
+          const lcNumber = extractLcNumberFromWorksheet(primaryWs, fileBaseName);
+          const savedTitle = lcNumber || fileBaseName;
+          const docId = normalizeDocId(depotLabel, savedTitle);
+
           const primaryGrid = extractCompactGridData(primaryWs);
-          const meta = extractSheetMetadata(primaryWs, fileBaseName, depotLabel, file.name);
+          const meta = extractSheetMetadata(primaryWs, savedTitle, depotLabel, file.name, lcNumber);
 
           const extraSheets = [];
           for (let sIdx = 1; sIdx < sheetNames.length; sIdx++) {
@@ -1371,10 +1402,12 @@
           payloads.push({
             id: docId,
             depot: depotLabel,
-            fileName: fileBaseName,
-            sheetName: fileBaseName,
+            fileName: savedTitle,
+            originalFileName: fileBaseName,
+            lcNumber: lcNumber,
+            sheetName: savedTitle,
             routeCode: meta.routeCode,
-            title: fileBaseName,
+            title: savedTitle,
             startTime: meta.startTime,
             totalPdr: meta.totalPdr,
             keys: meta.keys,
@@ -1500,9 +1533,9 @@
     }
 
     function extractPureRouteNumbers(item) {
-      const rawName = stripFileExtension(item.fileName || item.sheetName || '');
+      const rawName = stripFileExtension(item.lcNumber || item.fileName || item.sheetName || '');
       const cleanedName = rawName.replace(/a[ée]roport\s*[12]/gi, ' ');
-      const candidates = [cleanedName, item.routeCode];
+      const candidates = [item.lcNumber, cleanedName, item.routeCode];
       const numbers = new Set();
 
       candidates.forEach((raw) => {
@@ -1564,11 +1597,12 @@
         .map((item) => {
           const isSelected = item.id === state.selectedId;
           const isChecked = state.batchIds.has(item.id);
-          const displayTitle = item.fileName || item.sheetName || item.routeCode || item.id;
+          const displayTitle = item.lcNumber || item.fileName || item.sheetName || item.routeCode || item.id;
           const pdrBadge = item.totalPdr
             ? `<span class="pdr-badge">${escapeHtml(item.totalPdr)} PDR</span>`
             : '';
           const subLine = [
+            item.originalFileName && item.originalFileName !== displayTitle ? `Fichier: ${item.originalFileName}` : '',
             item.startTime ? `Départ: ${item.startTime}` : '',
             item.keys ? `Clefs: ${item.keys}` : ''
           ]
@@ -1646,7 +1680,7 @@
       (gridData.merges || []).forEach((m) => {
         const rowspan = m.er - m.sr + 1;
         const colspan = m.ec - m.sc + 1;
-        mergeMap.set(`${m.sr}:${m.sc}`, { rowspan, colspan });
+        mergeMap.set(`${m.sr}:${m.sc}`, { rowspan, colspan, er: m.er, ec: m.ec });
         for (let r = m.sr; r <= m.er; r++) {
           for (let c = m.sc; c <= m.ec; c++) {
             if (r === m.sr && c === m.sc) continue;
@@ -1704,11 +1738,36 @@
                 const vAlignMap = { t: 'top', c: 'middle', m: 'middle', b: 'bottom' };
                 if (vAlignMap[cell.va]) styles.push(`vertical-align:${vAlignMap[cell.va]}`);
               }
-              if (Array.isArray(cell.bd)) {
-                styles.push(`border-top:${cell.bd[0] || 'none'}`);
-                styles.push(`border-right:${cell.bd[1] || 'none'}`);
-                styles.push(`border-bottom:${cell.bd[2] || 'none'}`);
-                styles.push(`border-left:${cell.bd[3] || 'none'}`);
+              if (cell.w === 0) {
+                styles.push('white-space:nowrap');
+              } else {
+                styles.push('white-space:normal');
+              }
+
+              // Récupération des bordures complètes (y compris bordures droite/bas sur cellules fusionnées)
+              let topBd = Array.isArray(cell.bd) ? cell.bd[0] : 'none';
+              let rightBd = Array.isArray(cell.bd) ? cell.bd[1] : 'none';
+              let bottomBd = Array.isArray(cell.bd) ? cell.bd[2] : 'none';
+              let leftBd = Array.isArray(cell.bd) ? cell.bd[3] : 'none';
+
+              if (merge) {
+                const rightEdgeRow = gridData.rows[rIdx];
+                const rightEdgeCell = rightEdgeRow && rightEdgeRow.c ? rightEdgeRow.c[merge.ec] : null;
+                if (rightEdgeCell && Array.isArray(rightEdgeCell.bd) && rightEdgeCell.bd[1] !== 'none') {
+                  rightBd = rightEdgeCell.bd[1];
+                }
+                const bottomEdgeRow = gridData.rows[merge.er];
+                const bottomEdgeCell = bottomEdgeRow && bottomEdgeRow.c ? bottomEdgeRow.c[cIdx] : null;
+                if (bottomEdgeCell && Array.isArray(bottomEdgeCell.bd) && bottomEdgeCell.bd[2] !== 'none') {
+                  bottomBd = bottomEdgeCell.bd[2];
+                }
+              }
+
+              if (topBd !== 'none' || rightBd !== 'none' || bottomBd !== 'none' || leftBd !== 'none') {
+                styles.push(`border-top:${topBd}`);
+                styles.push(`border-right:${rightBd}`);
+                styles.push(`border-bottom:${bottomBd}`);
+                styles.push(`border-left:${leftBd}`);
               }
             }
 
@@ -1979,6 +2038,7 @@
             const v = s.alignment.vertical[0];
             if (['t', 'c', 'm', 'b'].includes(v)) vAlign = v;
           }
+          const wrapText = s.alignment && s.alignment.wrapText === false ? 0 : 1;
 
           let bd = null;
           if (s.border) {
@@ -2004,6 +2064,7 @@
           if (fn && fn !== 'Calibri' && fn !== 'Arial') compactCell.fn = fn;
           if (align) compactCell.a = align;
           if (vAlign) compactCell.va = vAlign;
+          if (wrapText === 0) compactCell.w = 0;
           if (bd) compactCell.bd = bd;
 
           rowCells.push(Object.keys(compactCell).length > 0 ? compactCell : null);
@@ -2020,8 +2081,8 @@
       return { colWidths, merges, rows };
     }
 
-    function extractSheetMetadata(ws, displayFileName, depotLabel, originalFileName) {
-      let fullText = `${displayFileName} ${originalFileName}`;
+    function extractSheetMetadata(ws, displayFileName, depotLabel, originalFileName, lcNumber = '') {
+      let fullText = `${lcNumber} ${displayFileName} ${originalFileName}`;
       let totalPdr = '';
       let keys = '';
       let startTime = '';
@@ -2046,9 +2107,10 @@
         }
       }
 
-      const numMatch = displayFileName.match(/\d+/);
-      const routeCode = numMatch ? numMatch[0] : displayFileName;
-      const isOnDemand = /sur\s*demande/i.test(displayFileName);
+      const sourceForNum = lcNumber || displayFileName;
+      const numMatch = sourceForNum.match(/\d+/);
+      const routeCode = numMatch ? numMatch[0] : sourceForNum;
+      const isOnDemand = /sur\s*demande/i.test(`${displayFileName} ${originalFileName}`);
 
       return {
         routeCode,
@@ -2104,6 +2166,8 @@
               id: item.id,
               depot: item.depot,
               fileName: item.fileName,
+              originalFileName: item.originalFileName || item.fileName,
+              lcNumber: item.lcNumber || '',
               sheetName: item.sheetName,
               routeCode: item.routeCode,
               title: item.title,
@@ -2135,7 +2199,7 @@
         setUploadProgress(false);
         setFirebaseStatus('online', `Cloud synchronisé (${state.cloudDocs.length} docs)`);
         const extraMsg = compactedCount > 0 ? ` (${compactedCount} optimisé(s))` : '';
-        showToast(`${total} fichier(s) sauvegardé(s) dans ${selectedDepot || 'Firestore'} selon leur nom de fichier${extraMsg} !`);
+        showToast(`${total} fichier(s) sauvegardé(s) dans ${selectedDepot || 'Firestore'} avec leur numéro LC${extraMsg} !`);
       } catch (err) {
         console.error('Erreur sauvegarde Firestore:', err);
         setUploadProgress(false);
