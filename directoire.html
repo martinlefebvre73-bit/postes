@@ -1098,7 +1098,7 @@
               type="text"
               id="search-input"
               oninput="handleSearch(this.value)"
-              placeholder="Rechercher route, rue, RTA (J4G), clé..."
+              placeholder="Numéro de route uniquement (ex: 1, 201, 90)..."
               class="search-input"
             />
             <button id="clear-search-btn" onclick="clearSearch()" class="search-clear hidden" title="Effacer">✕</button>
@@ -1117,13 +1117,13 @@
         <div id="route-list-container" class="route-list"></div>
 
         <div class="sidebar-footer">
-          <button onclick="seedPresetsToFirestore()" class="footer-link-emerald" title="Enregistrer les modèles de démonstration dans Firestore">
-            <i data-lucide="database" style="width:14px;height:14px;"></i>
-            <span>Init. modèles Cloud</span>
+          <button onclick="clearEntireFirestoreCollection()" class="footer-link-red" title="Vider complètement la collection Firestore directoires">
+            <i data-lucide="eraser" style="width:14px;height:14px;"></i>
+            <span>Vider toute la base</span>
           </button>
           <button onclick="openDeleteDepotModal()" id="manage-cloud-btn" class="footer-link-red" title="Supprimer un directoire ou vider un dépôt">
             <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-            <span>Gérer / Vider</span>
+            <span>Gérer / Supprimer</span>
           </button>
         </div>
       </aside>
@@ -1182,7 +1182,7 @@
         </button>
       </div>
       <p class="modal-body-text">
-        Supprimez le directoire affiché actuellement ou nettoyez les documents enregistrés dans Firebase Firestore (<code style="color:#34d399;">directoires</code>) et Firebase Storage.
+        Supprimez le directoire affiché actuellement ou videz les documents enregistrés dans Firebase Firestore (<code style="color:#34d399;">directoires</code>).
       </p>
       <div class="modal-action-list">
         <button onclick="deleteCurrentDocumentFromCloud()" class="modal-action-item">
@@ -1196,6 +1196,10 @@
         <button onclick="deleteDepotFromCloud('Aéroport 2')" class="modal-action-item">
           <span>Vider tous les documents « Aéroport 2 »</span>
           <i data-lucide="trash-2" style="width:16px;height:16px;color:#f87171;"></i>
+        </button>
+        <button onclick="clearEntireFirestoreCollection()" class="modal-action-item" style="border-color:#ef4444;">
+          <span><strong>Vider toute la collection Firestore « directoires »</strong></span>
+          <i data-lucide="eraser" style="width:16px;height:16px;color:#f87171;"></i>
         </button>
       </div>
       <div class="modal-footer">
@@ -1226,16 +1230,9 @@
       writeBatch,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import {
-      getStorage,
-      ref,
-      uploadString,
-      getDownloadURL,
-      deleteObject
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
     // =========================================================================
-    // 0. INITIALISATION FIREBASE (FIRESTORE COLLECTION "directoires" & STORAGE)
+    // 0. INITIALISATION FIREBASE (FIRESTORE COLLECTION "directoires")
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyD11KHhTufTrL0eGBKWglghoArZhca3OI",
@@ -1249,238 +1246,24 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const storage = getStorage(app);
     const DIRECTOIRES_COL = collection(db, "directoires");
-    const FIRESTORE_SAFE_BYTE_LIMIT = 850 * 1024;
+    // Limite stricte d'un document Firestore (1 Mo = 1 048 576 octets)
+    const FIRESTORE_MAX_DOC_BYTES = 950 * 1024;
 
     // =========================================================================
-    // 1. MODÈLES DE RÉFÉRENCE INTÉGRÉS (AÉROPORT 1, AÉROPORT 2 & SUR DEMANDE)
-    // =========================================================================
-    const PRESET_ROUTES = [
-      {
-        depot: 'aero1',
-        shortName: 'Rte 1',
-        routeCode: 'LC0001',
-        depotTitle: "SAINT-HUBERT LCD DE L'AÉROPORT 1",
-        printedDate: '2024-06-01',
-        startTime: '8H00',
-        departureTime: '9H15',
-        totalPdr: 812,
-        hazardsCount: 1,
-        phone: '450-341-0189',
-        keys: '11098,13394,13937,25229,NIL',
-        specialInstructions: 'Call For à porter au comptoir postal 1750 Jacques-Cartier + Ramassage',
-        pickups: [],
-        slbClearances: [
-          { address: 'JACQUES-CARTIER - 1750 (CP)-NIL', mon: 'X', tue: 'X', wed: 'X', thu: 'X', fri: 'X' }
-        ],
-        otSplits: {
-          way24: [
-            { num: '1', range: '1-13', bg: '' },
-            { num: '2', range: 'A1-H3', bg: '' },
-            { num: '3', range: 'I1-O', bg: '' }
-          ],
-          way3: [
-            { num: '1', range: '1-F1', bg: 'bg-excel-gold' },
-            { num: '2', range: 'G1-M3', bg: 'bg-excel-gold' },
-            { num: '3', range: 'N1-O + BLP', bg: 'bg-excel-gold' }
-          ],
-          day3: [
-            { num: '1', range: '1-F1', bg: 'bg-excel-orange' },
-            { num: '2', range: 'G1-M3', bg: 'bg-excel-pink' },
-            { num: '3', range: 'N1-O', bg: 'bg-excel-blue' }
-          ],
-          day4: [
-            { num: '1', range: '1-10', bg: '' },
-            { num: '2', range: '11-E2', bg: '' },
-            { num: '3', range: 'F1-K2', bg: '' },
-            { num: '4', range: 'L1-O', bg: '' }
-          ]
-        },
-        stops: [
-          {
-            stopNum: 1,
-            cp: 'LONGUEUIL RPO DU TREMBLAY - 1750 BOUL JACQUES-CARTIER E',
-            rta: 'J4N',
-            mode: 'EN VÉHICULE / STOP AND GO',
-            rows: [
-              { code: '1', street: 'BOUL JACQUES-CARTIER E', fromC: '1750', fromS: '', toC: '1760', toS: '201', r: '18', rNm: '14', a: '', aNm: '', cb: '', cbNm: '', pdr: '18', nm: '14', attention: '' },
-              { code: '2', street: 'BOUL JACQUES-CARTIER E', fromC: '1800', fromS: '', toC: '1950', toS: '', r: '42', rNm: '35', a: '', aNm: '', cb: '', cbNm: '', pdr: '42', nm: '35', attention: 'Ramassage CP' },
-              { code: '3', street: 'RUE DU TREMBLAY', fromC: '2100', fromS: '', toC: '2340', toS: '', r: '64', rNm: '51', a: '', aNm: '', cb: '', cbNm: '', pdr: '64', nm: '51', attention: '' }
-            ],
-            subtotalPdr: 124,
-            subtotalNm: 100
-          },
-          {
-            stopNum: 2,
-            cp: 'LONGUEUIL RPO DU TREMBLAY - 1750 BOUL JACQUES-CARTIER E',
-            rta: 'J4N',
-            mode: 'À PIED / FOOT WALK',
-            rows: [
-              { code: 'A1', street: 'RUE DES ORMEAUX', fromC: '101', fromS: '', toC: '299', toS: '', r: '96', rNm: '82', a: '12', aNm: '10', cb: '', cbNm: '', pdr: '108', nm: '92', attention: '' },
-              { code: 'B1', street: 'RUE DES ÉRABLES', fromC: '102', fromS: '', toC: '310', toS: '', r: '115', rNm: '98', a: '', aNm: '', cb: '', cbNm: '', pdr: '115', nm: '98', attention: 'Chien cour arrière 214' }
-            ],
-            subtotalPdr: 223,
-            subtotalNm: 190
-          }
-        ]
-      },
-      {
-        depot: 'aero1',
-        shortName: 'Rte 2',
-        routeCode: 'LC0002',
-        depotTitle: "SAINT-HUBERT LCD DE L'AÉROPORT 1",
-        printedDate: '2024-06-01',
-        startTime: '8H00',
-        departureTime: '9H20',
-        totalPdr: 1225,
-        hazardsCount: 2,
-        phone: '450-341-0189',
-        keys: '10001,13394,13937,25229',
-        specialInstructions: 'RAMASSAGE À HORAIRE FIXE AIRCRAFT / SCHEDULES - 3X BOÎTES ROUGES',
-        pickups: [
-          { company: 'AIRCRAFT MODELERS RESEARCH INC', address: '2550 CH DU LAC', mon: 'X', tue: 'X', wed: 'X', thu: 'X', fri: 'X' }
-        ],
-        slbClearances: [
-          { address: 'ch du LAC - 2457-10001', mon: 'X', tue: 'X', wed: 'X', thu: 'X', fri: 'X' },
-          { address: 'BEDARD & ch du TREMBLAY_NO-10001', mon: 'X', tue: 'X', wed: 'X', thu: 'X', fri: 'X' },
-          { address: 'ch du TREMBLAY - 2255-10001', mon: 'X', tue: 'X', wed: 'X', thu: 'X', fri: 'X' }
-        ],
-        otSplits: {
-          way24: [
-            { num: '1', range: '1-3', bg: '' },
-            { num: '2', range: '4-19', bg: '' },
-            { num: '3', range: 'A-H, J3', bg: '' }
-          ],
-          way3: [
-            { num: '1', range: '1-6', bg: 'bg-excel-gold' },
-            { num: '2', range: '7-19', bg: 'bg-excel-gold' },
-            { num: '3', range: 'A-J3', bg: 'bg-excel-gold' }
-          ],
-          day3: [
-            { num: '1', range: '1-B', bg: 'bg-excel-orange' },
-            { num: '2', range: 'C-H', bg: 'bg-excel-pink' },
-            { num: '3', range: 'I-J3', bg: 'bg-excel-blue' }
-          ],
-          day4: [
-            { num: '1', range: '1-5', bg: '' },
-            { num: '2', range: '6-15', bg: '' },
-            { num: '3', range: 'A-E', bg: '' },
-            { num: '4', range: 'F-J3', bg: '' }
-          ]
-        },
-        stops: [
-          {
-            stopNum: 1,
-            cp: 'LONGUEUIL RPO DU TREMBLAY - 1750 BOUL JACQUES-CARTIER E',
-            rta: 'J4N',
-            mode: 'EN VÉHICULE / STOP AND GO',
-            rows: [
-              { code: '1', street: 'BOUL FERNAND-LAFONTAINE', fromC: '2000', fromS: '', toC: '2490', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '45', cbNm: '38', pdr: '45', nm: '38', attention: 'Parc industriel' },
-              { code: '2', street: 'CH DU LAC', fromC: '2400', fromS: '', toC: '2650', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '62', cbNm: '50', pdr: '62', nm: '50', attention: 'Pickup Aircraft 2550' }
-            ],
-            subtotalPdr: 107,
-            subtotalNm: 88
-          }
-        ]
-      },
-      {
-        depot: 'aero2',
-        shortName: '201',
-        routeCode: 'LC0201',
-        depotTitle: "SAINT-HUBERT LCD DE L'AÉROPORT 2",
-        printedDate: '2025-10-01',
-        startTime: '8H30',
-        departureTime: '9H45',
-        totalPdr: 584,
-        hazardsCount: 2,
-        phone: '450-341-0189',
-        keys: '10001,13393,25215',
-        specialInstructions: 'RAMASSAGE VOIR TDP / PICK-UP SEE PDT — BLP/SLB À LEVER CLEARANCE (Retour au bureau 18h45 max)',
-        pickups: [],
-        slbClearances: [],
-        otSplits: {
-          way24: [
-            { num: '1', range: '1-15', bg: '' },
-            { num: '2', range: 'A-B2', bg: '' },
-            { num: '3', range: 'C1-G2+Ramass', bg: '' },
-            { num: '4', range: 'H-K+boite rouge', bg: '' }
-          ],
-          way3: [
-            { num: '1', range: '1-14', bg: 'bg-excel-gold' },
-            { num: '2', range: 'A1-F4', bg: 'bg-excel-gold' },
-            { num: '3', range: 'G1-K+ramass.+boite rouge', bg: 'bg-excel-gold' }
-          ],
-          day3: [
-            { num: '1', range: '1-14', bg: 'bg-excel-orange' },
-            { num: '2', range: 'A1-F4', bg: 'bg-excel-pink' },
-            { num: '3', range: 'G1-K+ramass.+boite rouge', bg: 'bg-excel-blue' }
-          ],
-          day4: [
-            { num: '1', range: '1-15', bg: '' },
-            { num: '2', range: 'A-B2', bg: '' },
-            { num: '3', range: 'C1-G2+Ramass', bg: '' },
-            { num: '4', range: 'H-K+boite rouge', bg: '' }
-          ]
-        },
-        stops: [
-          {
-            stopNum: 1,
-            cp: 'LONGUEUIL CP DU TREMBLAY - 1750 BOUL JACQUES-CARTIER E',
-            rta: 'J4G',
-            mode: 'EN VÉHICULE / STOP AND GO',
-            rows: [
-              { code: '1', street: 'RUE JEAN-NEVEU', fromC: '405', fromS: '', toC: '435', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '2', cbNm: '1', pdr: '2', nm: '1', attention: '' },
-              { code: '2', street: 'RUE de la MÉTROPOLE', fromC: '2455', fromS: '', toC: '2275', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '7', cbNm: '5', pdr: '7', nm: '5', attention: '' },
-              { code: '3', street: 'RUE de la MÉTROPOLE', fromC: '2290', fromS: '', toC: '2500', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '4', cbNm: '4', pdr: '4', nm: '4', attention: '' },
-              { code: '4', street: 'RUE JEAN-NEVEU', fromC: '400', fromS: '', toC: '500', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '14', cbNm: '11', pdr: '14', nm: '11', attention: '' },
-              { code: '5', street: 'RUE de la PROVINCE', fromC: '2495', fromS: '', toC: '2355', toS: '', r: '', rNm: '', a: '', aNm: '', cb: '5', cbNm: '5', pdr: '5', nm: '5', attention: '' }
-            ],
-            subtotalPdr: 33,
-            subtotalNm: 28
-          }
-        ]
-      }
-    ];
-
-    const ON_DEMAND_CARDS = [
-      {
-        title: "CARTE SUR DEMANDE #1 — L'AÉROPORT #1",
-        subtitle: "Répartition géographique des itinéraires — Secteurs Jacques-Cartier / Longueuil / Roland-Therrien",
-        sectors: [
-          { name: 'SECTEUR NORD — JACQUES-CARTIER', bg: 'bg-excel-yellow', routes: ['1', '2', '6', '8', '10', '16'] },
-          { name: 'SECTEUR CENTRE — LONGUEUIL / ROLAND-THERRIEN', bg: 'bg-excel-orange', routes: ['3', '4', '18', '20', '22', '26', '64', '90TP'] },
-          { name: 'SECTEUR EST — INDUSTRIEL & BOUL. CHAMBLY', bg: 'bg-excel-pink', routes: ['5', '7', '12', '23AM', '23PM', '25AM', '34', '70'] },
-          { name: 'SECTEUR SUD — MONTRÉAL / SAINT-HUBERT', bg: 'bg-excel-green', routes: ['14', '21', '28', '30', '32', '37', '84', 'SS192', 'SS193', 'SS195'] }
-        ]
-      },
-      {
-        title: "CARTE SUR DEMANDE #2 — L'AÉROPORT #2",
-        subtitle: "Répartition géographique des itinéraires — Routes 201 à 310TP",
-        sectors: [
-          { name: 'SECTEUR INDUSTRIEL — JEAN-NEVEU / MÉTROPOLE', bg: 'bg-excel-yellow', routes: ['201', '202', '203', '204', '206', '208', '210'] },
-          { name: 'SECTEUR LONGUEUIL / DU TREMBLAY', bg: 'bg-excel-orange', routes: ['209', '211', '212', '220', '224', '226', '228', '230', '234', '242'] },
-          { name: 'SECTEUR SAINT-HUBERT / COUSINEAU', bg: 'bg-excel-pink', routes: ['244', '246', '248', '250', '252', '254', '256', '258', '260', '262'] },
-          { name: 'SECTEUR GRANDS BOULEVARDS & TP', bg: 'bg-excel-green', routes: ['264', '266', '268', '270', '272', '274', '278', '282', '286', '290', '310TP'] }
-        ]
-      }
-    ];
-
-    // =========================================================================
-    // 2. ÉTAT GLOBAL DE L'APPLICATION & CACHE MÉMOIRE STORAGE
+    // 1. ÉTAT GLOBAL DE L'APPLICATION (BASE VIERGE — 100 % FIRESTORE)
     // =========================================================================
     let state = {
       activeTab: 'aero1',
-      selectedId: 'aero1_Rte_1',
+      selectedId: '',
       searchQuery: '',
       zoom: 1.0,
       batchIds: new Set(),
-      cloudDocs: [],
-      storagePayloadCache: new Map()
+      cloudDocs: []
     };
 
     // =========================================================================
-    // 3. DÉMARRAGE & ÉCOUTE EN TEMPS RÉEL SUR FIRESTORE ("directoires")
+    // 2. DÉMARRAGE & ÉCOUTE EN TEMPS RÉEL SUR FIRESTORE ("directoires")
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -1504,7 +1287,7 @@
 
       onSnapshot(
         DIRECTOIRES_COL,
-        async (snapshot) => {
+        (snapshot) => {
           const docs = [];
           snapshot.forEach((docSnap) => {
             docs.push({ id: docSnap.id, ...docSnap.data() });
@@ -1521,26 +1304,26 @@
           });
 
           state.cloudDocs = docs;
-          setFirebaseStatus('online', `Cloud synchronisé (${docs.length} docs)`);
+          setFirebaseStatus('online', `Firestore prêt (${docs.length} docs)`);
           updateTabCounters();
 
-          if (docs.length === 0 && !window._autoSeedAttempted) {
-            window._autoSeedAttempted = true;
-            await seedPresetsToFirestore(true);
-            return;
-          }
-
-          const visible = getVisibleItems();
-          if (visible.length > 0 && !getAllItemsPool().some(i => i.id === state.selectedId)) {
-            state.selectedId = visible[0].id;
+          if (docs.length === 0) {
+            state.selectedId = '';
+            state.batchIds.clear();
+            document.getElementById('batch-count').textContent = '0';
+          } else {
+            const visible = getVisibleItems();
+            if (visible.length > 0 && !state.cloudDocs.some(i => i.id === state.selectedId)) {
+              state.selectedId = visible[0].id;
+            }
           }
 
           renderSidebar();
-          await renderActiveDocument();
+          renderActiveDocument();
         },
         (error) => {
           console.error('Erreur onSnapshot Firestore:', error);
-          setFirebaseStatus('error', 'Erreur Firebase (mode hors-ligne)');
+          setFirebaseStatus('error', 'Erreur Firebase');
           showToast('Erreur de connexion à Firestore : ' + error.message);
           renderSidebar();
           renderActiveDocument();
@@ -1582,59 +1365,52 @@
       return `${prefix}_${cleanSheet || 'doc'}`;
     }
 
-    async function seedPresetsToFirestore(silent = false) {
+    async function clearEntireFirestoreCollection() {
+      closeDeleteDepotModal();
       try {
-        setFirebaseStatus('syncing', 'Envoi des modèles vers Firestore...');
-        const batch = writeBatch(db);
+        setFirebaseStatus('syncing', 'Vidage de Firestore...');
+        setUploadProgress(true, 'Lecture des documents de la collection "directoires"...', 15);
 
-        PRESET_ROUTES.forEach((route) => {
-          const depotLabel = route.depot === 'aero2' ? 'Aéroport 2' : 'Aéroport 1';
-          const docId = normalizeDocId(depotLabel, route.shortName.split(' ')[0] || route.routeCode);
-          const docRef = doc(db, 'directoires', docId);
-          batch.set(docRef, {
-            id: docId,
-            depot: depotLabel,
-            sheetName: route.shortName,
-            routeCode: route.routeCode,
-            title: `${route.depotTitle} - ${route.routeCode}`,
-            startTime: route.startTime || '',
-            totalPdr: route.totalPdr || 0,
-            keys: route.keys || '',
-            specialInstructions: route.specialInstructions || '',
-            category: 'route',
-            presetData: route,
-            updatedAt: serverTimestamp()
-          });
-        });
+        const snap = await getDocs(DIRECTOIRES_COL);
+        const total = snap.size;
 
-        ON_DEMAND_CARDS.forEach((card, idx) => {
-          const depotLabel = idx === 1 ? 'Aéroport 2' : 'Aéroport 1';
-          const docId = normalizeDocId(depotLabel, `Sur_Demande_${idx + 1}`);
-          const docRef = doc(db, 'directoires', docId);
-          batch.set(docRef, {
-            id: docId,
-            depot: depotLabel,
-            sheetName: `Sur Demande #${idx + 1}`,
-            routeCode: `SD-${idx + 1}`,
-            title: card.title,
-            startTime: '',
-            totalPdr: 0,
-            keys: '',
-            specialInstructions: card.subtitle || '',
-            category: 'sur_demande',
-            presetCard: card,
-            updatedAt: serverTimestamp()
-          });
-        });
-
-        await batch.commit();
-        if (!silent) {
-          showToast('Modèles Aéroport 1 & 2 enregistrés dans la collection Firestore "directoires" !');
+        if (total === 0) {
+          setUploadProgress(false);
+          setFirebaseStatus('online', 'Firestore prêt (0 docs)');
+          showToast('La collection Firestore "directoires" est déjà complètement vide.');
+          return;
         }
+
+        const docRefs = [];
+        snap.forEach((d) => docRefs.push(d.ref));
+
+        const CHUNK_SIZE = 25;
+        let deleted = 0;
+        for (let i = 0; i < docRefs.length; i += CHUNK_SIZE) {
+          const chunk = docRefs.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
+          chunk.forEach((ref) => batch.delete(ref));
+          await batch.commit();
+          deleted += chunk.length;
+          const pct = Math.round((deleted / total) * 100);
+          setUploadProgress(true, `Suppression : ${deleted} / ${total} documents...`, pct);
+        }
+
+        state.cloudDocs = [];
+        state.selectedId = '';
+        state.batchIds.clear();
+        document.getElementById('batch-count').textContent = '0';
+
+        setUploadProgress(false);
+        setFirebaseStatus('online', 'Firestore prêt (0 docs)');
+        renderSidebar();
+        await renderActiveDocument();
+        showToast(`${total} document(s) supprimé(s). La base Firestore "directoires" est maintenant vide.`);
       } catch (err) {
-        console.error('Erreur seedPresetsToFirestore:', err);
-        setFirebaseStatus('error', 'Erreur écriture Firestore');
-        showToast('Erreur lors de l’initialisation Firestore : ' + err.message);
+        console.error('Erreur clearEntireFirestoreCollection:', err);
+        setUploadProgress(false);
+        setFirebaseStatus('error', 'Erreur vidage Firestore');
+        showToast('Erreur lors du vidage de Firestore : ' + err.message);
       }
     }
 
@@ -1754,8 +1530,23 @@
       const rowProps = ws['!rows'] || [];
       const colWidths = [];
       for (let c = range.s.c; c <= range.e.c; c++) {
-        colWidths.push((cols[c] && cols[c].wch) ? Math.max(Math.round(cols[c].wch), 3) : 8);
+        colWidths.push((cols[c] && cols[c].wch) ? Math.max(Math.round(cols[c].wch), 2) : 8);
       }
+
+      const mapBorderSide = (side) => {
+        if (!side || !side.style) return '';
+        const color = extractExcelColor(side.color) || '#000000';
+        const styleMap = {
+          thin: `1px solid ${color}`,
+          medium: `2px solid ${color}`,
+          thick: `3px solid ${color}`,
+          double: `3px double ${color}`,
+          dotted: `1px dotted ${color}`,
+          dashed: `1px dashed ${color}`,
+          hair: `0.5px solid ${color}`
+        };
+        return styleMap[side.style] || `1px solid ${color}`;
+      };
 
       const rows = [];
       for (let r = range.s.r; r <= range.e.r; r++) {
@@ -1778,20 +1569,36 @@
           const styleObj = cell.s || {};
           const bg = (styleObj.fill && styleObj.fill.fgColor) ? extractExcelColor(styleObj.fill.fgColor) : null;
           const fg = (styleObj.font && styleObj.font.color) ? extractExcelColor(styleObj.font.color) : null;
+          const fs = (styleObj.font && styleObj.font.sz) ? Number(styleObj.font.sz) : 0;
           const b = (styleObj.font && styleObj.font.bold) ? 1 : 0;
           const it = (styleObj.font && styleObj.font.italic) ? 1 : 0;
           const al = (styleObj.alignment && styleObj.alignment.horizontal) ? styleObj.alignment.horizontal[0] : '';
+          const va = (styleObj.alignment && styleObj.alignment.vertical) ? styleObj.alignment.vertical[0] : '';
+          const wrap = (styleObj.alignment && styleObj.alignment.wrapText) ? 1 : 0;
 
-          if (!val && !bg && !fg && !b && !it && !al) {
+          const bdr = styleObj.border || {};
+          const bt = mapBorderSide(bdr.top);
+          const br = mapBorderSide(bdr.right);
+          const bb = mapBorderSide(bdr.bottom);
+          const bl = mapBorderSide(bdr.left);
+          const hasExplicitBorder = !!(bdr.top || bdr.right || bdr.bottom || bdr.left);
+
+          if (!val && !bg && !fg && !b && !it && !al && !hasExplicitBorder) {
             cells.push(null);
           } else {
             const obj = {};
             if (val) obj.v = val;
             if (bg) obj.bg = bg;
             if (fg) obj.fg = fg;
+            if (fs) obj.fs = fs;
             if (b) obj.b = 1;
             if (it) obj.i = 1;
             if (al) obj.a = al;
+            if (va) obj.va = va;
+            if (wrap) obj.w = 1;
+            if (hasExplicitBorder) {
+              obj.bd = [bt, br, bb, bl];
+            }
             cells.push(obj);
           }
         }
@@ -1872,9 +1679,10 @@
 
     async function savePayloadsToFirestoreAndStorage(payloads) {
       const total = payloads.length;
-      const CHUNK_SIZE = 20;
+      // Lots de 10 feuilles max pour éviter de dépasser la limite de taille de requête batch Firestore (10 Mo)
+      const CHUNK_SIZE = 10;
       let processed = 0;
-      let storageCount = 0;
+      let compactedCount = 0;
 
       try {
         for (let i = 0; i < total; i += CHUNK_SIZE) {
@@ -1882,11 +1690,24 @@
           const batch = writeBatch(db);
 
           for (const item of chunk) {
-            const gridJsonStr = JSON.stringify(item.gridData);
-            const byteLength = new TextEncoder().encode(gridJsonStr).length;
-            const docRef = doc(db, 'directoires', item.id);
+            let finalGridData = item.gridData;
+            let gridJsonStr = JSON.stringify(finalGridData);
+            let byteLength = new TextEncoder().encode(gridJsonStr).length;
 
-            let firestoreRecord = {
+            // Si une feuille dépasse 950 Ko, on compacte les lignes vides de fin pour qu'elle tienne 100 % dans Firestore
+            if (byteLength > FIRESTORE_MAX_DOC_BYTES && finalGridData && Array.isArray(finalGridData.rows)) {
+              const trimmedRows = [...finalGridData.rows];
+              while (trimmedRows.length > 0 && (!trimmedRows[trimmedRows.length - 1].c || trimmedRows[trimmedRows.length - 1].c.length === 0)) {
+                trimmedRows.pop();
+              }
+              finalGridData = { ...finalGridData, rows: trimmedRows };
+              gridJsonStr = JSON.stringify(finalGridData);
+              byteLength = new TextEncoder().encode(gridJsonStr).length;
+              compactedCount++;
+            }
+
+            const docRef = doc(db, 'directoires', item.id);
+            const firestoreRecord = {
               id: item.id,
               depot: item.depot,
               fileName: item.fileName,
@@ -1899,23 +1720,11 @@
               specialInstructions: item.specialInstructions,
               category: item.category,
               searchText: item.searchText,
+              // Sauvegarde directe en chaîne JSON compacte dans Firestore (supporte les tableaux imbriqués sans erreur)
+              gridDataJson: gridJsonStr,
+              gridData: null,
               updatedAt: serverTimestamp()
             };
-
-            if (byteLength > FIRESTORE_SAFE_BYTE_LIMIT) {
-              const storagePath = `directoires/${item.id}.json`;
-              const storageRef = ref(storage, storagePath);
-              await uploadString(storageRef, gridJsonStr, 'raw', {
-                contentType: 'application/json'
-              });
-              firestoreRecord.storagePath = storagePath;
-              firestoreRecord.gridData = null;
-              state.storagePayloadCache.set(storagePath, item.gridData);
-              storageCount++;
-            } else {
-              firestoreRecord.storagePath = null;
-              firestoreRecord.gridData = item.gridData;
-            }
 
             batch.set(docRef, firestoreRecord);
           }
@@ -1925,20 +1734,20 @@
           const pct = Math.round((processed / total) * 100);
           setUploadProgress(
             true,
-            `Enregistrement Firestore : ${processed} / ${total} feuilles...`,
+            `Sauvegarde dans Firestore ("directoires") : ${processed} / ${total} feuilles...`,
             pct
           );
         }
 
         setUploadProgress(false);
         setFirebaseStatus('online', `Cloud synchronisé (${state.cloudDocs.length} docs)`);
-        const extraMsg = storageCount > 0 ? ` (${storageCount} via Firebase Storage)` : '';
-        showToast(`${total} directoire(s) sauvegardé(s) dans Firestore "directoires"${extraMsg} !`);
+        const extraMsg = compactedCount > 0 ? ` (${compactedCount} optimisée(s))` : '';
+        showToast(`${total} feuille(s) Excel sauvegardée(s) directement dans Firestore "directoires"${extraMsg} !`);
       } catch (err) {
-        console.error('Erreur sauvegarde Firestore/Storage:', err);
+        console.error('Erreur sauvegarde Firestore:', err);
         setUploadProgress(false);
-        setFirebaseStatus('error', 'Erreur sauvegarde Cloud');
-        showToast('Erreur lors de la sauvegarde Cloud : ' + err.message);
+        setFirebaseStatus('error', 'Erreur sauvegarde Firestore');
+        showToast('Erreur lors de la sauvegarde dans Firestore : ' + err.message);
       }
     }
 
@@ -1975,17 +1784,18 @@
 
       const totalWeight = colWidths.reduce((acc, w) => acc + (w || 8), 0) || 1;
       const colgroupHtml = '<colgroup>' + colWidths.map(w => {
-        const pct = (((w || 8) / totalWeight) * 100).toFixed(2);
+        const pct = (((w || 8) / totalWeight) * 100).toFixed(3);
         return `<col style="width:${pct}%;">`;
       }).join('') + '</colgroup>';
 
       const alignMap = { l: 'left', c: 'center', r: 'right', j: 'justify' };
+      const vAlignMap = { t: 'top', c: 'middle', m: 'middle', b: 'bottom' };
       const colsCount = colWidths.length || 1;
       let tbodyHtml = '';
 
       for (let r = 0; r < rows.length; r++) {
         const rowObj = rows[r] || { h: 0, c: [] };
-        const rowH = rowObj.h ? `height:${Math.max(rowObj.h, 12)}pt;` : '';
+        const rowH = rowObj.h ? `height:${Math.max(rowObj.h, 11)}pt;` : '';
         tbodyHtml += `<tr style="${rowH}">`;
 
         for (let c = 0; c < colsCount; c++) {
@@ -2001,16 +1811,24 @@
             if (span.colspan > 1) attrs += ` colspan="${span.colspan}"`;
           }
 
-          let inlineStyle = 'border:1px solid #000000; padding:1.5px 2.5px; font-size:7.2pt; line-height:1.12; overflow-wrap:break-word;';
+          let borderCss = 'border:1px solid #000000;';
+          if (cell && Array.isArray(cell.bd)) {
+            const [bt, br, bb, bl] = cell.bd;
+            borderCss = `border-top:${bt || 'none'};border-right:${br || 'none'};border-bottom:${bb || 'none'};border-left:${bl || 'none'};`;
+          }
+
+          const fontSize = (cell && cell.fs) ? `${Math.max(6, Math.min(cell.fs, 24))}pt` : '7.2pt';
+          let inlineStyle = `${borderCss} padding:1.5px 2.5px; font-size:${fontSize}; line-height:1.12; overflow-wrap:break-word;`;
           let displayVal = '';
 
           if (cell) {
-            if (cell.v) displayVal = escapeHtml(cell.v);
+            if (cell.v) displayVal = escapeHtml(cell.v).replace(/\r?\n/g, '<br/>');
             if (cell.bg) inlineStyle += `background-color:${cell.bg} !important;`;
             if (cell.fg) inlineStyle += `color:${cell.fg} !important;`;
             if (cell.b) inlineStyle += 'font-weight:bold;';
             if (cell.i) inlineStyle += 'font-style:italic;';
             if (cell.a && alignMap[cell.a]) inlineStyle += `text-align:${alignMap[cell.a]};`;
+            if (cell.va && vAlignMap[cell.va]) inlineStyle += `vertical-align:${vAlignMap[cell.va]};`;
           }
 
           tbodyHtml += `<td${attrs} style="${inlineStyle}">${displayVal || '&nbsp;'}</td>`;
@@ -2019,10 +1837,6 @@
       }
 
       return `
-        <div style="margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:7pt;color:#334155;border-bottom:1px solid #94a3b8;padding-bottom:2px;">
-          <span><strong>${escapeHtml(item.depot || '')}</strong> — Feuille : <strong>${escapeHtml(item.sheetName || '')}</strong></span>
-          <span>Firestore: ${escapeHtml(item.id)} • Format Légal 8,5 × 14 po</span>
-        </div>
         <table class="dir-table">
           ${colgroupHtml}
           <tbody>${tbodyHtml}</tbody>
@@ -2262,32 +2076,7 @@
     }
 
     function getAllItemsPool() {
-      if (state.cloudDocs.length > 0) {
-        return state.cloudDocs;
-      }
-      return [
-        ...PRESET_ROUTES.map(r => ({
-          id: normalizeDocId(r.depot === 'aero2' ? 'Aéroport 2' : 'Aéroport 1', r.shortName.split(' ')[0]),
-          depot: r.depot === 'aero2' ? 'Aéroport 2' : 'Aéroport 1',
-          sheetName: r.shortName,
-          routeCode: r.routeCode,
-          title: `${r.depotTitle} - ${r.routeCode}`,
-          totalPdr: r.totalPdr,
-          keys: r.keys,
-          specialInstructions: r.specialInstructions,
-          category: 'route',
-          presetData: r
-        })),
-        ...ON_DEMAND_CARDS.map((c, idx) => ({
-          id: normalizeDocId(idx === 1 ? 'Aéroport 2' : 'Aéroport 1', `Sur_Demande_${idx + 1}`),
-          depot: idx === 1 ? 'Aéroport 2' : 'Aéroport 1',
-          sheetName: `Sur Demande #${idx + 1}`,
-          routeCode: `SD-${idx + 1}`,
-          title: c.title,
-          category: 'sur_demande',
-          presetCard: c
-        }))
-      ];
+      return state.cloudDocs;
     }
 
     function switchTab(tab) {
@@ -2325,7 +2114,7 @@
       const pool = getAllItemsPool();
 
       if (q) {
-        return pool.filter(item => buildSearchIndex(item).includes(q));
+        return pool.filter(item => matchesRouteNumberOnly(item, q));
       }
 
       if (state.activeTab === 'aero1') {
@@ -2338,6 +2127,43 @@
         return pool.filter(r => r.category === 'sur_demande');
       }
       return pool;
+    }
+
+    function extractPureRouteNumbers(item) {
+      const candidates = [item.sheetName, item.routeCode];
+      const numbers = new Set();
+
+      candidates.forEach(raw => {
+        if (!raw) return;
+        const str = String(raw).trim();
+        // Extrait uniquement les blocs numériques (en ignorant le nom du fichier Excel et "Aéroport 1/2")
+        const matches = str.match(/\d+/g);
+        if (matches) {
+          matches.forEach(numStr => {
+            numbers.add(numStr);
+            // Ajoute aussi sans les zéros initiaux (ex: LC0201 -> 0201 et 201, LC0001 -> 0001 et 1)
+            const normalized = String(parseInt(numStr, 10));
+            if (normalized !== 'NaN') numbers.add(normalized);
+          });
+        }
+      });
+
+      return Array.from(numbers);
+    }
+
+    function matchesRouteNumberOnly(item, query) {
+      const digitsOnlyQuery = query.replace(/\D+/g, '');
+      if (!digitsOnlyQuery) return false;
+
+      const normalizedQuery = String(parseInt(digitsOnlyQuery, 10));
+      const routeNumbers = extractPureRouteNumbers(item);
+
+      return routeNumbers.some(num =>
+        num === digitsOnlyQuery ||
+        num === normalizedQuery ||
+        num.startsWith(digitsOnlyQuery) ||
+        num.startsWith(normalizedQuery)
+      );
     }
 
     function buildSearchIndex(item) {
@@ -2367,8 +2193,8 @@
       if (items.length === 0) {
         container.innerHTML = `
           <div style="text-align:center;padding:24px;color:#94a3b8;font-size:12px;border:1px dashed #334155;border-radius:12px;margin:8px;">
-            <p style="font-weight:700;color:#e2e8f0;margin-bottom:6px;">Aucun directoire trouvé</p>
-            <p>Importez vos fichiers Excel (.xlsx) ou cliquez sur <strong>« Init. modèles Cloud »</strong> en bas.</p>
+            <p style="font-weight:700;color:#e2e8f0;margin-bottom:6px;">Aucun directoire enregistré</p>
+            <p>Cliquez sur <strong>« Imprimer / Importer Excel → Cloud »</strong> en haut pour sauvegarder vos fichiers dans Firestore.</p>
           </div>
         `;
         return;
@@ -2381,7 +2207,7 @@
         const sub = item.title || item.fileName || '';
         const pdrBadge = item.totalPdr ? `<span class="pdr-badge">${item.totalPdr} PDR</span>` : '';
         const depotTag = item.depot === 'Aéroport 2' ? 'Aéro 2' : 'Aéro 1';
-        const storageTag = item.storagePath ? `<span class="tag-storage">Storage</span>` : '';
+        const cloudTag = (item.gridDataJson || item.gridData) ? `<span class="tag-storage">Firestore</span>` : '';
 
         return `
           <div onclick="selectDocument('${item.id}')" class="route-card ${isSelected ? 'selected' : ''}">
@@ -2400,7 +2226,7 @@
               <p class="route-card-sub">${escapeHtml(sub)}</p>
               <div class="route-card-tags">
                 <span class="tag-depot">${depotTag}</span>
-                ${storageTag}
+                ${cloudTag}
                 ${item.keys ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Clés: ${escapeHtml(item.keys)}</span>` : ''}
               </div>
             </div>
@@ -2429,21 +2255,16 @@
     }
 
     async function resolveGridDataForItem(item) {
-      if (item.gridData) return item.gridData;
-      if (item.storagePath) {
-        if (state.storagePayloadCache.has(item.storagePath)) {
-          return state.storagePayloadCache.get(item.storagePath);
-        }
+      if (item.gridDataJson && typeof item.gridDataJson === 'string') {
         try {
-          const url = await getDownloadURL(ref(storage, item.storagePath));
-          const resp = await fetch(url);
-          const json = await resp.json();
-          state.storagePayloadCache.set(item.storagePath, json);
-          return json;
+          return JSON.parse(item.gridDataJson);
         } catch (err) {
-          console.error('Erreur téléchargement Firebase Storage:', err);
+          console.error('Erreur désérialisation gridDataJson Firestore:', err);
           return null;
         }
+      }
+      if (item.gridData && typeof item.gridData === 'object') {
+        return item.gridData;
       }
       return null;
     }
@@ -2454,7 +2275,16 @@
       const item = findItemById(state.selectedId);
 
       if (!item) {
-        wrapper.innerHTML = `<div class="legal-sheet" style="display:flex;align-items:center;justify-content:center;color:#64748b;">Sélectionnez un itinéraire dans la barre latérale.</div>`;
+        badge.textContent = 'Base Firestore vide (0 document)';
+        wrapper.innerHTML = `
+          <div class="legal-sheet" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#475569;text-align:center;padding:40px;">
+            <div style="font-size:16pt;font-weight:800;color:#0f172a;">Collection Firestore « directoires » prête</div>
+            <div style="font-size:10.5pt;max-width:460px;line-height:1.5;">
+              Aucun directoire n'est actuellement chargé.<br/>
+              Importez vos fichiers Excel (<strong>.xlsx</strong>) via le bouton vert <strong>« Importer Excel → Cloud »</strong> en haut à droite pour les enregistrer automatiquement dans Firestore.
+            </div>
+          </div>
+        `;
         return;
       }
 
@@ -2463,7 +2293,7 @@
     }
 
     async function renderSingleSheetHtml(item) {
-      if (item.gridData || item.storagePath) {
+      if (item.gridDataJson || item.gridData) {
         const gridData = await resolveGridDataForItem(item);
         return `<div class="legal-sheet">${renderGridDataToHtml(item, gridData)}</div>`;
       }
@@ -2599,14 +2429,6 @@
 
     async function deleteDocumentAndStorage(item) {
       if (!item) return;
-      if (item.storagePath) {
-        try {
-          await deleteObject(ref(storage, item.storagePath));
-          state.storagePayloadCache.delete(item.storagePath);
-        } catch (e) {
-          console.warn('Objet Storage déjà absent:', e);
-        }
-      }
       await deleteDoc(doc(db, 'directoires', item.id));
     }
 
@@ -2637,17 +2459,6 @@
       try {
         setFirebaseStatus('syncing', `Suppression ${depotName}...`);
         setUploadProgress(true, `Suppression de ${targets.length} documents (${depotName})...`, 20);
-
-        for (const item of targets) {
-          if (item.storagePath) {
-            try {
-              await deleteObject(ref(storage, item.storagePath));
-              state.storagePayloadCache.delete(item.storagePath);
-            } catch (e) {
-              console.warn('Storage delete warning:', e);
-            }
-          }
-        }
 
         const CHUNK_SIZE = 25;
         for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
@@ -2681,7 +2492,7 @@
       closeBatchPrintModal,
       clearBatchSelection,
       executeBatchPrint,
-      seedPresetsToFirestore,
+      clearEntireFirestoreCollection,
       openDeleteDepotModal,
       closeDeleteDepotModal,
       deleteCurrentDocumentFromCloud,
