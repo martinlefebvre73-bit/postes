@@ -65,18 +65,107 @@
         .th-triable:hover {
             background-color: rgba(255, 255, 255, 0.15) !important;
         }
+        .ligne-aucune-obs td {
+            color: #ff4d4d !important;
+            background-color: rgba(220, 53, 69, 0.12) !important;
+        }
 
         @media print {
-            @page { size: landscape; margin: 1cm; }
-            body { background-color: #ffffff !important; color: #000000 !important; }
-            #vue-accueil, .btn, form, h1, #select-type-container, .barre-tri-rapport { display: none !important; }
-            #zone-affichage { display: block !important; background-color: #ffffff !important; color: #000000 !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
-            #zone-affichage h3 { color: #000000 !important; font-size: 1.5rem; margin-bottom: 20px; }
-            .table { color: #000000 !important; border-color: #000000 !important; width: 100% !important; font-size: 0.9rem; }
-            .table-striped > tbody > tr:nth-of-type(odd) { background-color: rgba(0, 0, 0, 0.05) !important; color: #000000 !important; }
-            .table-bordered td, .table-bordered th { border-color: #000000 !important; }
-            .text-danger { color: #dc3545 !important; font-weight: bold; }
-            .text-info { color: #0d6efd !important; }
+            @page {
+                size: 8.5in 14in portrait;
+                margin: 0.4in;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-sizing: border-box !important;
+            }
+            html, body {
+                width: 7.7in !important;
+                max-width: 7.7in !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow-x: hidden !important;
+            }
+            .container {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #vue-accueil, #vue-saisie, .btn, form, h1, #select-type-container, .barre-tri-rapport, .modal, .toast {
+                display: none !important;
+            }
+            #zone-affichage {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #zone-affichage h3 {
+                color: #0d1b2a !important;
+                font-size: 1.15rem !important;
+                margin-bottom: 10px !important;
+            }
+            .table-responsive {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+            .table.table-suivi-annuel {
+                table-layout: fixed !important;
+                width: 100% !important;
+                max-width: 7.7in !important;
+                font-size: 0.70rem !important;
+                color: #000000 !important;
+                border-color: #333333 !important;
+            }
+            .table.table-suivi-annuel th,
+            .table.table-suivi-annuel td {
+                padding: 4px 4px !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+                border-color: #333333 !important;
+                vertical-align: middle !important;
+            }
+            .table.table-suivi-annuel thead th {
+                background-color: #1b263b !important;
+                color: #ffffff !important;
+            }
+            .table.table-suivi-annuel tr {
+                page-break-inside: avoid !important;
+            }
+            .table.table-suivi-annuel .ligne-aucune-obs td {
+                background-color: #fde8e8 !important;
+                color: #b91c1c !important;
+                font-weight: bold !important;
+            }
+            .table.table-suivi-annuel .badge.bg-danger {
+                background-color: #dc3545 !important;
+                color: #ffffff !important;
+            }
+            .table.table-suivi-annuel .badge.bg-success {
+                background-color: #198754 !important;
+                color: #ffffff !important;
+            }
+            .table.table-suivi-annuel .badge.bg-info {
+                background-color: #0dcaf0 !important;
+                color: #000000 !important;
+            }
+            .table:not(.table-suivi-annuel) {
+                color: #000000 !important;
+                border-color: #000000 !important;
+                width: 100% !important;
+                font-size: 0.85rem;
+            }
+            .table:not(.table-suivi-annuel) .text-danger { color: #dc3545 !important; font-weight: bold; }
+            .table:not(.table-suivi-annuel) .text-info { color: #0d6efd !important; }
         }
     </style>
 </head>
@@ -179,6 +268,7 @@
                     <button id="btnAnnulerImport" class="btn btn-outline-danger btn-menu-egal text-light d-none" onclick="ouvrirModalAnnulerImport()">🗑️ Supprimer fiches</button>
                     <button class="btn btn-warning btn-menu-egal text-dark" onclick="afficherRetards()">Retard</button>
                     <button class="btn btn-secondary btn-menu-egal text-light" onclick="afficherSuivisSemaine()">Semaine en cours</button>
+                    <button class="btn btn-outline-warning btn-menu-egal text-light" onclick="afficherSuiviAnnuel()">📅 Suivi annuel</button>
                     <button class="btn btn-success btn-menu-egal" onclick="genererRapportOuverts()">Rapport Ouverts</button>
                     <button class="btn btn-dark btn-menu-egal border-light text-light" onclick="afficherSelecteurRapportType()">Rapport par Type</button>
                     <button class="btn btn-danger btn-menu-egal text-light" onclick="afficherRapportRisque()">Risque</button>
@@ -644,6 +734,42 @@
         let triAscendant = true;
         let fonctionRenduActuelle = null;
 
+        // Détermine la catégorie d'un employé selon l'ordre demandé :
+        // 1. Route facteur
+        // 2. Relevé
+        // 3. PO-4 (Commis)
+        // 4. FFRS (SS192, SS193, SS195)
+        // 5. Autre
+        function determinerCategorieEmploye(empData) {
+            const routeBrute = String(empData.route || '').trim();
+            const routeUpper = routeBrute.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const champsTexte = [
+                empData.categorie,
+                empData.classification,
+                empData.poste,
+                empData.role,
+                empData.titre,
+                empData.typePoste,
+                empData.route,
+                empData.nom,
+                empData.prenom
+            ].map(v => String(v || '').toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")).join(' ');
+
+            if (/\b(FFRS|SS192|SS193|SS195)\b/.test(champsTexte)) {
+                return { ordre: 4, libelle: 'FFRS (SS192, SS193, SS195)' };
+            }
+            if (/\b(PO-?4|COMMIS)\b/.test(champsTexte)) {
+                return { ordre: 3, libelle: 'PO-4 (Commis)' };
+            }
+            if (routeUpper === 'RELEVE' || /\bRELEVE\b/.test(champsTexte)) {
+                return { ordre: 2, libelle: 'Relevé' };
+            }
+            if (routeBrute !== '' && routeUpper !== 'RELEVE') {
+                return { ordre: 1, libelle: 'Route facteur' };
+            }
+            return { ordre: 5, libelle: 'Autre' };
+        }
+
         // Extraire la valeur numérique de l'ancienneté pour un tri exact
         function extraireValeurAnciennete(strAnc) {
             if (!strAnc) return 0;
@@ -914,6 +1040,218 @@
             await chargerSuperviseurs();
             if (estModeChef) {
                 await chargerTableauChefObservationsSemaine();
+            }
+        };
+
+        // --- SUIVI ANNUEL DES OBSERVATIONS (1er JANVIER AU 31 DÉCEMBRE) ---
+        window.afficherSuiviAnnuel = async () => {
+            const zone = document.getElementById('zone-affichage');
+            const titre = document.getElementById('titre-zone');
+            const containerSelect = document.getElementById('select-type-container');
+            const contenu = document.getElementById('contenu-zone');
+
+            const anneeCourante = new Date().getFullYear();
+
+            zone.classList.remove('d-none');
+            titre.textContent = "Suivi Annuel des Observations (1er janvier au 31 décembre)";
+            contenu.innerHTML = "<p>Chargement des employés actifs et vérification des observations...</p>";
+
+            containerSelect.innerHTML = `
+                <div class="row g-2 align-items-end bg-dark p-3 rounded border border-secondary barre-tri-rapport">
+                    <div class="col-md-4">
+                        <label class="form-label text-light small fw-bold">Année vérifiée (01-01 au 12-31) :</label>
+                        <select class="form-select form-select-sm" id="anneeSuiviAnnuel" onchange="executerCalculSuiviAnnuel()">
+                            <option value="${anneeCourante - 2}">${anneeCourante - 2} (1er janv. au 31 déc.)</option>
+                            <option value="${anneeCourante - 1}">${anneeCourante - 1} (1er janv. au 31 déc.)</option>
+                            <option value="${anneeCourante}" selected>${anneeCourante} (1er janv. au 31 déc.)</option>
+                            <option value="${anneeCourante + 1}">${anneeCourante + 1} (1er janv. au 31 déc.)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-light small fw-bold">Filtrer par catégorie :</label>
+                        <select class="form-select form-select-sm" id="filtreCategorieSuiviAnnuel" onchange="executerCalculSuiviAnnuel()">
+                            <option value="">Toutes les catégories</option>
+                            <option value="Route facteur">Route facteur</option>
+                            <option value="Relevé">Relevé</option>
+                            <option value="PO-4 (Commis)">PO-4 (Commis)</option>
+                            <option value="FFRS (SS192, SS193, SS195)">FFRS (SS192, SS193, SS195)</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex justify-content-end gap-2">
+                        <button class="btn btn-outline-light btn-sm" onclick="window.print()">🖨️ Imprimer (8,5 × 14 Portrait)</button>
+                    </div>
+                </div>
+            `;
+
+            await window.executerCalculSuiviAnnuel();
+        };
+
+        window.executerCalculSuiviAnnuel = async () => {
+            const contenu = document.getElementById('contenu-zone');
+            const selectAnnee = document.getElementById('anneeSuiviAnnuel');
+            const selectCat = document.getElementById('filtreCategorieSuiviAnnuel');
+            const annee = selectAnnee ? parseInt(selectAnnee.value, 10) : new Date().getFullYear();
+            const filtreCategorie = selectCat ? selectCat.value : '';
+            const dateDebut = `${annee}-01-01`;
+            const dateFin = `${annee}-12-31`;
+
+            contenu.innerHTML = `<p>Analyse des observations pour l'année <strong>${annee}</strong> (${dateDebut} au ${dateFin})...</p>`;
+
+            try {
+                const employesSnap = await getDocs(collection(db, "employes"));
+                const employesActifsMap = new Map();
+
+                employesSnap.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data.quitteDepot === true || data.quitteDepot === "true") return;
+
+                    const idEmpClean = String(data.idEmploye !== undefined ? data.idEmploye : (data.id !== undefined ? data.id : '')).trim();
+                    const prenom = (data.prenom || '').trim();
+                    const nom = (data.nom || '').trim();
+                    const nomComplet = `${prenom} ${nom}`.trim() || 'Inconnu';
+                    const cle = idEmpClean ? `id_${idEmpClean.toLowerCase()}` : `nom_${nomComplet.toLowerCase()}`;
+                    const catInfo = determinerCategorieEmploye(data);
+
+                    if (!employesActifsMap.has(cle)) {
+                        employesActifsMap.set(cle, {
+                            idEmploye: idEmpClean || 'N/A',
+                            nom: nomComplet,
+                            route: data.route || '-',
+                            categorie: catInfo.libelle,
+                            ordreCategorie: catInfo.ordre,
+                            anciennete: data.anciennete || 'N/A',
+                            nbObservations: 0,
+                            datesObservations: []
+                        });
+                    }
+                });
+
+                const interventionsSnap = await getDocs(collection(db, "interventions"));
+
+                interventionsSnap.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const typeInterv = (data.typeIntervention || '').trim().toLowerCase();
+                    if (typeInterv !== 'observation') return;
+
+                    const dateStr = String(data.date || '').trim();
+                    if (!dateStr || dateStr < dateDebut || dateStr > dateFin) return;
+
+                    const idEmpInterv = String(data.idEmploye || '').trim().toLowerCase();
+                    const nomInterv = String(data.nom || '').trim().toLowerCase();
+
+                    let cible = null;
+                    if (idEmpInterv && employesActifsMap.has(`id_${idEmpInterv}`)) {
+                        cible = employesActifsMap.get(`id_${idEmpInterv}`);
+                    } else if (nomInterv) {
+                        for (const empObj of employesActifsMap.values()) {
+                            if (empObj.nom.toLowerCase() === nomInterv) {
+                                cible = empObj;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (cible) {
+                        cible.nbObservations += 1;
+                        cible.datesObservations.push(dateStr);
+                    }
+                });
+
+                let listeTous = Array.from(employesActifsMap.values());
+                if (filtreCategorie) {
+                    listeTous = listeTous.filter(emp => emp.categorie === filtreCategorie);
+                }
+
+                const comparerParCategorieEtNom = (a, b) => {
+                    if (a.ordreCategorie !== b.ordreCategorie) {
+                        return a.ordreCategorie - b.ordreCategorie;
+                    }
+                    return a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' });
+                };
+
+                // 1. Jamais observés (0 observation) en rouge, triés par catégorie puis nom
+                const jamaisObserves = listeTous
+                    .filter(emp => emp.nbObservations === 0)
+                    .sort(comparerParCategorieEtNom);
+
+                // 2. Autres employés par nombre d'observations décroissant, puis catégorie et nom
+                const observes = listeTous
+                    .filter(emp => emp.nbObservations > 0)
+                    .sort((a, b) => {
+                        if (b.nbObservations !== a.nbObservations) {
+                            return b.nbObservations - a.nbObservations;
+                        }
+                        return comparerParCategorieEtNom(a, b);
+                    });
+
+                const listeOrdonnee = [...jamaisObserves, ...observes];
+
+                if (listeOrdonnee.length === 0) {
+                    contenu.innerHTML = `<p class="text-warning fs-5">Aucun employé actif trouvé pour les critères sélectionnés.</p>`;
+                    return;
+                }
+
+                let html = `
+                    <div class="mb-3 d-flex flex-wrap gap-3 align-items-center">
+                        <span class="badge bg-danger fs-6">Jamais observé (${annee}) : ${jamaisObserves.length}</span>
+                        <span class="badge bg-success fs-6">Observé au moins 1 fois (${annee}) : ${observes.length}</span>
+                        <span class="text-muted small">Période : ${dateDebut} au ${dateFin} (8,5 × 14 po Portrait)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-suivi-annuel align-middle">
+                            <colgroup>
+                                <col style="width: 21%;">
+                                <col style="width: 8%;">
+                                <col style="width: 8%;">
+                                <col style="width: 19%;">
+                                <col style="width: 10%;">
+                                <col style="width: 11%;">
+                                <col style="width: 23%;">
+                            </colgroup>
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Employé</th>
+                                    <th>ID</th>
+                                    <th>Route</th>
+                                    <th>Catégorie</th>
+                                    <th>Ancienneté</th>
+                                    <th class="text-center">Obs. (${annee})</th>
+                                    <th>Dates</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                listeOrdonnee.forEach(emp => {
+                    const sansObs = emp.nbObservations === 0;
+                    const trClass = sansObs ? 'ligne-aucune-obs fw-bold' : '';
+                    const badgeObs = sansObs
+                        ? `<span class="badge bg-danger">0 (Jamais)</span>`
+                        : `<span class="badge bg-info text-dark">${emp.nbObservations}</span>`;
+                    const datesTxt = sansObs
+                        ? `Aucune observation en ${annee}`
+                        : emp.datesObservations.sort().join(', ');
+
+                    html += `
+                        <tr class="${trClass}">
+                            <td>${emp.nom}</td>
+                            <td>${emp.idEmploye}</td>
+                            <td>${emp.route}</td>
+                            <td>${emp.categorie}</td>
+                            <td>${emp.anciennete}</td>
+                            <td class="text-center">${badgeObs}</td>
+                            <td>${datesTxt}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table></div>`;
+                contenu.innerHTML = html;
+
+            } catch (e) {
+                console.error("Erreur lors du calcul du suivi annuel :", e);
+                contenu.innerHTML = `<p class="text-danger">Erreur lors de la génération du suivi annuel.</p>`;
             }
         };
 
@@ -1847,7 +2185,7 @@
                                 detailsType += ` <span class="badge ${badgeGravite}">${item.graviteSst}</span>`;
                             }
                             if (item.categoriesSst && item.categoriesSst.length > 0) {
-                                detailsType += `<br><small class="text-muted">${item.categoriesSst.join(', ')}</small>`;
+                                detailsType += `<br><small class="text-muted">Catégories: ${item.categoriesSst.join(', ')}</small>`;
                             }
                         } else if (item.typeIntervention === 'Observation') {
                             if (item.statutsObservation && item.statutsObservation.length > 0) {
@@ -1944,7 +2282,7 @@
                                 detailsType += ` <span class="badge ${badgeGravite}">${item.graviteSst}</span>`;
                             }
                             if (item.categoriesSst && item.categoriesSst.length > 0) {
-                                detailsType += `<br><small class="text-muted">${item.categoriesSst.join(', ')}</small>`;
+                                detailsType += `<br><small class="text-muted">Catégories: ${item.categoriesSst.join(', ')}</small>`;
                             }
                         } else if (item.typeIntervention === 'Observation') {
                             if (item.statutsObservation && item.statutsObservation.length > 0) {
@@ -2060,7 +2398,7 @@
                                 detailsType += ` <span class="badge ${badgeGravite}">${item.graviteSst}</span>`;
                             }
                             if (item.categoriesSst && item.categoriesSst.length > 0) {
-                                detailsType += `<br><small class="text-muted">${item.categoriesSst.join(', ')}</small>`;
+                                detailsType += `<br><small class="text-muted">Catégories: ${item.categoriesSst.join(', ')}</small>`;
                             }
                         } else if (item.typeIntervention === 'Observation') {
                             if (item.statutsObservation && item.statutsObservation.length > 0) {
@@ -2164,7 +2502,7 @@
                                 detailsType += ` <span class="badge ${badgeGravite}">${data.graviteSst}</span>`;
                             }
                             if (data.categoriesSst && data.categoriesSst.length > 0) {
-                                detailsType += `<br><small class="text-muted">${data.categoriesSst.join(', ')}</small>`;
+                                detailsType += `<br><small class="text-muted">Catégories: ${data.categoriesSst.join(', ')}</small>`;
                             }
                         } else if (data.typeIntervention === 'Observation') {
                             if (data.statutsObservation && data.statutsObservation.length > 0) {
