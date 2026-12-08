@@ -734,6 +734,43 @@
         let triAscendant = true;
         let fonctionRenduActuelle = null;
 
+        // Détermine si une observation est conforme ou non conforme
+        function formaterObservationAvecConformite(data) {
+            const dateStr = String(data.date || '').trim();
+            const statutsObs = Array.isArray(data.statutsObservation)
+                ? data.statutsObservation.map(s => String(s).trim())
+                : [];
+            const descLower = String(data.description || '').toLowerCase();
+
+            const aConforme = statutsObs.some(s => s.toLowerCase() === 'conforme');
+            const anomalies = statutsObs.filter(s => s.toLowerCase().includes('anomalie') || s.toLowerCase().includes('non conforme'));
+
+            let conformiteTxt = 'Statut non précisé';
+            let conformiteClass = 'text-secondary';
+
+            if (anomalies.length > 0 && !aConforme) {
+                conformiteTxt = `Non conforme (${anomalies.join(', ')})`;
+                conformiteClass = 'text-danger fw-bold';
+            } else if (aConforme && anomalies.length > 0) {
+                conformiteTxt = `Conforme + ${anomalies.join(', ')}`;
+                conformiteClass = 'text-warning fw-bold';
+            } else if (aConforme) {
+                conformiteTxt = 'Conforme';
+                conformiteClass = 'text-success fw-bold';
+            } else if (descLower.includes('non conforme') || descLower.includes('anomalie')) {
+                conformiteTxt = 'Non conforme';
+                conformiteClass = 'text-danger fw-bold';
+            } else if (/\bconforme\b/.test(descLower)) {
+                conformiteTxt = 'Conforme';
+                conformiteClass = 'text-success fw-bold';
+            }
+
+            return {
+                date: dateStr,
+                texte: `${dateStr} — <span class="${conformiteClass}">${conformiteTxt}</span>`
+            };
+        }
+
         // Détermine la catégorie d'un employé selon l'ordre demandé :
         // 1. Route facteur
         // 2. Relevé
@@ -1122,7 +1159,7 @@
                             ordreCategorie: catInfo.ordre,
                             anciennete: data.anciennete || 'N/A',
                             nbObservations: 0,
-                            datesObservations: []
+                            observationsDetails: []
                         });
                     }
                 });
@@ -1154,7 +1191,7 @@
 
                     if (cible) {
                         cible.nbObservations += 1;
-                        cible.datesObservations.push(dateStr);
+                        cible.observationsDetails.push(formaterObservationAvecConformite(data));
                     }
                 });
 
@@ -1170,12 +1207,10 @@
                     return a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' });
                 };
 
-                // 1. Jamais observés (0 observation) en rouge, triés par catégorie puis nom
                 const jamaisObserves = listeTous
                     .filter(emp => emp.nbObservations === 0)
                     .sort(comparerParCategorieEtNom);
 
-                // 2. Autres employés par nombre d'observations décroissant, puis catégorie et nom
                 const observes = listeTous
                     .filter(emp => emp.nbObservations > 0)
                     .sort((a, b) => {
@@ -1201,13 +1236,13 @@
                     <div class="table-responsive">
                         <table class="table table-bordered table-suivi-annuel align-middle">
                             <colgroup>
-                                <col style="width: 21%;">
-                                <col style="width: 8%;">
-                                <col style="width: 8%;">
                                 <col style="width: 19%;">
+                                <col style="width: 7%;">
+                                <col style="width: 7%;">
+                                <col style="width: 17%;">
+                                <col style="width: 9%;">
                                 <col style="width: 10%;">
-                                <col style="width: 11%;">
-                                <col style="width: 23%;">
+                                <col style="width: 31%;">
                             </colgroup>
                             <thead class="table-dark">
                                 <tr>
@@ -1231,7 +1266,10 @@
                         : `<span class="badge bg-info text-dark">${emp.nbObservations}</span>`;
                     const datesTxt = sansObs
                         ? `Aucune observation en ${annee}`
-                        : emp.datesObservations.sort().join(', ');
+                        : emp.observationsDetails
+                            .sort((a, b) => a.date.localeCompare(b.date))
+                            .map(obs => obs.texte)
+                            .join('<br>');
 
                     html += `
                         <tr class="${trClass}">
