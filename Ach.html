@@ -243,6 +243,127 @@
     background: #fffbeb;
   }
 
+  .tab-btn.pers-tab.active {
+    border-top-color: #7c3aed;
+    background: #f5f3ff;
+  }
+
+  /* Onglet Personnel */
+  .pers-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .pers-table th {
+    background: #1e3a8a;
+    color: #fff;
+    padding: 8px 6px;
+    border: 1px solid #475569;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .pers-table td {
+    padding: 6px;
+    border: 1px solid #cbd5e1;
+    vertical-align: middle;
+  }
+  .pers-table tr:nth-child(even) { background: #f8fafc; }
+  .pers-table tr:hover { background: #f1f5f9; }
+  .pers-input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #fff;
+    color: #0f172a;
+  }
+  .pers-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  }
+  .pers-remp-week-input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border: 1px solid #f59e0b;
+    border-radius: 4px;
+    background: #fffbeb;
+    color: #b45309;
+  }
+  .pers-remp-week-input:focus {
+    outline: none;
+    border-color: #d97706;
+    background: #fef3c7;
+  }
+  .pers-day-cell {
+    text-align: center;
+    min-width: 118px;
+  }
+  .abs-toggle-btn {
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid #cbd5e1;
+    transition: all 0.15s;
+  }
+  .abs-toggle-btn.present {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+  }
+  .abs-toggle-btn.present:hover {
+    background: #bbf7d0;
+  }
+  .abs-toggle-btn.absent {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+  }
+  .abs-toggle-btn.absent:hover {
+    background: #fecaca;
+  }
+  .pers-day-remp-input {
+    width: 100%;
+    margin-top: 4px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 5px;
+    border: 1px dashed #ef4444;
+    border-radius: 3px;
+    background: #fef2f2;
+    color: #b91c1c;
+    text-align: center;
+  }
+  .pers-day-remp-input:focus {
+    outline: none;
+    border-style: solid;
+    background: #fff;
+  }
+  .card-absent-banner {
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-align: center;
+    padding: 2px 4px;
+    border-bottom: 1px solid #fca5a5;
+    letter-spacing: 0.3px;
+  }
+
+
   /* Onglet Calcul — Paramètres de calcul du temps */
   .calc-params-grid {
     display: grid;
@@ -1275,6 +1396,7 @@
           weekStartDate: docId,
           datesIncluded: Object.values(window.appState.days).map(d => d.date),
           days: window.appState.days,
+          personnel: window.appState.personnel || getDefaultPersonnel(),
           calcParams: window.appState.calcParams || getDefaultCalcParams(),
           updatedAt: new Date().toISOString()
       };
@@ -1376,6 +1498,11 @@
               if (data.calcParams) {
                   freshState.calcParams = mergeCalcParams(data.calcParams);
               }
+              if (data.personnel) {
+                  freshState.personnel = mergePersonnel(data.personnel, freshState.days);
+              } else {
+                  freshState.personnel = mergePersonnel(null, freshState.days);
+              }
               freshState.weekStartDate = mondayId;
               freshState.displayedWeekDate = mondayId;
 
@@ -1433,6 +1560,7 @@
                   weekStartDate: mondayId,
                   datesIncluded: Object.values(freshState.days).map(d => d.date),
                   days: freshState.days,
+                  personnel: freshState.personnel || getDefaultPersonnel(),
                   calcParams: freshState.calcParams || getDefaultCalcParams(),
                   updatedAt: new Date().toISOString()
               }, { merge: true });
@@ -1819,6 +1947,181 @@ function getCurrentWeekMondayIso() {
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const STORAGE_KEY = 'achemineurs_master_v5';
 
+
+const ALL_ACH_LIST = [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].sort((a, b) => a.num - b.num);
+
+function getDefaultPersonnel() {
+  const pers = {};
+  ALL_ACH_LIST.forEach(a => {
+    pers[a.id] = {
+      num: a.num,
+      titulaire: a.name,
+      remplacantSemaine: '',
+      absences: {
+        Lundi: false,
+        Mardi: false,
+        Mercredi: false,
+        Jeudi: false,
+        Vendredi: false
+      }
+    };
+  });
+  return pers;
+}
+
+function mergePersonnel(savedPers, daysObj) {
+  const base = getDefaultPersonnel();
+  ALL_ACH_LIST.forEach(a => {
+    if (savedPers && savedPers[a.id]) {
+      const sp = savedPers[a.id];
+      if (sp.titulaire !== undefined && sp.titulaire !== null && String(sp.titulaire).trim() !== '') {
+        base[a.id].titulaire = String(sp.titulaire);
+      }
+      if (sp.remplacantSemaine !== undefined && sp.remplacantSemaine !== null) {
+        base[a.id].remplacantSemaine = String(sp.remplacantSemaine);
+      }
+      if (sp.absences && typeof sp.absences === 'object') {
+        DAYS.forEach(d => {
+          base[a.id].absences[d] = Boolean(sp.absences[d]);
+        });
+      }
+    } else if (daysObj && daysObj['Lundi'] && daysObj['Lundi'].achMeta && daysObj['Lundi'].achMeta[a.id]) {
+      // Rétrocompatibilité si aucune section personnel enregistrée
+      const m = daysObj['Lundi'].achMeta[a.id];
+      if (m.customName) base[a.id].titulaire = m.customName;
+      DAYS.forEach(d => {
+        const dm = daysObj[d]?.achMeta?.[a.id];
+        if (dm && (dm.absent || (dm.remplacant && dm.remplacant.trim() !== ''))) {
+          base[a.id].absences[d] = true;
+        }
+      });
+    }
+  });
+  return base;
+}
+
+function getPersonnelState() {
+  const st = window.appState || appState;
+  if (!st.personnel || typeof st.personnel !== 'object') {
+    st.personnel = mergePersonnel(null, st.days);
+  }
+  return st.personnel;
+}
+
+function updateTitulaireName(achId, newName) {
+  const st = window.appState || appState;
+  const pers = getPersonnelState();
+  const cfg = ALL_ACH_LIST.find(a => a.id === achId);
+  const cleanName = (newName !== undefined && newName !== null && String(newName).trim() !== '')
+    ? String(newName).trim()
+    : (cfg ? cfg.name : '');
+  pers[achId].titulaire = cleanName;
+  DAYS.forEach(d => {
+    if (st.days[d] && st.days[d].achMeta && st.days[d].achMeta[achId]) {
+      st.days[d].achMeta[achId].customName = cleanName;
+    }
+  });
+  saveState();
+  if (st.activeTab === 'Personnel') {
+    renderCurrentTab();
+  }
+}
+window.updateTitulaireName = updateTitulaireName;
+
+function toggleDayAbsence(achId, dayName) {
+  const st = window.appState || appState;
+  const pers = getPersonnelState();
+  const nextVal = !pers[achId].absences[dayName];
+  pers[achId].absences[dayName] = nextVal;
+
+  const meta = st.days[dayName]?.achMeta?.[achId];
+  if (meta) {
+    meta.absent = nextVal;
+    if (!nextVal) {
+      // Si redevenu présent ce jour-là, effacer le remplaçant du jour (sauf si remplaçant semaine actif)
+      if (!pers[achId].remplacantSemaine || pers[achId].remplacantSemaine.trim() === '') {
+        meta.remplacant = '';
+      }
+    } else if (pers[achId].remplacantSemaine && pers[achId].remplacantSemaine.trim() !== '' && (!meta.remplacant || meta.remplacant.trim() === '')) {
+      meta.remplacant = pers[achId].remplacantSemaine.trim();
+    }
+  }
+  saveState();
+  renderCurrentTab();
+}
+window.toggleDayAbsence = toggleDayAbsence;
+
+function updateDayRemplacantFromPersonnel(achId, dayName, val) {
+  const st = window.appState || appState;
+  const pers = getPersonnelState();
+  const cleanVal = String(val || '').trim();
+  const meta = st.days[dayName]?.achMeta?.[achId];
+  if (meta) {
+    meta.remplacant = cleanVal;
+    if (cleanVal !== '') {
+      pers[achId].absences[dayName] = true;
+      meta.absent = true;
+    }
+  }
+  saveState();
+  renderCurrentTab();
+}
+window.updateDayRemplacantFromPersonnel = updateDayRemplacantFromPersonnel;
+
+function updateWeekRemplacant(achId, val, autoMarkWeekAbsent = false) {
+  const st = window.appState || appState;
+  const pers = getPersonnelState();
+  const cleanVal = String(val || '').trim();
+  const prevWeekRemp = (pers[achId].remplacantSemaine || '').trim();
+  pers[achId].remplacantSemaine = cleanVal;
+
+  DAYS.forEach(d => {
+    const meta = st.days[d]?.achMeta?.[achId];
+    if (!meta) return;
+    if (cleanVal !== '') {
+      if (autoMarkWeekAbsent) {
+        pers[achId].absences[d] = true;
+        meta.absent = true;
+      }
+      if (pers[achId].absences[d] || autoMarkWeekAbsent) {
+        meta.remplacant = cleanVal;
+      }
+    } else {
+      // Si on retire le remplaçant de semaine, nettoyer les jours qui avaient ce nom
+      if ((meta.remplacant || '').trim() === prevWeekRemp) {
+        meta.remplacant = '';
+      }
+    }
+  });
+  saveState();
+  renderCurrentTab();
+}
+window.updateWeekRemplacant = updateWeekRemplacant;
+
+function setFullWeekAbsence(achId, isAbsent) {
+  const st = window.appState || appState;
+  const pers = getPersonnelState();
+  const weekRemp = (pers[achId].remplacantSemaine || '').trim();
+  DAYS.forEach(d => {
+    pers[achId].absences[d] = isAbsent;
+    const meta = st.days[d]?.achMeta?.[achId];
+    if (meta) {
+      meta.absent = isAbsent;
+      if (isAbsent) {
+        if (weekRemp !== '') meta.remplacant = weekRemp;
+      } else {
+        meta.remplacant = '';
+      }
+    }
+  });
+  if (!isAbsent) {
+    pers[achId].remplacantSemaine = '';
+  }
+  saveState();
+  renderCurrentTab();
+}
+window.setFullWeekAbsence = setFullWeekAbsence;
+
 const DEFAULT_ITEMS_PAR_CONTENANT = 35;
 const DEFAULT_MINUTES_DISPONIBLES = 5280;
 const DEFAULT_NB_ACHEMINEURS = 11;
@@ -1990,6 +2293,7 @@ function createDefaultState() {
       surtempsAvantPoste: Array(21).fill('')
     };
   });
+  state.personnel = mergePersonnel(null, state.days);
   return state;
 }
 
@@ -2011,6 +2315,7 @@ function loadState() {
           });
         }
       });
+      parsed.personnel = mergePersonnel(parsed.personnel, parsed.days);
       return parsed;
     }
   } catch (e) { console.error(e); }
@@ -2053,20 +2358,39 @@ function getRouteTemps(day, routeNum) {
 }
 
 function updateAchName(day, achId, newName) {
-  appState.days[day].achMeta[achId].customName = newName;
+  const pers = getPersonnelState();
+  pers[achId].titulaire = newName;
+  DAYS.forEach(d => {
+    if (appState.days[d]?.achMeta?.[achId]) {
+      appState.days[d].achMeta[achId].customName = newName;
+    }
+  });
   saveState();
 }
 
 function resetAchName(day, achId, defaultName) {
-  appState.days[day].achMeta[achId].customName = defaultName;
+  const pers = getPersonnelState();
+  const titulaireName = (pers[achId] && pers[achId].titulaire) ? pers[achId].titulaire : defaultName;
+  appState.days[day].achMeta[achId].customName = titulaireName;
   appState.days[day].achMeta[achId].remplacant = '';
+  appState.days[day].achMeta[achId].absent = false;
+  if (pers[achId] && pers[achId].absences) {
+    pers[achId].absences[day] = false;
+  }
   saveState();
   renderCurrentTab();
 }
 
 function handleRemplacantChange(day, achId, val) {
   const meta = appState.days[day].achMeta[achId];
+  const pers = getPersonnelState();
   meta.remplacant = val;
+  if (val && val.trim() !== '') {
+    meta.absent = true;
+    if (pers[achId] && pers[achId].absences) {
+      pers[achId].absences[day] = true;
+    }
+  }
   saveState();
   renderCurrentTab();
 }
@@ -2174,10 +2498,10 @@ function importBackup(e) {
 
 function renderTabs() {
   const bar = document.getElementById('tabsBar');
-  const tabs = ['Volume', ...DAYS, 'Calcul'];
+  const tabs = ['Volume', ...DAYS, 'Personnel', 'Calcul'];
   bar.innerHTML = tabs.map(t => {
     const active = appState.activeTab === t ? 'active' : '';
-    const extraCls = t === 'Volume' ? 'vol-tab' : (t === 'Calcul' ? 'calc-tab' : '');
+    const extraCls = t === 'Volume' ? 'vol-tab' : (t === 'Calcul' ? 'calc-tab' : (t === 'Personnel' ? 'pers-tab' : ''));
     return `<button class="tab-btn ${extraCls} ${active}" onclick="switchTab('${t}')">${t}</button>`;
   }).join('');
 }
@@ -2194,9 +2518,12 @@ function renderAchCard(day, cfg) {
   const rows = cfg.rows;
   const totalRows = rows.length + (cfg.hasEmptyTopRow ? 1 : 0);
   const rempSpan = Math.max(1, totalRows - 9);
-  const currentName = (meta.customName !== undefined) ? meta.customName : cfg.name;
-  const isModified = currentName.trim() !== cfg.name.trim() || (meta.remplacant && meta.remplacant.trim() !== '');
-  const hasRemp = meta.remplacant && meta.remplacant.trim() !== '';
+  const pers = getPersonnelState();
+  const titulaireRef = (pers[cfg.id] && pers[cfg.id].titulaire) ? pers[cfg.id].titulaire : cfg.name;
+  const currentName = (meta.customName !== undefined && meta.customName !== '') ? meta.customName : titulaireRef;
+  const isAbsentDay = Boolean(pers[cfg.id]?.absences?.[day] || meta.absent || (meta.remplacant && meta.remplacant.trim() !== ''));
+  const isModified = isAbsentDay || (meta.remplacant && meta.remplacant.trim() !== '');
+  const hasRemp = isAbsentDay;
 
   let html = `<table class="ach-table"><colgroup><col class="col-o"><col class="col-n"><col class="col-rt"><col class="col-hl"><col class="col-vol"></colgroup>`;
 
@@ -2218,6 +2545,7 @@ function renderAchCard(day, cfg) {
         <input type="text" class="ach-name-input ${hasRemp ? 'is-replaced' : ''}"
           value="${currentName.replace(/"/g, '&quot;')}"
           onchange="updateAchName('${day}','${cfg.id}', this.value)">
+        ${isAbsentDay ? `<div style="font-size:9.5px; font-weight:800; color:#dc2626; margin-top:1px;">ABSENT</div>` : ''}
       </td>`;
     } else if (i === 6) {
       html += `<td colspan="2" class="cell-remp-label">remplacant:</td>`;
@@ -2369,13 +2697,15 @@ function renderDaySheet(day) {
 function renderVolumeSheet() {
   const allAchs = [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].sort((a, b) => a.num - b.num);
 
+  const pers = getPersonnelState();
   let achSummaryRows = allAchs.map(ach => {
+    const titulaireNom = (pers[ach.id] && pers[ach.id].titulaire) ? pers[ach.id].titulaire : ach.name;
     const dayCols = DAYS.map(d => `
       <td id="sum-${ach.id}-${d}"><b>0</b></td>
       <td id="sum-temps-${ach.id}-${d}" class="td-day-temps" style="font-weight:700;color:#854d0e;">0.0</td>
     `).join('');
     return `<tr>
-      <td>Ach ${ach.num} — ${ach.name}</td>
+      <td>Ach ${ach.num} — ${titulaireNom}</td>
       <td style="text-align:center;">${ach.rows.length}</td>
       ${dayCols}
     </tr>`;
@@ -2732,10 +3062,12 @@ function renderCalculSheet() {
   const facteur = Number(params.facteurAjustement) || DEFAULT_FACTEUR_AJUSTEMENT;
 
   // Associer chaque route à son achemineur titulaire
+  const pers = getPersonnelState();
   const routeToAch = {};
   [...LEFT_ACH_CONFIG, ...RIGHT_ACH_CONFIG].forEach(ach => {
+    const titulaireNom = (pers[ach.id] && pers[ach.id].titulaire) ? pers[ach.id].titulaire : ach.name;
     ach.rows.forEach(r => {
-      routeToAch[r.rt] = `Ach ${ach.num} — ${ach.name}`;
+      routeToAch[r.rt] = `Ach ${ach.num} — ${titulaireNom}`;
     });
   });
 
@@ -2866,6 +3198,116 @@ function renderCalculSheet() {
   `;
 }
 
+
+function renderPersonnelSheet() {
+  const pers = getPersonnelState();
+  const weekStart = getDisplayedWeekDate();
+
+  let totalAbsencesJours = 0;
+  let totalRemplacesJours = 0;
+
+  const rowsHtml = ALL_ACH_LIST.map(ach => {
+    const pData = pers[ach.id];
+    const titulaire = pData.titulaire || ach.name;
+    const rempSemaine = pData.remplacantSemaine || '';
+    const allWeekAbsent = DAYS.every(d => pData.absences[d]);
+
+    const dayCellsHtml = DAYS.map(d => {
+      const isAbs = Boolean(pData.absences[d]);
+      const dayMeta = appState.days[d]?.achMeta?.[ach.id] || {};
+      const dayRemp = dayMeta.remplacant || '';
+      if (isAbs) totalAbsencesJours++;
+      if (dayRemp.trim() !== '') totalRemplacesJours++;
+
+      return `<td class="pers-day-cell">
+        <button type="button" class="abs-toggle-btn ${isAbs ? 'absent' : 'present'}"
+          onclick="toggleDayAbsence('${ach.id}', '${d}')"
+          title="Cliquez pour basculer Présent / Absent ce jour-là">
+          ${isAbs ? '🚫 ABSENT' : '✅ Présent'}
+        </button>
+        ${isAbs ? `
+          <input type="text" class="pers-day-remp-input"
+            placeholder="Remplaçant jour..."
+            value="${dayRemp.replace(/"/g, '&quot;')}"
+            onchange="updateDayRemplacantFromPersonnel('${ach.id}', '${d}', this.value)">
+        ` : ''}
+      </td>`;
+    }).join('');
+
+    return `<tr>
+      <td style="text-align:center; font-weight:800; font-size:15px; color:#1e3a8a;">${ach.num}</td>
+      <td style="min-width:190px;">
+        <input type="text" class="pers-input"
+          value="${titulaire.replace(/"/g, '&quot;')}"
+          onchange="updateTitulaireName('${ach.id}', this.value)"
+          title="Modifier le nom du titulaire de la route">
+      </td>
+      <td style="text-align:center; font-size:12px; color:#475569; font-weight:700;">
+        ${ach.rows.length} rts
+      </td>
+      ${dayCellsHtml}
+      <td style="min-width:185px; background:#fffbeb;">
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <input type="text" class="pers-remp-week-input"
+            placeholder="Nom remplaçant (semaine)..."
+            value="${rempSemaine.replace(/"/g, '&quot;')}"
+            onchange="updateWeekRemplacant('${ach.id}', this.value, true)"
+            title="Saisir un nom coche automatiquement la semaine en absence et affecte ce remplaçant du Lundi au Vendredi">
+          <div style="display:flex; gap:4px; justify-content:space-between;">
+            <button type="button" class="btn ${allWeekAbsent ? 'btn-danger' : 'btn-warn'}"
+              style="padding:2px 6px; font-size:10.5px; flex:1; justify-content:center;"
+              onclick="setFullWeekAbsence('${ach.id}', ${!allWeekAbsent})">
+              ${allWeekAbsent ? '↺ Annuler sem.' : '📅 Sem. absente'}
+            </button>
+          </div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="sheet-header">
+      <div>
+        <h1 class="sheet-title" style="font-size:20px;">Gestion du Personnel — 11 Achemineurs</h1>
+        <div style="font-size:12px; color:#475569;">
+          Semaine du <b>${weekStart}</b> • Modifiez les titulaires, cochez les absences par jour ou assignez un remplaçant pour toute la semaine.
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:5px 10px; border-radius:6px; font-weight:700; font-size:12px;">
+          Absences semaine : ${totalAbsencesJours} jour(s)
+        </div>
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; padding:5px 10px; border-radius:6px; font-weight:700; font-size:12px;">
+          Remplacements assignés : ${totalRemplacesJours} jour(s)
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-formula-banner" style="margin-bottom:12px;">
+      <div>
+        <strong>Synchronisation automatique :</strong> Toute modification du <b>titulaire</b>, d'une <b>absence quotidienne</b> ou d'un <b>remplaçant (semaine ou jour)</b> met automatiquement à jour les feuilles <b>Lundi à Vendredi</b>, <b>Volume</b> et <b>Calcul</b>.
+      </div>
+    </div>
+
+    <div class="vol-sheet-wrap">
+      <table class="pers-table">
+        <thead>
+          <tr>
+            <th style="width:55px;">#</th>
+            <th style="text-align:left; width:210px;">Titulaire</th>
+            <th style="width:75px;">Routes</th>
+            ${DAYS.map(d => `<th>${d}<br><span style="font-size:10.5px; font-weight:400; color:#cbd5e1;">${appState.days[d]?.date || ''}</span></th>`).join('')}
+            <th style="background:#b45309; width:205px;">Remplaçant (Semaine complète)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 function renderCurrentTab() {
   syncHeaderWeekPicker();
   const container = document.getElementById('mainContainer');
@@ -2873,6 +3315,9 @@ function renderCurrentTab() {
     document.body.classList.add('volume-mode');
     container.innerHTML = renderVolumeSheet();
     updateVolumeSummaryOnly();
+  } else if (appState.activeTab === 'Personnel') {
+    document.body.classList.add('volume-mode');
+    container.innerHTML = renderPersonnelSheet();
   } else if (appState.activeTab === 'Calcul') {
     document.body.classList.add('volume-mode');
     container.innerHTML = renderCalculSheet();
@@ -3059,6 +3504,22 @@ function createDefaultStateForMonday(mondayIso) {
       surtempsAvantPoste: Array(21).fill('')
     };
   });
+  // Conserver les noms des titulaires personnalisés lors de la création d'une nouvelle semaine
+  const existingPers = (window.appState || appState)?.personnel;
+  const newPers = getDefaultPersonnel();
+  if (existingPers) {
+    ALL_ACH_LIST.forEach(a => {
+      if (existingPers[a.id] && existingPers[a.id].titulaire) {
+        newPers[a.id].titulaire = existingPers[a.id].titulaire;
+        DAYS.forEach(d => {
+          if (state.days[d]?.achMeta?.[a.id]) {
+            state.days[d].achMeta[a.id].customName = existingPers[a.id].titulaire;
+          }
+        });
+      }
+    });
+  }
+  state.personnel = newPers;
   return state;
 }
 
