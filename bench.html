@@ -392,12 +392,23 @@
             }
         }
 
-        function calculateBenchmark(routeStr, heure1508, heureBz, heure1704) {
-            const match = routeStr ? routeStr.match(/\d+/) : null;
+        function getValeurRoute(routeStr) {
+            const str = routeStr !== undefined && routeStr !== null ? String(routeStr) : '';
+            const match = str.match(/\d+/);
             const num = match ? parseInt(match[0], 10) : 0;
             const exceptions = { 90: 5.97, 94: 4.17, 96: 4.28, 302: 3.65, 306: 3.68, 310: 5.55 };
-            
-            const valeurRoute = exceptions[num] !== undefined ? exceptions[num] : 8.0;
+            return exceptions[num] !== undefined ? exceptions[num] : 8.0;
+        }
+
+        // Détermine si une saisie correspond à un poste/route plein temps pour les heures en surplus
+        function estPleinTemps(item) {
+            if (!item) return false;
+            if (item.temporaire) return false;
+            return true;
+        }
+
+        function calculateBenchmark(routeStr, heure1508, heureBz, heure1704) {
+            const valeurRoute = getValeurRoute(routeStr);
             
             const benchmark = valeurRoute !== 0 
                 ? (((heure1704 + heure1508 + heureBz + valeurRoute) / valeurRoute) * 8.0) 
@@ -433,6 +444,29 @@
         if (isBookerMode) {
             supervisorRoutes["Achemineur"] = ["Ach1", "Ach2", "Ach3", "Ach4", "Ach5", "Ach6", "Ach7", "Ach8", "Ach9", "Ach10", "Ach11"];
             supervisorRoutes["FA"] = ["FA1", "FA2"];
+        }
+
+        function getBaseRoutes8hPourModule(moduleLower) {
+            const standardModules = ["yanick", "martin", "jonathan", "jean", "yves", "dany"];
+            let totalBase = 0;
+
+            for (const [modName, routes] of Object.entries(supervisorRoutes)) {
+                const modKey = modName.toLowerCase();
+                if (moduleLower) {
+                    if (modKey !== moduleLower) continue;
+                } else {
+                    if (!standardModules.includes(modKey)) continue;
+                }
+
+                routes.forEach(r => {
+                    const val = getValeurRoute(r);
+                    if (val === 8.0) {
+                        totalBase += 8.0;
+                    }
+                });
+            }
+
+            return totalBase;
         }
 
         onAuthStateChanged(auth, async (user) => {
@@ -1077,46 +1111,84 @@
 
             tbody.innerHTML = '';
 
+            // Base journalière de l'ensemble des routes de 8h du module sélectionné (ou de tous les modules)
+            const baseJourRoutes8h = getBaseRoutes8hPourModule(fModule);
+            const datesDistinctes = new Set(filtered.map(item => item.date).filter(Boolean));
+            const nbJours = datesDistinctes.size > 0 ? datesDistinctes.size : 1;
+            const r8_Base = baseJourRoutes8h * nbJours;
+
+            const baseInfoElem = document.getElementById('reportBase8hInfo');
+            if (baseInfoElem) {
+                baseInfoElem.textContent = r8_Base > 0 ? ` (Base : ${r8_Base.toFixed(0)} h / ${r8_Base / 8} routes 8h)` : '';
+            }
+
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="13" style="text-align: center; color: #9ca3af;">Aucun résultat ne correspond aux critères du rapport.</td></tr>`;
                 document.getElementById('reportTotalHeures').textContent = '0.00';
-                document.getElementById('reportTotalEquiv').textContent = '0.00';
+                document.getElementById('reportTotalEquiv').textContent = r8_Base > 0 ? '8.00' : '0.00';
+                document.getElementById('reportTotalPaye').textContent = r8_Base > 0 ? '8.00' : '0.00';
                 return;
             }
 
             let reportTotal = 0;
-            let rep1704 = 0, rep1508 = 0, repBz = 0;
+            // Heures en surplus (17.04, 15.08, BZ) uniquement pour routes de 8h PLEIN TEMPS
+            let r8_1704 = 0, r8_1508 = 0, r8_Bz = 0;
 
             filtered.forEach(item => {
+                const h1704 = item.heure1704 || 0;
+                const h1508 = item.heure1508 || 0;
+                const hBz = item.heureBz || 0;
+                const valRoute = getValeurRoute(item.route);
+                const estRoute8h = valRoute === 8.0;
+                const pleinTemps = estPleinTemps(item);
+                const inclusCalcul8h = estRoute8h && pleinTemps;
+
                 reportTotal += (item.totalHeures || 0);
-                rep1704 += (item.heure1704 || 0);
-                rep1508 += (item.heure1508 || 0);
-                repBz += (item.heureBz || 0);
+
+                if (inclusCalcul8h) {
+                    r8_1704 += h1704;
+                    r8_1508 += h1508;
+                    r8_Bz += hBz;
+                }
 
                 const tr = document.createElement('tr');
                 const modClass = getModuleClass(item.module);
+                const badge8h = estRoute8h
+                    ? ` <span style="background:#dcfce7; color:#166534; font-size:0.7rem; padding:1px 5px; border-radius:4px;">8h</span>`
+                    : ` <span style="background:#fee2e2; color:#991b1b; font-size:0.7rem; padding:1px 5px; border-radius:4px;">${valRoute}h</span>`;
+                const badgePartiel = !pleinTemps
+                    ? ` <span style="background:#e0f2fe; color:#0369a1; font-size:0.7rem; padding:1px 5px; border-radius:4px;">Hors plein temps</span>`
+                    : '';
+
                 tr.innerHTML = `
                     <td>${item.date || 'N/A'}</td>
                     <td><span style="padding: 3px 6px; border-radius: 4px;" class="${modClass}">${item.module || ''}</span></td>
-                    <td><span style="padding: 3px 6px; border-radius: 4px;" class="${modClass}">${item.route || ''}</span></td>
+                    <td><span style="padding: 3px 6px; border-radius: 4px;" class="${modClass}">${item.route || ''}</span>${badge8h}${badgePartiel}</td>
                     <td>${item.nom}</td>
                     <td>${item.id}</td>
                     <td>${item.anciennete || 'N/A'}</td>
-                    <td style="text-align: right;">${(item.heure1704 || 0).toFixed(2)} h</td>
-                    <td style="text-align: right;">${(item.heure1508 || 0).toFixed(2)} h</td>
-                    <td style="text-align: right;">${(item.heureBz || 0).toFixed(2)} h</td>
+                    <td style="text-align: right;">${h1704.toFixed(2)} h</td>
+                    <td style="text-align: right;">${h1508.toFixed(2)} h</td>
+                    <td style="text-align: right;">${hBz.toFixed(2)} h</td>
                     <td style="text-align: right; font-weight: 600;">${(item.totalHeures || 0).toFixed(2)} h</td>
                     <td style="text-align: right; color: #0369a1;">${(item.benchmark || 8.0).toFixed(2)} h</td>
-                    <td style="text-align: right; color: #059669; font-weight: 600;">${(item.equiv8h || 0).toFixed(2)} h</td>
-                    <td style="text-align: right; color: #d97706; font-weight: 600;">${(item.benchmarkPaye || 0).toFixed(2)} h</td>
+                    <td style="text-align: right; color: #059669; font-weight: 600;">${inclusCalcul8h ? (item.equiv8h || 0).toFixed(2) + ' h' : '—'}</td>
+                    <td style="text-align: right; color: #d97706; font-weight: 600;">${inclusCalcul8h ? (item.benchmarkPaye || 0).toFixed(2) + ' h' : '—'}</td>
                 `;
                 tbody.appendChild(tr);
             });
 
-            const reportEquiv = ((rep1704 + rep1508 + repBz + 963.3) / 963.3) * 8.0;
+            const reportEquiv8h = r8_Base > 0
+                ? (((r8_1704 + r8_1508 + r8_Bz + r8_Base) / r8_Base) * 8.0)
+                : 0;
+
+            const reportPaye8h = r8_Base > 0
+                ? ((((r8_1704 * 1.5) + (r8_1508 * 1.5) + r8_Bz + r8_Base) / r8_Base) * 8.0)
+                : 0;
 
             document.getElementById('reportTotalHeures').textContent = reportTotal.toFixed(2);
-            document.getElementById('reportTotalEquiv').textContent = reportEquiv.toFixed(2);
+            document.getElementById('reportTotalEquiv').textContent = reportEquiv8h.toFixed(2);
+            document.getElementById('reportTotalPaye').textContent = reportPaye8h.toFixed(2);
         }
 
         window.resetReportFilters = function() {
@@ -1262,12 +1334,10 @@
                 const maxChannel = Math.max(r, g, b);
                 const gray = 0.299 * r + 0.587 * g + 0.114 * b;
 
-                // Neutralise le fond surligné jaune/rose et conserve uniquement l'encre sombre
                 const isInk = (gray < 145 && maxChannel < 175);
                 bin[i] = isInk ? 1 : 0;
             }
 
-            // Suppression des résidus de bordures horizontales/verticales longues
             const clean = new Uint8Array(bin);
             const minHorizRun = Math.floor(w * 0.65);
             for (let y = 0; y < h; y++) {
@@ -1309,7 +1379,6 @@
                 }
             }
 
-            // Épaississement léger (dilatation 2x2) pour relier les traits de stylo fins
             const dilated = new Uint8Array(clean);
             for (let y = 1; y < h - 1; y++) {
                 for (let x = 1; x < w - 1; x++) {
@@ -1411,7 +1480,6 @@
                 return parseFloat((h + m / 60).toFixed(2));
             }
 
-            // Règle des 3 chiffres : insertion d'un point après le 1er chiffre (ex: 084 -> 0.84, 125 -> 1.25)
             const digitsOnly = nettoye.replace(/\D/g, '');
             if (digitsOnly.length === 3) {
                 const val = parseFloat(digitsOnly[0] + '.' + digitsOnly.slice(1));
@@ -1594,15 +1662,10 @@
                     progBar.style.width = `${pct}%`;
 
                     try {
-                        // 1. Case BZ (carré haut-droite, case gauche)
                         const canvasBz = cropFieldBox(item.canvas, 0.745, 0.022, 0.106, 0.036, 2.2);
-                        // 2. Case OT / 15.08 (carré haut-droite, case droite)
                         const canvasOt = cropFieldBox(item.canvas, 0.858, 0.022, 0.104, 0.036, 2.2);
-                        // 3. Case ID employé (surlignée ligne supérieure, 2e colonne)
                         const canvasId = cropFieldBox(item.canvas, 0.348, 0.158, 0.214, 0.033, 2.0);
-                        // 4. Case Route # (surlignée ligne supérieure, 3e colonne)
                         const canvasRoute = cropFieldBox(item.canvas, 0.566, 0.158, 0.196, 0.033, 2.0);
-                        // 5. Case Date (surlignée ligne supérieure, 4e colonne)
                         const canvasDate = cropFieldBox(item.canvas, 0.766, 0.155, 0.196, 0.036, 2.0);
 
                         const [retBz, retOt, retId, retRoute, retDate] = await Promise.all([
@@ -1923,7 +1986,6 @@
     <div class="form-section">
         <div id="firebaseStatus" class="status-msg" style="margin-bottom: 12px;">Connexion à Firebase en cours...</div>
         
-        <!-- Zone d'injection de fichier multi-pages avec OCR calibré sur les 5 champs surlignés -->
         <div style="margin-bottom: 18px; padding: 15px; background: #e0f2fe; border-radius: 8px; border: 1px solid #0284c7;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
@@ -1950,7 +2012,6 @@
                 </div>
             </div>
 
-            <!-- Tableau de prévisualisation et correction avant envoi -->
             <div id="ocrPreviewContainer" class="ocr-preview-box" style="display: none;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
                     <div>
@@ -2194,10 +2255,12 @@
                 <tbody id="reportTableBody"><tr><td colspan="13" style="text-align: center; color: #9ca3af;">Chargement...</td></tr></tbody>
             </table>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div>
                 <span class="total-badge" style="margin-right: 20px;">Total Rapport : <span id="reportTotalHeures">0.00</span> h</span>
-                <span class="total-badge" style="color: #059669;">Total Équiv 8h : <span id="reportTotalEquiv">0.00</span> h</span>
+                <span class="total-badge" style="margin-right: 20px; color: #059669;">Total Équiv 8h (Routes 8h) : <span id="reportTotalEquiv">0.00</span> h</span>
+                <span class="total-badge" style="color: #d97706;">Total Bench Payé (Routes 8h) : <span id="reportTotalPaye">0.00</span> h</span>
+                <span id="reportBase8hInfo" style="font-size: 0.85rem; color: #64748b; margin-left: 8px; font-weight: 600;"></span>
             </div>
             <div style="display: flex; gap: 10px;">
                 <button class="btn btn-primary" onclick="printReport()" style="background: #6366f1;">🖨️ Imprimer</button>
