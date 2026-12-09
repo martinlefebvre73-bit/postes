@@ -792,6 +792,9 @@
     }
 
     function obtenirDateEnregistrementInitial(d) {
+      if (d.supervisorDate && String(d.supervisorDate).trim() !== "") {
+        return String(d.supervisorDate).trim().replace("T", " ");
+      }
       if (d.dateEnregistrementInitial && String(d.dateEnregistrementInitial).trim() !== "") {
         return String(d.dateEnregistrementInitial).trim().replace("T", " ");
       }
@@ -816,6 +819,7 @@
       const brut = obtenirDateEnregistrementInitial(d);
       const match = brut.match(/(\d{4}-\d{2}-\d{2})/);
       if (match) return match[1];
+      if (d.supervisorDate && String(d.supervisorDate).trim() !== "") return String(d.supervisorDate).trim().slice(0, 10);
       if (d.dateDemande && String(d.dateDemande).trim() !== "") return String(d.dateDemande).trim().slice(0, 10);
       if (d.driverDate && String(d.driverDate).trim() !== "") return String(d.driverDate).trim().slice(0, 10);
       return "";
@@ -1355,6 +1359,10 @@
     });
 
     document.getElementById("numVehicule").addEventListener("input", mettreAJourQRService);
+    document.getElementById("supervisorDate").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${val || "—"}`;
+    });
     document.getElementById("chkMineur").addEventListener("change", (e) => { if (e.target.checked) document.getElementById("chkMajeur").checked = false; });
     document.getElementById("chkMajeur").addEventListener("change", (e) => { if (e.target.checked) document.getElementById("chkMineur").checked = false; });
     document.getElementById("dateRetour").addEventListener("change", (e) => { if (e.target.value) document.getElementById("chkRegle").checked = true; });
@@ -1374,6 +1382,7 @@
         const estRegle = document.getElementById("chkRegle").checked || dateRetourVal !== "";
         document.getElementById("chkRegle").checked = estRegle;
         const spareFlag = !estCamionDansListe(numVeh);
+        const supDateVal = document.getElementById("supervisorDate").value.trim();
 
         const payload = {
           numVehicule: numVeh,
@@ -1394,7 +1403,7 @@
           supervisorSignature: document.getElementById("supervisorSignature").value,
           supervisorName: document.getElementById("supervisorName").value,
           supervisorTime: document.getElementById("supervisorTime").value,
-          supervisorDate: document.getElementById("supervisorDate").value,
+          supervisorDate: supDateVal,
           formulaireRetourne: document.getElementById("returned").checked,
           dateDepart: dateDepartVal,
           dateRetour: dateRetourVal,
@@ -1411,6 +1420,7 @@
           showToast(`Dossier ${formaterCamionAvecSpare(numVeh)} mis à jour !`);
         } else {
           const maintenant = maintenantLocalISO();
+          const dateEnregAffichee = supDateVal || maintenant.replace("T", " ");
           payload.dateDemande = obtenirDateJourLocale();
           payload.dateEnregistrementInitial = maintenant;
           payload.creeLe = serverTimestamp();
@@ -1418,8 +1428,8 @@
           currentDocId = ref.id;
           majBoutonsDVDR();
           document.getElementById("badgeDossierActif").textContent = `Dossier lié : ${currentDocId}`;
-          document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${maintenant.replace("T", " ")}`;
-          document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${maintenant.replace("T", " ")}`;
+          document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${dateEnregAffichee}`;
+          document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${dateEnregAffichee}`;
           showToast(`Nouveau rapport DVDR créé pour ${formaterCamionAvecSpare(numVeh)} !`);
         }
 
@@ -1463,7 +1473,7 @@
 
       const dataset = tousLesDossiers.filter((d) => {
         if (!limiteDate) return true;
-        const ref = d.dateEnregistrementInitial || d.dateDepart || d.driverDate || d.dateDemande;
+        const ref = d.supervisorDate || d.dateEnregistrementInitial || d.dateDepart || d.driverDate || d.dateDemande;
         if (!ref) return true;
         return new Date(ref) >= limiteDate;
       });
@@ -1605,7 +1615,7 @@
           typeFlotte,
           st.label,
           cat,
-          `"${obtenirDateEnregistrementInitial(d)}"`,
+          `"${obtenirDateEnregistrementSuperviseur(d)}"`,
           d.dateDepart || "",
           d.dateRetour || "",
           h ? h.toFixed(2) : "",
