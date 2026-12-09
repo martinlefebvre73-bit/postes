@@ -617,9 +617,14 @@
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h2 style="margin:0;"><i class="fa-solid fa-filter"></i> Recherche &amp; Filtres des dossiers</h2>
-        <button type="button" id="btnImprimerHistorique" class="btn btn-gold">
-          <i class="fa-solid fa-print"></i> Imprimer le rapport (8,5" x 11")
-        </button>
+        <div class="row">
+          <button type="button" id="btnImprimerHistorique" class="btn btn-gold">
+            <i class="fa-solid fa-print"></i> Imprimer le rapport (8,5" x 11")
+          </button>
+          <button type="button" id="btnImprimerPortrait" class="btn btn-red">
+            <i class="fa-solid fa-file-lines"></i> Portrait
+          </button>
+        </div>
       </div>
       <div class="row">
         <input type="text" id="histCamion" class="dark-input" placeholder="N° camion (ex: 7299)">
@@ -886,6 +891,28 @@
 
     function obtenirTimestampDoc(d) {
       return d.modifieLe?.seconds || d.creeLe?.seconds || 0;
+    }
+
+    function comparerCamions4567Decroissant(a, b) {
+      const rawA = String(a.numVehicule ?? "").trim();
+      const rawB = String(b.numVehicule ?? "").trim();
+      const digitsA = rawA.replace(/\D/g, "");
+      const digitsB = rawB.replace(/\D/g, "");
+
+      const ordreLongueur = { 4: 1, 5: 2, 6: 3, 7: 4 };
+      const rangA = ordreLongueur[digitsA.length] ?? 99;
+      const rangB = ordreLongueur[digitsB.length] ?? 99;
+
+      if (rangA !== rangB) return rangA - rangB;
+
+      const numA = digitsA ? Number(digitsA) : NaN;
+      const numB = digitsB ? Number(digitsB) : NaN;
+
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
+        return numB - numA;
+      }
+
+      return rawB.localeCompare(rawA, "fr", { numeric: true, sensitivity: "base" });
     }
 
     async function supprimerDossierFirebase(docId, numCamion) {
@@ -1832,6 +1859,98 @@
               <th>Entrée</th>
               <th>Sortie</th>
               <th>Exposé du problème</th>
+            </tr>
+          </thead>
+          <tbody>${lignesHtml}</tbody>
+        </table>
+      </body></html>`);
+      fen.document.close();
+      fen.focus();
+      fen.print();
+    });
+
+    // Impression Portrait 8.5" x 14" en couleur : tous les camions avec DVDR actif (mineur ou majeur), triés 4, 5, 6, 7 chiffres décroissants
+    document.getElementById("btnImprimerPortrait").addEventListener("click", () => {
+      const dvdrActifs = tousLesDossiers
+        .filter((d) => {
+          if (estDossierRegle(d)) return false;
+          const cat = determinerCategorieDoc(d);
+          return cat === "mineur" || cat === "majeur";
+        })
+        .sort(comparerCamions4567Decroissant);
+
+      let lignesHtml = "";
+      for (const d of dvdrActifs) {
+        const st = determinerStatutCamion(d);
+        const cat = determinerCategorieDoc(d);
+        const isMajeur = cat === "majeur";
+        const catStyle = isMajeur
+          ? "background:#fee2e2; color:#991b1b; border:1px solid #dc2626;"
+          : "background:#fef3c7; color:#92400e; border:1px solid #d97706;";
+        const statutStyle = st.code === "immobilise"
+          ? "background:#fee2e2; color:#991b1b; border:1px solid #dc2626;"
+          : st.code === "au_garage"
+            ? "background:#fef3c7; color:#92400e; border:1px solid #d97706;"
+            : "background:#e0f2fe; color:#075985; border:1px solid #0284c7;";
+        const spareBadge = estCamionSpare(d)
+          ? `<span style="display:inline-block; margin-left:4px; padding:1px 5px; border-radius:3px; background:#f3e8ff; color:#6b21a8; border:1px solid #9333ea; font-size:9px; font-weight:bold;">SPARE</span>`
+          : "";
+        const defautSafe = (d.descriptionDefaut || "—").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+
+        lignesHtml += `<tr>
+          <td style="font-weight:bold; white-space:nowrap;">#${(d.numVehicule || "N/A").trim()}${spareBadge}</td>
+          <td style="white-space:nowrap;"><span style="display:inline-block; padding:2px 6px; border-radius:4px; font-size:9.5px; font-weight:bold; ${catStyle}">${cat.toUpperCase()}</span></td>
+          <td style="white-space:nowrap;"><span style="display:inline-block; padding:2px 6px; border-radius:4px; font-size:9.5px; font-weight:bold; ${statutStyle}">${st.label}</span></td>
+          <td style="white-space:nowrap;">${obtenirDateEnregistrementSuperviseur(d)}</td>
+          <td style="white-space:nowrap;">${(d.dateDepart || "—").replace("T", " ")}</td>
+          <td>${defautSafe}</td>
+          <td>${(d.supervisorName || "—").replace(/</g, "&lt;")}</td>
+        </tr>`;
+      }
+
+      if (!lignesHtml) {
+        lignesHtml = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:12px;">Aucun camion enregistré avec un DVDR actif (mineur ou majeur).</td></tr>`;
+      }
+
+      const fen = window.open("", "_blank", "width=920,height=1100");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>DVDR Actifs (Mineur / Majeur) — 8.5x14 Couleur</title>
+        <style>
+          @page { size: 8.5in 14in portrait; margin: 0.35in; }
+          * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; font-size: 10.5px; background: #ffffff; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #dc2626; padding-bottom: 8px; margin-bottom: 10px; background: #fef2f2; padding: 8px 10px; border-radius: 4px; }
+          h1 { font-size: 14px; text-transform: uppercase; margin: 0; color: #991b1b; }
+          .sub { font-size: 10px; color: #334155; margin-top: 2px; }
+          .meta { font-size: 10px; color: #1e293b; margin-bottom: 10px; padding: 6px 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #94a3b8; padding: 6px 7px; text-align: left; vertical-align: top; word-break: break-word; }
+          th { background: #1e3a8a; color: #ffffff; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+          tbody tr:nth-child(even) { background: #f8fafc; }
+        </style>
+      </head><body>
+        <div class="header">
+          <div>
+            <h1>Postes Canada — Dépôt Aéroport : DVDR Actifs (Mineur &amp; Majeur)</h1>
+            <div class="sub">Classement : 4 chiffres décroissants &rarr; 5 chiffres décroissants &rarr; 6 chiffres décroissants &rarr; 7 chiffres décroissants</div>
+          </div>
+          <div style="text-align:right; font-size:10px; font-weight:bold; color:#0f172a;">
+            Format : 8,5" &times; 14" Couleur<br>
+            Imprimé le : ${obtenirDateJourLocale()}
+          </div>
+        </div>
+        <div class="meta">
+          <strong>Total camions avec DVDR actif (Mineur / Majeur) :</strong> ${dvdrActifs.length} véhicule(s)
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Camion</th>
+              <th>DVDR</th>
+              <th>Statut</th>
+              <th>Enregistré le</th>
+              <th>Entrée</th>
+              <th>Exposé du problème</th>
+              <th>Superviseur</th>
             </tr>
           </thead>
           <tbody>${lignesHtml}</tbody>
