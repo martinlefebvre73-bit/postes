@@ -122,13 +122,13 @@
                 table-layout: fixed !important;
                 width: 100% !important;
                 max-width: 7.7in !important;
-                font-size: 0.70rem !important;
+                font-size: 0.68rem !important;
                 color: #000000 !important;
                 border-color: #333333 !important;
             }
             .table.table-suivi-annuel th,
             .table.table-suivi-annuel td {
-                padding: 4px 4px !important;
+                padding: 4px 3px !important;
                 word-wrap: break-word !important;
                 overflow-wrap: break-word !important;
                 border-color: #333333 !important;
@@ -725,6 +725,30 @@
         const EMAIL_AUTORISE_IMPORT = "martin.lefebvre@canadapost.ca";
         const SUPERVISORS = ["Pierre-Stéphane", "Martin", "Jonathan", "Dany", "Jean", "Yves"];
 
+        // Correspondance des routes par module superviseur (identique au fichier 'bench')
+        const supervisorRoutes = {
+            "Dany": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 209, 213, 215, 217, 219, 223, 225],
+            "Yves": [2, 4, 6, 8, 10, 16, 18, 20, 22, 26, 28, 30, 32, 34, 64],
+            "Martin": [12, 14, 216, 218, 224, 228, 230, 232, 236, 238, 240, 244, 246, 248, 250, 252, 254, 256, 258, 260, 262, 264, 272, 282, 290, 310],
+            "Jonathan": [24, 201, 202, 203, 204, 205, 206, 207, 208, 210, 211, 212, 214, 220, 221, 222, 226, 227, 234, 242, 266, 268, 270, 274, 278, 286],
+            "Jean": [36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 88, 90],
+            "Yanick": [94, 96, 302, 306]
+        };
+
+        function trouverModuleParRoute(routeStr) {
+            if (routeStr === undefined || routeStr === null) return "Non assigné / Autre";
+            const val = String(routeStr).trim().toLowerCase();
+            if (!val || val === '-') return "Non assigné / Autre";
+
+            const cleanNum = parseInt(val.replace(/\D/g, ''), 10);
+            if (isNaN(cleanNum)) return "Non assigné / Autre";
+
+            for (const [mod, routes] of Object.entries(supervisorRoutes)) {
+                if (routes.some(r => r === cleanNum)) return mod;
+            }
+            return "Non assigné / Autre";
+        }
+
         let listeEmployesMemoire = [];
         let estModeChef = false;
 
@@ -1095,7 +1119,7 @@
 
             containerSelect.innerHTML = `
                 <div class="row g-2 align-items-end bg-dark p-3 rounded border border-secondary barre-tri-rapport">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label text-light small fw-bold">Année vérifiée (01-01 au 12-31) :</label>
                         <select class="form-select form-select-sm" id="anneeSuiviAnnuel" onchange="executerCalculSuiviAnnuel()">
                             <option value="${anneeCourante - 2}">${anneeCourante - 2} (1er janv. au 31 déc.)</option>
@@ -1104,7 +1128,20 @@
                             <option value="${anneeCourante + 1}">${anneeCourante + 1} (1er janv. au 31 déc.)</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <label class="form-label text-light small fw-bold">Module superviseur :</label>
+                        <select class="form-select form-select-sm" id="filtreModuleSuiviAnnuel" onchange="executerCalculSuiviAnnuel()">
+                            <option value="">Tous les modules</option>
+                            <option value="Dany">Dany</option>
+                            <option value="Yves">Yves</option>
+                            <option value="Martin">Martin</option>
+                            <option value="Jonathan">Jonathan</option>
+                            <option value="Jean">Jean</option>
+                            <option value="Yanick">Yanick</option>
+                            <option value="Non assigné / Autre">Non assigné / Autre</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
                         <label class="form-label text-light small fw-bold">Filtrer par catégorie :</label>
                         <select class="form-select form-select-sm" id="filtreCategorieSuiviAnnuel" onchange="executerCalculSuiviAnnuel()">
                             <option value="">Toutes les catégories</option>
@@ -1115,8 +1152,8 @@
                             <option value="Autre">Autre</option>
                         </select>
                     </div>
-                    <div class="col-md-4 d-flex justify-content-end gap-2">
-                        <button class="btn btn-outline-light btn-sm" onclick="window.print()">🖨️ Imprimer (8,5 × 14 Portrait)</button>
+                    <div class="col-md-3 d-flex justify-content-end gap-2">
+                        <button class="btn btn-outline-light btn-sm w-100" onclick="window.print()">🖨️ Imprimer (8,5 × 14 Portrait)</button>
                     </div>
                 </div>
             `;
@@ -1126,12 +1163,20 @@
 
         window.executerCalculSuiviAnnuel = async () => {
             const contenu = document.getElementById('contenu-zone');
+            const titre = document.getElementById('titre-zone');
             const selectAnnee = document.getElementById('anneeSuiviAnnuel');
+            const selectModule = document.getElementById('filtreModuleSuiviAnnuel');
             const selectCat = document.getElementById('filtreCategorieSuiviAnnuel');
+
             const annee = selectAnnee ? parseInt(selectAnnee.value, 10) : new Date().getFullYear();
+            const filtreModule = selectModule ? selectModule.value : '';
             const filtreCategorie = selectCat ? selectCat.value : '';
             const dateDebut = `${annee}-01-01`;
             const dateFin = `${annee}-12-31`;
+
+            titre.textContent = filtreModule
+                ? `Suivi Annuel des Observations ${annee} — Module : ${filtreModule}`
+                : `Suivi Annuel des Observations ${annee} (1er janvier au 31 décembre)`;
 
             contenu.innerHTML = `<p>Analyse des observations pour l'année <strong>${annee}</strong> (${dateDebut} au ${dateFin})...</p>`;
 
@@ -1149,12 +1194,14 @@
                     const nomComplet = `${prenom} ${nom}`.trim() || 'Inconnu';
                     const cle = idEmpClean ? `id_${idEmpClean.toLowerCase()}` : `nom_${nomComplet.toLowerCase()}`;
                     const catInfo = determinerCategorieEmploye(data);
+                    const moduleSup = trouverModuleParRoute(data.route);
 
                     if (!employesActifsMap.has(cle)) {
                         employesActifsMap.set(cle, {
                             idEmploye: idEmpClean || 'N/A',
                             nom: nomComplet,
                             route: data.route || '-',
+                            module: moduleSup,
                             categorie: catInfo.libelle,
                             ordreCategorie: catInfo.ordre,
                             anciennete: data.anciennete || 'N/A',
@@ -1196,6 +1243,9 @@
                 });
 
                 let listeTous = Array.from(employesActifsMap.values());
+                if (filtreModule) {
+                    listeTous = listeTous.filter(emp => emp.module === filtreModule);
+                }
                 if (filtreCategorie) {
                     listeTous = listeTous.filter(emp => emp.categorie === filtreCategorie);
                 }
@@ -1227,8 +1277,13 @@
                     return;
                 }
 
+                const badgeModuleInfo = filtreModule
+                    ? `<span class="badge bg-primary fs-6">Module : ${filtreModule}</span>`
+                    : '';
+
                 let html = `
                     <div class="mb-3 d-flex flex-wrap gap-3 align-items-center">
+                        ${badgeModuleInfo}
                         <span class="badge bg-danger fs-6">Jamais observé (${annee}) : ${jamaisObserves.length}</span>
                         <span class="badge bg-success fs-6">Observé au moins 1 fois (${annee}) : ${observes.length}</span>
                         <span class="text-muted small">Période : ${dateDebut} au ${dateFin} (8,5 × 14 po Portrait)</span>
@@ -1236,18 +1291,20 @@
                     <div class="table-responsive">
                         <table class="table table-bordered table-suivi-annuel align-middle">
                             <colgroup>
-                                <col style="width: 19%;">
+                                <col style="width: 18%;">
                                 <col style="width: 7%;">
-                                <col style="width: 7%;">
-                                <col style="width: 17%;">
-                                <col style="width: 9%;">
                                 <col style="width: 10%;">
-                                <col style="width: 31%;">
+                                <col style="width: 6%;">
+                                <col style="width: 15%;">
+                                <col style="width: 8%;">
+                                <col style="width: 9%;">
+                                <col style="width: 27%;">
                             </colgroup>
                             <thead class="table-dark">
                                 <tr>
                                     <th>Employé</th>
                                     <th>ID</th>
+                                    <th>Module</th>
                                     <th>Route</th>
                                     <th>Catégorie</th>
                                     <th>Ancienneté</th>
@@ -1275,6 +1332,7 @@
                         <tr class="${trClass}">
                             <td>${emp.nom}</td>
                             <td>${emp.idEmploye}</td>
+                            <td>${emp.module}</td>
                             <td>${emp.route}</td>
                             <td>${emp.categorie}</td>
                             <td>${emp.anciennete}</td>
