@@ -87,6 +87,29 @@
     .badge-inspection { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.5); }
     .badge-spare { background: rgba(168,85,247,0.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.55); margin-left: 5px; }
 
+    /* Flotte Dépôt Controls */
+    .model-checks { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .model-chk-label {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+      cursor: pointer; background: #090e1a; border: 1px solid var(--border); padding: 4px 8px;
+      border-radius: 5px; transition: 0.15s; user-select: none;
+    }
+    .model-chk-label:hover { border-color: var(--blue); }
+    .model-chk-label input[type="checkbox"] { accent-color: var(--gold); width: 14px; height: 14px; cursor: pointer; }
+    .model-chk-label.checked { border-color: var(--gold); background: rgba(245,158,11,0.12); color: var(--gold); }
+    .plate-input {
+      background: #090e1a; border: 1px solid var(--border); color: var(--text);
+      padding: 5px 8px; border-radius: 5px; font-size: 12px; font-weight: 700;
+      text-transform: uppercase; width: 105px;
+    }
+    .plate-input:focus { border-color: var(--blue); outline: none; }
+    .vignette-wrap { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+    .vignette-wrap label { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
+    .vignette-input {
+      background: #090e1a; border: 1px solid var(--gold); color: var(--text);
+      padding: 4px 7px; border-radius: 5px; font-size: 12px; color-scheme: dark;
+    }
+
     /* Dark Tables */
     .dark-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .dark-table th, .dark-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -317,7 +340,7 @@
     @media print {
       @page { size: letter portrait; margin: 0.15in; }
       body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; max-width: 100% !important; }
-      header, .nav-tabs, .dvdr-toolbar, .tracking-internal, .no-print, #tab-scan, #tab-perf, #tab-historique, .toast, .modal-overlay {
+      header, .nav-tabs, .dvdr-toolbar, .tracking-internal, .no-print, #tab-scan, #tab-perf, #tab-historique, #tab-flotte, .toast, .modal-overlay {
         display: none !important;
       }
       #tab-dvdr { display: block !important; }
@@ -367,6 +390,9 @@
     </button>
     <button type="button" class="tab-btn" data-tab="tab-historique">
       <i class="fa-solid fa-triangle-exclamation"></i> 4. Anomalies &amp; Historique
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-flotte">
+      <i class="fa-solid fa-truck"></i> 5. Flotte Dépôt (<span id="badgeCountFlotte">0</span>)
     </button>
   </nav>
 
@@ -668,6 +694,70 @@
     </div>
   </section>
 
+  <!-- =====================================================================
+       ONGLET 5 : GESTION DES CAMIONS ATTRIBUÉS AU DÉPÔT
+       ===================================================================== -->
+  <section id="tab-flotte" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;"><i class="fa-solid fa-plus-circle"></i> Ajouter un camion attribué au dépôt</h2>
+        <button type="button" id="btnReinitInventaireBase" class="btn btn-outline" title="Réimporter les véhicules manquants de la liste de base">
+          <i class="fa-solid fa-file-import"></i> Synchroniser inventaire de base
+        </button>
+      </div>
+      <div class="row" style="align-items:flex-end;">
+        <div style="flex:1; min-width:130px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">N° Camion *</label>
+          <input type="text" id="newFlotteNum" class="dark-input" style="width:100%;" placeholder="Ex: 7310 ou 260410">
+        </div>
+        <div style="flex:1; min-width:130px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">Numéro de plaque</label>
+          <input type="text" id="newFlottePlaque" class="dark-input" style="width:100%; text-transform:uppercase;" placeholder="Ex: FHW2226">
+        </div>
+        <div style="flex:2; min-width:260px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">Modèle du camion</label>
+          <div class="model-checks" id="newFlotteModelGroup">
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="transit"> transit</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="XL"> XL</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="Grunman"> Grunman</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="450"> 450</label>
+          </div>
+        </div>
+        <div id="newFlotteVignetteBox" class="hidden" style="min-width:165px;">
+          <label style="display:block; font-size:10px; color:var(--gold); font-weight:700; text-transform:uppercase; margin-bottom:4px;">Date exp vignette *</label>
+          <input type="date" id="newFlotteDateVignette" class="dark-input" style="width:100%; border-color:var(--gold);">
+        </div>
+        <div>
+          <button type="button" id="btnAjouterCamionFlotte" class="btn btn-green" style="padding:10px 14px;">
+            <i class="fa-solid fa-plus"></i> Ajouter le camion
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;"><i class="fa-solid fa-list-check"></i> Inventaire des camions du dépôt</h2>
+        <div class="row">
+          <input type="text" id="flotteSearch" class="dark-input" style="min-width:180px; padding:6px 10px;" placeholder="Rechercher N° ou plaque...">
+          <select id="flotteFilterModele" class="dark-input" style="min-width:150px; padding:6px 10px;">
+            <option value="tous">Tous les modèles</option>
+            <option value="transit">transit</option>
+            <option value="XL">XL</option>
+            <option value="Grunman">Grunman</option>
+            <option value="450">450</option>
+            <option value="non_defini">Non défini</option>
+          </select>
+          <button type="button" id="btnPrintFlotte" class="btn btn-gold" style="padding:6px 10px;">
+            <i class="fa-solid fa-print"></i> Imprimer la liste
+          </button>
+        </div>
+      </div>
+      <div id="flotteResume" style="font-size:11px; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="flotteTableContainer" style="overflow-x:auto;">Chargement de la flotte...</div>
+    </div>
+  </section>
+
   <!-- MODAL RETOUR MANUEL -->
   <div id="modalRetourManuel" class="modal-overlay hidden no-print">
     <div class="modal-box">
@@ -691,7 +781,7 @@
   <!-- SCRIPT PRINCIPAL FIREBASE + LOGIQUE UNIFIÉE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
@@ -706,25 +796,767 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const LISTE_CAMIONS_ACTIFS = [
-      "7953", "7850", "7833", "7820", "7812", "7809", "7806", "7643", "7791",
-      "7643", "7785", "7305", "7304", "7303", "7302", "7301", "7300", "7299",
-      "7298", "7297", "7296", "7295", "7293", "7292", "7291", "7290", "7289", "7288",
-      "7287", "7285", "7284", "7283", "7281", "7279", "7278", "7275", "7272", "7271",
-      "7270", "7268", "7267", "7266", "7265", "7264", "7263", "7260", "7259", "7258",
-      "7256", "7255", "7254", "7253", "7251", "7250", "7249", "7246", "7245", "7244",
-      "7243", "7240", "7239", "7238", "7237", "7236", "7234", "7232", "7231", "7230",
-      "7229", "7228", "7227", "7225", "6609", "6429", "210523", "210523",
-      "220392", "210388", "200394", "1930108", "1830569", "1830565", "1830555", "1830554",
-      "1830553", "1830552", "1830551", "1830550", "1830084", "1720399", "1720398", "1720397",
-      "1530491", "1530490", "1530211", "1530201", "1530200", "1530199", "1530198", "220209",
-      "220193", "210737", "210736", "200067", "63658", "63035", "53321", "53138", "63477",
-      "43083", "43070", "33617", "33613", "33611", "33601", "33593", "33583"
-    ];
+    const INVENTAIRE_BASE_CAMIONS = [
+      {
+            "numero": "7953",
+            "plaque": "FHM9632",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7850",
+            "plaque": "FND2532",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7833",
+            "plaque": "FRE4267",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7820",
+            "plaque": "FHM9806",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7812",
+            "plaque": "FHM9730",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7809",
+            "plaque": "FHM9718",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7806",
+            "plaque": "FPZ1008",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7804",
+            "plaque": "FPH4987",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7792",
+            "plaque": "FHM9813",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7791",
+            "plaque": "FPZ1007",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7785",
+            "plaque": "FHM9825",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7757",
+            "plaque": "FHM9849",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7305",
+            "plaque": "FHW2219",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7304",
+            "plaque": "FHW2220",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7303",
+            "plaque": "FHW2221",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7302",
+            "plaque": "FHW2223",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7301",
+            "plaque": "FHW2224",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7300",
+            "plaque": "FHW2225",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7299",
+            "plaque": "FHW2226",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7298",
+            "plaque": "FHW2227",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7297",
+            "plaque": "FHW2228",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7296",
+            "plaque": "FTZ6853",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7295",
+            "plaque": "FHW2230",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7293",
+            "plaque": "FHW2232",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7292",
+            "plaque": "FHW2233",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7291",
+            "plaque": "FHW2234",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7290",
+            "plaque": "FHW2235",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7289",
+            "plaque": "FHW2236",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7288",
+            "plaque": "FHW2237",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7287",
+            "plaque": "FHW2238",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7285",
+            "plaque": "FHW2240",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7284",
+            "plaque": "FHW2241",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7283",
+            "plaque": "FHW2242",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7281",
+            "plaque": "FHW2244",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7279",
+            "plaque": "FHE2246",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7278",
+            "plaque": "FHW2247",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7275",
+            "plaque": "FHW2250",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7272",
+            "plaque": "FHW2253",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7271",
+            "plaque": "FPH6634",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7270",
+            "plaque": "FHW2255",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7268",
+            "plaque": "FHW2257",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7267",
+            "plaque": "FTD4832",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7266",
+            "plaque": "FHW2259",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7265",
+            "plaque": "FHW2260",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7264",
+            "plaque": "FHW2261",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7263",
+            "plaque": "FHW2262",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7260",
+            "plaque": "FHW2265",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7259",
+            "plaque": "FHW2266",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7258",
+            "plaque": "FHW2267",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7256",
+            "plaque": "FHW2269",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7255",
+            "plaque": "FHW2270",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7254",
+            "plaque": "FHW2271",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7253",
+            "plaque": "FHW2272",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7251",
+            "plaque": "FHW2274",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7250",
+            "plaque": "FHW2275",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7249",
+            "plaque": "FHW2276",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7246",
+            "plaque": "FHW2279",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7245",
+            "plaque": "FHW2280",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7244",
+            "plaque": "FHW2281",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7243",
+            "plaque": "FHW2282",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7240",
+            "plaque": "FHW2285",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7239",
+            "plaque": "FHW2286",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7238",
+            "plaque": "FHW2287",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7237",
+            "plaque": "FHW2288",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7236",
+            "plaque": "FHW2289",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7234",
+            "plaque": "FHW2291",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7232",
+            "plaque": "FHW2293",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7231",
+            "plaque": "FHW2294",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7230",
+            "plaque": "FHW2295",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7229",
+            "plaque": "FHW2296",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7228",
+            "plaque": "FHW2297",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7227",
+            "plaque": "FHW2298",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "7225",
+            "plaque": "FHE2300",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "6938",
+            "plaque": "FRD7679",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "6609",
+            "plaque": "FPZ7293",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "6429",
+            "plaque": "FGW6684",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "6418",
+            "plaque": "FGW6695",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "6389",
+            "plaque": "FPZ7158",
+            "modele": "transit",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "220392",
+            "plaque": "FPZ4265",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "210388",
+            "plaque": "FRM4269",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "200394",
+            "plaque": "FPA2091",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1930108",
+            "plaque": "FNP7579",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830569",
+            "plaque": "FMC9984",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830565",
+            "plaque": "FMC9826",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830555",
+            "plaque": "FMK5140",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830554",
+            "plaque": "FKG8281",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830553",
+            "plaque": "FKG8282",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830552",
+            "plaque": "FKG8283",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830551",
+            "plaque": "FKZ3470",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830550",
+            "plaque": "FKZ3471",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1830084",
+            "plaque": "FKG8248",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1720399",
+            "plaque": "FMR5851",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1720398",
+            "plaque": "FLD4966",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1720397",
+            "plaque": "FLD4963",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530491",
+            "plaque": "FKZ7895",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530490",
+            "plaque": "FKZ7876",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530211",
+            "plaque": "FKZ3310",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530201",
+            "plaque": "FKZ3321",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530200",
+            "plaque": "FKS3936",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530199",
+            "plaque": "FKS3937",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "1530198",
+            "plaque": "FKS3938",
+            "modele": "XL",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "220209",
+            "plaque": "L933008",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "220193",
+            "plaque": "L991768",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "210737",
+            "plaque": "FSB7907",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "210736",
+            "plaque": "FSB8056",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "200067",
+            "plaque": "L771456",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "63477",
+            "plaque": "L312056",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "43083",
+            "plaque": "L210357",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "43070",
+            "plaque": "L299484",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33617",
+            "plaque": "L210334",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33613",
+            "plaque": "L210338",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33611",
+            "plaque": "L210326",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33601",
+            "plaque": "L269064",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33593",
+            "plaque": "L210320",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "33583",
+            "plaque": "L210384",
+            "modele": "Grunman",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260397",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260338",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260403",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260324",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260394",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260345",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260343",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260366",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      },
+      {
+            "numero": "260334",
+            "plaque": "",
+            "modele": "",
+            "dateExpVignette": ""
+      }
+];
 
-    const SET_CAMIONS_ACTIFS = new Set(
-      LISTE_CAMIONS_ACTIFS.map((c) => c.replace(/^0+/, "").toLowerCase())
+    let flotteDepot = [];
+    let SET_CAMIONS_ACTIFS = new Set(
+      INVENTAIRE_BASE_CAMIONS.map((c) => c.numero.replace(/^0+/, "").toLowerCase())
     );
+
+    function reconstituerSetCamionsActifs() {
+      SET_CAMIONS_ACTIFS = new Set(
+        flotteDepot
+          .map((c) => String(c.numero || "").replace(/\s+/g, "").replace(/^0+/, "").toLowerCase())
+          .filter(Boolean)
+      );
+      const badgeEl = document.getElementById("badgeCountFlotte");
+      if (badgeEl) badgeEl.textContent = flotteDepot.length;
+    }
 
     let tousLesDossiers = [];
     let derniersFiltresHistorique = [];
@@ -921,19 +1753,432 @@
       document.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.tab === tabId);
       });
-      ["tab-scan", "tab-dvdr", "tab-perf", "tab-historique"].forEach((id) => {
+      ["tab-scan", "tab-dvdr", "tab-perf", "tab-historique", "tab-flotte"].forEach((id) => {
         document.getElementById(id).classList.toggle("hidden", id !== tabId);
       });
       if (tabId === "tab-perf") calculerPerformanceGarage();
       if (tabId === "tab-historique") rendreTableauHistorique();
+      if (tabId === "tab-flotte") rendreTableauFlotteDepot();
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => activerOnglet(btn.dataset.tab));
     });
 
+    /* ---------------- GESTION FLOTTE DU DÉPÔT (FIREBASE) ---------------- */
+    async function initialiserInventaireBaseSiVide(forcerFusion = false) {
+      const snap = await getDocs(collection(db, "flotte_depot"));
+      const existants = new Map();
+      snap.forEach((d) => {
+        const data = d.data();
+        const key = normaliserCamion(data.numero || d.id).replace(/^0+/, "");
+        if (key) existants.set(key, { id: d.id, ...data });
+      });
+
+      if (existants.size === 0 || forcerFusion) {
+        let ajoutes = 0;
+        for (const item of INVENTAIRE_BASE_CAMIONS) {
+          const key = normaliserCamion(item.numero).replace(/^0+/, "");
+          if (!existants.has(key)) {
+            const docId = item.numero.trim();
+            await setDoc(doc(db, "flotte_depot", docId), {
+              numero: docId,
+              plaque: item.plaque || "",
+              modele: item.modele || "",
+              dateExpVignette: item.dateExpVignette || "",
+              creeLe: serverTimestamp()
+            });
+            ajoutes++;
+          }
+        }
+        return ajoutes;
+      }
+      return 0;
+    }
+
+    async function chargerFlotteDepot() {
+      try {
+        await initialiserInventaireBaseSiVide(false);
+        const snap = await getDocs(collection(db, "flotte_depot"));
+        flotteDepot = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          flotteDepot.push({
+            id: d.id,
+            numero: String(data.numero || d.id).trim(),
+            plaque: String(data.plaque || "").trim(),
+            modele: String(data.modele || "").trim(),
+            dateExpVignette: String(data.dateExpVignette || "").trim()
+          });
+        });
+
+        flotteDepot.sort((a, b) => {
+          const na = parseInt(a.numero, 10);
+          const nb = parseInt(b.numero, 10);
+          if (!isNaN(na) && !isNaN(nb)) return na - nb;
+          return a.numero.localeCompare(b.numero);
+        });
+
+        reconstituerSetCamionsActifs();
+        rendreTableauFlotteDepot();
+      } catch (err) {
+        console.error("Erreur chargement flotte_depot :", err);
+        if (flotteDepot.length === 0) {
+          flotteDepot = INVENTAIRE_BASE_CAMIONS.map((c) => ({ id: c.numero, ...c }));
+          reconstituerSetCamionsActifs();
+          rendreTableauFlotteDepot();
+        }
+      }
+    }
+
+    function rendreTableauFlotteDepot() {
+      const conteneur = document.getElementById("flotteTableContainer");
+      const resumeEl = document.getElementById("flotteResume");
+      if (!conteneur) return;
+
+      const filtreTexte = normaliserCamion(document.getElementById("flotteSearch")?.value || "");
+      const filtreModele = document.getElementById("flotteFilterModele")?.value || "tous";
+
+      const listeFiltree = flotteDepot.filter((c) => {
+        if (filtreModele === "non_defini" && c.modele !== "") return false;
+        if (filtreModele !== "tous" && filtreModele !== "non_defini" && c.modele !== filtreModele) return false;
+        if (filtreTexte) {
+          const matchNum = normaliserCamion(c.numero).includes(filtreTexte);
+          const matchPlaque = normaliserCamion(c.plaque).includes(filtreTexte);
+          if (!matchNum && !matchPlaque) return false;
+        }
+        return true;
+      });
+
+      const nbTransit = flotteDepot.filter((c) => c.modele === "transit").length;
+      const nbXL = flotteDepot.filter((c) => c.modele === "XL").length;
+      const nbGrunman = flotteDepot.filter((c) => c.modele === "Grunman").length;
+      const nb450 = flotteDepot.filter((c) => c.modele === "450").length;
+
+      if (resumeEl) {
+        resumeEl.innerHTML = `Total : <strong>${flotteDepot.length}</strong> camions attribués (Affichés : <strong>${listeFiltree.length}</strong>) &mdash; transit : <strong>${nbTransit}</strong> | XL : <strong>${nbXL}</strong> | Grunman : <strong>${nbGrunman}</strong> | 450 : <strong>${nb450}</strong>`;
+      }
+
+      if (listeFiltree.length === 0) {
+        conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px;">Aucun camion trouvé pour ces critères.</p>`;
+        return;
+      }
+
+      const modelesOptions = ["transit", "XL", "Grunman", "450"];
+
+      let html = `<table class="dark-table">
+        <thead>
+          <tr>
+            <th style="width:110px;">N° Camion</th>
+            <th style="width:130px;">N° Plaque</th>
+            <th>Modèle &amp; Vignette (450)</th>
+            <th style="width:95px;">Action</th>
+          </tr>
+        </thead><tbody>`;
+
+      for (const cam of listeFiltree) {
+        const checksHtml = modelesOptions.map((m) => {
+          const isChecked = cam.modele === m;
+          return `<label class="model-chk-label ${isChecked ? "checked" : ""}">
+            <input type="checkbox" class="flotte-row-modele" data-id="${cam.id}" value="${m}" ${isChecked ? "checked" : ""}>
+            <span>${m}</span>
+          </label>`;
+        }).join("");
+
+        const showVignette = cam.modele === "450";
+        const vignetteHtml = `<span class="vignette-wrap ${showVignette ? "" : "hidden"}" id="vig-wrap-${cam.id}">
+          <label for="vig-date-${cam.id}"><i class="fa-solid fa-calendar-check"></i> Date exp vignette :</label>
+          <input type="date" id="vig-date-${cam.id}" class="vignette-input flotte-row-vignette" data-id="${cam.id}" value="${cam.dateExpVignette || ""}">
+        </span>`;
+
+        html += `<tr>
+          <td><strong>#${cam.numero}</strong></td>
+          <td>
+            <input type="text" class="plate-input flotte-row-plaque" data-id="${cam.id}" value="${(cam.plaque || "").replace(/"/g, "&quot;")}" placeholder="Plaque">
+          </td>
+          <td>
+            <div class="model-checks">
+              ${checksHtml}
+              ${vignetteHtml}
+            </div>
+          </td>
+          <td>
+            <button type="button" class="btn btn-red btn-retirer-flotte" data-id="${cam.id}" data-numero="${cam.numero}" style="padding:5px 8px; font-size:11px;" title="Retirer ce camion du dépôt">
+              <i class="fa-solid fa-trash"></i> Retirer
+            </button>
+          </td>
+        </tr>`;
+      }
+
+      html += `</tbody></table>`;
+      conteneur.innerHTML = html;
+
+      // Événements mise à jour plaque
+      conteneur.querySelectorAll(".flotte-row-plaque").forEach((inp) => {
+        inp.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id;
+          const nouvellePlaque = e.target.value.trim().toUpperCase();
+          e.target.value = nouvellePlaque;
+          const item = flotteDepot.find((x) => x.id === id);
+          if (item) item.plaque = nouvellePlaque;
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), {
+              plaque: nouvellePlaque,
+              modifieLe: serverTimestamp()
+            });
+            showToast(`Plaque enregistrée pour #${item?.numero || id}.`);
+          } catch (err) {
+            showToast("Erreur sauvegarde plaque : " + err.message, true);
+          }
+        });
+      });
+
+      // Événements cases à cocher modèle (exclusives + affichage vignette si 450)
+      conteneur.querySelectorAll(".flotte-row-modele").forEach((chk) => {
+        chk.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id;
+          const val = e.target.value;
+          const checked = e.target.checked;
+          const rowCheckboxes = conteneur.querySelectorAll(`.flotte-row-modele[data-id="${id}"]`);
+
+          let nouveauModele = "";
+          if (checked) {
+            nouveauModele = val;
+            rowCheckboxes.forEach((other) => {
+              const isSelf = other === e.target;
+              other.checked = isSelf;
+              other.closest(".model-chk-label")?.classList.toggle("checked", isSelf);
+            });
+          } else {
+            e.target.closest(".model-chk-label")?.classList.remove("checked");
+          }
+
+          const vigWrap = document.getElementById(`vig-wrap-${id}`);
+          if (vigWrap) {
+            vigWrap.classList.toggle("hidden", nouveauModele !== "450");
+          }
+
+          const item = flotteDepot.find((x) => x.id === id);
+          const nouvelleDateVig = nouveauModele === "450" ? (item?.dateExpVignette || "") : "";
+          if (item) {
+            item.modele = nouveauModele;
+            if (nouveauModele !== "450") {
+              item.dateExpVignette = "";
+              const vigInput = document.getElementById(`vig-date-${id}`);
+              if (vigInput) vigInput.value = "";
+            }
+          }
+
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), {
+              modele: nouveauModele,
+              dateExpVignette: nouvelleDateVig,
+              modifieLe: serverTimestamp()
+            });
+            rendreTableauFlotteDepot();
+            showToast(`Modèle mis à jour pour #${item?.numero || id}.`);
+          } catch (err) {
+            showToast("Erreur sauvegarde modèle : " + err.message, true);
+          }
+        });
+      });
+
+      // Événements date exp vignette pour 450
+      conteneur.querySelectorAll(".flotte-row-vignette").forEach((inp) => {
+        inp.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id;
+          const dateVig = e.target.value;
+          const item = flotteDepot.find((x) => x.id === id);
+          if (item) item.dateExpVignette = dateVig;
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), {
+              dateExpVignette: dateVig,
+              modifieLe: serverTimestamp()
+            });
+            showToast(`Date exp vignette enregistrée pour #${item?.numero || id}.`);
+          } catch (err) {
+            showToast("Erreur sauvegarde date vignette : " + err.message, true);
+          }
+        });
+      });
+
+      // Événements retrait camion
+      conteneur.querySelectorAll(".btn-retirer-flotte").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          const numero = btn.dataset.numero;
+          if (!confirm(`Retirer le camion #${numero} de la flotte attribuée au dépôt ?`)) return;
+          try {
+            await deleteDoc(doc(db, "flotte_depot", id));
+            flotteDepot = flotteDepot.filter((x) => x.id !== id);
+            reconstituerSetCamionsActifs();
+            rendreTableauFlotteDepot();
+            rendreListeEnCours();
+            rendreTableauHistorique();
+            showToast(`Camion #${numero} retiré du dépôt.`);
+          } catch (err) {
+            showToast("Erreur lors du retrait : " + err.message, true);
+          }
+        });
+      });
+    }
+
+    // Gestion formulaire d'ajout dans l'onglet 5
+    document.querySelectorAll(".new-flotte-modele").forEach((chk) => {
+      chk.addEventListener("change", (e) => {
+        const checked = e.target.checked;
+        const val = e.target.value;
+        document.querySelectorAll(".new-flotte-modele").forEach((other) => {
+          const isSelf = checked && other === e.target;
+          other.checked = isSelf;
+          other.closest(".model-chk-label")?.classList.toggle("checked", isSelf);
+        });
+        const vigBox = document.getElementById("newFlotteVignetteBox");
+        if (vigBox) {
+          vigBox.classList.toggle("hidden", !(checked && val === "450"));
+        }
+      });
+    });
+
+    document.getElementById("btnAjouterCamionFlotte")?.addEventListener("click", async () => {
+      const numRaw = document.getElementById("newFlotteNum").value.trim();
+      const numPropre = numRaw.replace(/^0+/, "");
+      if (!numPropre) {
+        return showToast("Veuillez entrer un numéro de camion valide.", true);
+      }
+
+      const norm = normaliserCamion(numPropre).replace(/^0+/, "");
+      if (SET_CAMIONS_ACTIFS.has(norm)) {
+        return showToast(`Le camion #${numPropre} est déjà dans la liste du dépôt.`, true);
+      }
+
+      const plaque = document.getElementById("newFlottePlaque").value.trim().toUpperCase();
+      const chkActif = Array.from(document.querySelectorAll(".new-flotte-modele")).find((c) => c.checked);
+      const modele = chkActif ? chkActif.value : "";
+      const dateExpVignette = modele === "450" ? (document.getElementById("newFlotteDateVignette").value || "") : "";
+
+      const btn = document.getElementById("btnAjouterCamionFlotte");
+      btn.disabled = true;
+
+      try {
+        await setDoc(doc(db, "flotte_depot", numPropre), {
+          numero: numPropre,
+          plaque,
+          modele,
+          dateExpVignette,
+          creeLe: serverTimestamp()
+        });
+
+        document.getElementById("newFlotteNum").value = "";
+        document.getElementById("newFlottePlaque").value = "";
+        document.getElementById("newFlotteDateVignette").value = "";
+        document.querySelectorAll(".new-flotte-modele").forEach((c) => {
+          c.checked = false;
+          c.closest(".model-chk-label")?.classList.remove("checked");
+        });
+        document.getElementById("newFlotteVignetteBox")?.classList.add("hidden");
+
+        await chargerFlotteDepot();
+        rendreListeEnCours();
+        rendreTableauHistorique();
+        showToast(`Camion #${numPropre} ajouté au dépôt !`);
+      } catch (err) {
+        showToast("Erreur ajout camion : " + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btnReinitInventaireBase")?.addEventListener("click", async () => {
+      if (!confirm("Synchroniser les véhicules manquants depuis l'inventaire de base sans écraser vos modifications ?")) return;
+      try {
+        const ajoutes = await initialiserInventaireBaseSiVide(true);
+        await chargerFlotteDepot();
+        rendreListeEnCours();
+        rendreTableauHistorique();
+        showToast(`${ajoutes} véhicule(s) ajouté(s) depuis l'inventaire de base.`);
+      } catch (err) {
+        showToast("Erreur synchronisation inventaire : " + err.message, true);
+      }
+    });
+
+    document.getElementById("flotteSearch")?.addEventListener("input", rendreTableauFlotteDepot);
+    document.getElementById("flotteFilterModele")?.addEventListener("change", rendreTableauFlotteDepot);
+
+    document.getElementById("btnPrintFlotte")?.addEventListener("click", () => {
+      const filtreTexte = normaliserCamion(document.getElementById("flotteSearch")?.value || "");
+      const filtreModeleVal = document.getElementById("flotteFilterModele")?.value || "tous";
+      const filtreModeleTxt = document.getElementById("flotteFilterModele")?.selectedOptions[0]?.text || "Tous les modèles";
+
+      const listeAImprimer = flotteDepot.filter((c) => {
+        if (filtreModeleVal === "non_defini" && c.modele !== "") return false;
+        if (filtreModeleVal !== "tous" && filtreModeleVal !== "non_defini" && c.modele !== filtreModeleVal) return false;
+        if (filtreTexte) {
+          const matchNum = normaliserCamion(c.numero).includes(filtreTexte);
+          const matchPlaque = normaliserCamion(c.plaque).includes(filtreTexte);
+          if (!matchNum && !matchPlaque) return false;
+        }
+        return true;
+      });
+
+      let lignesHtml = "";
+      for (const cam of listeAImprimer) {
+        const numSafe = (cam.numero || "—").replace(/</g, "&lt;");
+        const plaqueSafe = (cam.plaque || "—").replace(/</g, "&lt;");
+        const modeleSafe = (cam.modele || "Non défini").replace(/</g, "&lt;");
+        const vignetteSafe = cam.modele === "450" ? (cam.dateExpVignette || "Non précisée") : "—";
+        lignesHtml += `<tr>
+          <td><strong>#${numSafe}</strong></td>
+          <td>${plaqueSafe}</td>
+          <td>${modeleSafe}</td>
+          <td>${vignetteSafe}</td>
+        </tr>`;
+      }
+
+      if (!lignesHtml) {
+        lignesHtml = `<tr><td colspan="4" style="text-align:center; color:#64748b;">Aucun camion à imprimer pour ces filtres.</td></tr>`;
+      }
+
+      const fen = window.open("", "_blank", "width=880,height=720");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Liste des camions du dépôt</title>
+        <style>
+          @page { size: letter portrait; margin: 0.4in; }
+          body { font-family: Arial, sans-serif; color: #000; margin: 0; font-size: 11px; }
+          .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+          h1 { font-size: 14px; text-transform: uppercase; margin: 0; }
+          .meta { font-size: 10px; color: #334155; margin-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #475569; padding: 5px 7px; text-align: left; }
+          th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; }
+        </style>
+      </head><body>
+        <div class="header">
+          <div><h1>Postes Canada — Dépôt Aéroport : Liste des camions du dépôt</h1></div>
+          <div style="font-size:10px; font-weight:bold;">Imprimé le : ${obtenirDateJourLocale()}</div>
+        </div>
+        <div class="meta">
+          <strong>Filtres :</strong> Modèle : ${filtreModeleTxt} | Recherche : ${document.getElementById("flotteSearch")?.value.trim() || "Aucune"} — <strong>Total :</strong> ${listeAImprimer.length} camion(s)
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>N° Camion</th>
+              <th>N° Plaque</th>
+              <th>Modèle</th>
+              <th>Date exp vignette (450)</th>
+            </tr>
+          </thead>
+          <tbody>${lignesHtml}</tbody>
+        </table>
+      </body></html>`);
+      fen.document.close();
+      fen.focus();
+      fen.print();
+    });
+
     /* ---------------- CHARGEMENT CENTRAL FIREBASE ---------------- */
     async function chargerToutesLesDonnees() {
+      await chargerFlotteDepot();
       try {
         const snap = await getDocs(collection(db, "camion"));
         tousLesDossiers = [];
