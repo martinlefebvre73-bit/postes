@@ -17,8 +17,10 @@
         button:hover { background-color: #45a049; }
         button.btn-cancel { background-color: #f44336; margin-left: 10px; }
         button.btn-cancel:hover { background-color: #d32f2f; }
-        button.btn-print { background-color: #2196F3; margin-top: 10px; width: 100%; font-size: 16px; font-weight: bold;}
+        button.btn-print { background-color: #2196F3; margin-top: 10px; width: 100%; font-size: 16px; font-weight: bold; }
         button.btn-print:hover { background-color: #0b7dda; }
+        button.btn-service-fete { background-color: #009688; font-size: 15px; font-weight: bold; white-space: nowrap; }
+        button.btn-service-fete:hover { background-color: #00796b; }
         .employee-card { background: #fff; padding: 15px; border-radius: 6px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
         .employee-info h3 { margin: 0 0 5px 0; }
         .employee-info p { margin: 3px 0; color: #666; }
@@ -28,7 +30,7 @@
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .btn-retour { background-color: #607d8b; text-decoration: none; color: white; padding: 8px 12px; border-radius: 4px; font-size: 14px; display: inline-block; }
         .btn-retour:hover { background-color: #455a64; }
-        .btn-warning { background-color: #ff9800; border: none; cursor: pointer; margin-right: 10px; padding: 8px 12px; border-radius: 4px; color: white; font-size: 14px;}
+        .btn-warning { background-color: #ff9800; border: none; cursor: pointer; margin-right: 10px; padding: 8px 12px; border-radius: 4px; color: white; font-size: 14px; }
         .btn-warning:hover { background-color: #e68a00; }
         
         .print-controls { margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; align-items: center; }
@@ -155,7 +157,7 @@
 
         <div class="form-group">
             <label for="anciennete">Ancienneté :</label>
-            <input type="text" id="anciennete" required placeholder="Ex: 5 ans, 2020...">
+            <input type="text" id="anciennete" required placeholder="Ex: 2015-05-12">
         </div>
 
         <div class="form-group">
@@ -165,7 +167,7 @@
         
         <div class="form-group">
             <label for="email">Email :</label>
-            <input type="email" id="email" >
+            <input type="email" id="email">
         </div>
 
         <div class="form-group checkbox-group" style="margin-top: 15px;">
@@ -196,12 +198,32 @@
             <input type="text" id="searchInput" placeholder="Filtrer par nom ou par ID employé..." oninput="filterEmployees()">
         </div>
         
-        <!-- Contrôles d'impression -->
+        <!-- Contrôles d'impression standard -->
         <div class="print-controls">
-            <label for="printPeriod" style="white-space: nowrap;">Semaine du :</label>
+            <label for="printPeriod" style="white-space: nowrap; margin-bottom: 0;">Semaine du :</label>
             <select id="printPeriod"></select>
         </div>
         <button type="button" class="btn-print" onclick="printList()">🖨️ Imprimer la liste affichée</button>
+
+        <!-- Contrôles d'impression Service Fête (Anniversaire d'ancienneté) -->
+        <div class="print-controls">
+            <label for="serviceFeteMonth" style="white-space: nowrap; margin-bottom: 0;">Mois d'ancienneté :</label>
+            <select id="serviceFeteMonth">
+                <option value="1">Janvier</option>
+                <option value="2">Février</option>
+                <option value="3">Mars</option>
+                <option value="4">Avril</option>
+                <option value="5">Mai</option>
+                <option value="6">Juin</option>
+                <option value="7">Juillet</option>
+                <option value="8">Août</option>
+                <option value="9">Septembre</option>
+                <option value="10">Octobre</option>
+                <option value="11">Novembre</option>
+                <option value="12">Décembre</option>
+            </select>
+            <button type="button" class="btn-service-fete" onclick="printServiceFete()">🎉 Service fête</button>
+        </div>
     </div>
 
     <!-- Liste des employés -->
@@ -264,6 +286,9 @@
 
         let allEmployees = []; 
         let currentDisplayedEmployees = []; 
+
+        // Initialiser le sélecteur de mois sur le mois actuel
+        document.getElementById("serviceFeteMonth").value = String(new Date().getMonth() + 1);
 
         // Normalise un code de route pour la comparaison (ex: "Route 04" -> "4", "c01" -> "C1", "CR01" -> "CR1", "relève" -> "RELEVE")
         function normaliserRoute(routeStr) {
@@ -445,6 +470,158 @@
             }
         }
         genererSemaines();
+
+        // Analyse la date d'ancienneté sous différents formats (AAAA-MM-JJ, JJ/MM/AAAA, MM/JJ/AAAA, texte français)
+        function parserDateAnciennete(val) {
+            if (!val) return null;
+
+            // Support Timestamp Firestore si présent
+            if (typeof val === "object" && typeof val.toDate === "function") {
+                const d = val.toDate();
+                if (!isNaN(d.getTime())) {
+                    return { date: d, month: d.getMonth() + 1, year: d.getFullYear(), day: d.getDate() };
+                }
+            }
+
+            const str = String(val).trim();
+            if (!str) return null;
+
+            // 1. Format ISO : YYYY-MM-DD ou YYYY/MM/DD ou YYYY.MM.DD
+            let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (m) {
+                const y = parseInt(m[1], 10);
+                const mo = parseInt(m[2], 10);
+                const d = parseInt(m[3], 10);
+                if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                    return { date: new Date(y, mo - 1, d), month: mo, year: y, day: d };
+                }
+            }
+
+            // 2. Format numérique avec année à la fin : DD/MM/YYYY ou MM/DD/YYYY
+            m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+            if (m) {
+                const p1 = parseInt(m[1], 10);
+                const p2 = parseInt(m[2], 10);
+                const y = parseInt(m[3], 10);
+                let mo, d;
+                if (p1 > 12 && p2 <= 12) {
+                    d = p1; mo = p2; // DD/MM/YYYY
+                } else if (p2 > 12 && p1 <= 12) {
+                    mo = p1; d = p2; // MM/DD/YYYY
+                } else {
+                    // Par défaut au Canada français : JJ/MM/AAAA
+                    d = p1; mo = p2;
+                }
+                if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                    return { date: new Date(y, mo - 1, d), month: mo, year: y, day: d };
+                }
+            }
+
+            // 3. Format texte avec nom du mois en français (ex: "15 mai 2018" ou "mai 2018")
+            const norm = str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const moisNoms = [
+                { num: 1, mots: ["janvier", "janv", "jan"] },
+                { num: 2, mots: ["fevrier", "fevr", "fev", "feb"] },
+                { num: 3, mots: ["mars", "mar"] },
+                { num: 4, mots: ["avril", "avr", "apr"] },
+                { num: 5, mots: ["mai", "may"] },
+                { num: 6, mots: ["juin", "jun"] },
+                { num: 7, mots: ["juillet", "juil", "jul"] },
+                { num: 8, mots: ["aout", "aug"] },
+                { num: 9, mots: ["septembre", "sept", "sep"] },
+                { num: 10, mots: ["octobre", "oct"] },
+                { num: 11, mots: ["novembre", "nov"] },
+                { num: 12, mots: ["decembre", "dec"] }
+            ];
+
+            for (const entry of moisNoms) {
+                const regexMois = new RegExp(`\\b(${entry.mots.join("|")})\\.?\\b`);
+                if (regexMois.test(norm)) {
+                    const yearMatch = norm.match(/\b(19\d{2}|20\d{2})\b/);
+                    if (yearMatch) {
+                        const y = parseInt(yearMatch[1], 10);
+                        // Chercher un jour éventuel (nombre de 1 à 31 distinct de l'année)
+                        const sansAnnee = norm.replace(yearMatch[0], " ");
+                        const dayMatch = sansAnnee.match(/\b([1-2]?\d|3[01])\b/);
+                        const d = dayMatch ? parseInt(dayMatch[1], 10) : 1;
+                        return { date: new Date(y, entry.num - 1, d), month: entry.num, year: y, day: d };
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        // Impression "Service fête" : employés actifs dont le mois d'ancienneté correspond au mois choisi, triés du plus ancien au plus récent
+        window.printServiceFete = function() {
+            const printArea = document.getElementById("printSection");
+            const selectMois = document.getElementById("serviceFeteMonth");
+            const moisChoisi = parseInt(selectMois.value, 10);
+            const nomMois = selectMois.options[selectMois.selectedIndex].text;
+            const anneeActuelle = new Date().getFullYear();
+
+            const eligibles = [];
+
+            allEmployees.forEach(emp => {
+                // Exclure les employés ayant quitté le dépôt
+                if (emp.quitteDepot) return;
+
+                const parsed = parserDateAnciennete(emp.anciennete);
+                if (parsed && parsed.month === moisChoisi) {
+                    eligibles.push({
+                        ...emp,
+                        parsedDate: parsed
+                    });
+                }
+            });
+
+            // Tri du plus ancien au plus récent (timestamp croissant)
+            eligibles.sort((a, b) => {
+                const diff = a.parsedDate.date.getTime() - b.parsedDate.date.getTime();
+                if (diff !== 0) return diff;
+                return (a.nom || "").localeCompare(b.nom || "", "fr");
+            });
+
+            let html = `<h2 class="print-title">Service Fête — Anniversaires d'ancienneté (${nomMois})</h2>`;
+            html += `<table class="print-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 8%;">#</th>
+                                <th style="width: 34%;">Nom, Prénom</th>
+                                <th style="width: 14%;">ID</th>
+                                <th style="width: 14%;">Route</th>
+                                <th style="width: 18%;">Date d'ancienneté</th>
+                                <th style="width: 12%;">Années</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+            if (eligibles.length === 0) {
+                html += `<tr><td colspan="6" style="text-align:center;">Aucun employé actif avec une date d'ancienneté en ${nomMois.toLowerCase()}.</td></tr>`;
+            } else {
+                eligibles.forEach((emp, index) => {
+                    const idAffichage = emp.idEmploye && String(emp.idEmploye).trim() !== "" ? String(emp.idEmploye).trim() : "-";
+                    const routeAffichage = emp.route && String(emp.route).trim() !== "" ? String(emp.route).trim() : "-";
+                    const ancienneteAffichage = emp.anciennete && String(emp.anciennete).trim() !== "" ? String(emp.anciennete).trim() : "-";
+                    const nbAnnees = anneeActuelle - emp.parsedDate.year;
+                    const anneesTexte = nbAnnees >= 0 ? `${nbAnnees} an${nbAnnees > 1 ? 's' : ''}` : "-";
+
+                    html += `<tr>
+                                <td>${index + 1}</td>
+                                <td><strong>${emp.nom || ''}</strong>, ${emp.prenom || ''}</td>
+                                <td>${idAffichage}</td>
+                                <td><strong>${routeAffichage}</strong></td>
+                                <td>${ancienneteAffichage}</td>
+                                <td><strong>${anneesTexte}</strong></td>
+                             </tr>`;
+                });
+            }
+
+            html += `</tbody></table>`;
+            printArea.innerHTML = html;
+
+            window.print();
+        };
 
         window.printList = function() {
             const printArea = document.getElementById("printSection");
