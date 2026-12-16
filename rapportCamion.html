@@ -101,7 +101,7 @@
                 </div>
 
                 <div class="pt-4">
-                    <button onclick="genererRapports()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 rounded-lg shadow-lg transition duration-200 text-base">
+                    <button id="btnGenererRapports" onclick="genererRapports()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 rounded-lg shadow-lg transition duration-200 text-base">
                         Générer les Rapports
                     </button>
                 </div>
@@ -346,7 +346,7 @@
         function nettoyerRoute(rawRoute) {
             if (!rawRoute) return '';
             let s = String(rawRoute).trim();
-            let cleaned = s.replace(/[a-zA-Z]/g, ''); 
+            let cleaned = s.replace(/[a-zA-Z]/g, '');
             if (/^\d+$/.test(cleaned)) {
                 cleaned = String(parseInt(cleaned, 10));
             }
@@ -359,16 +359,16 @@
                 reader.onload = function(e) {
                     try {
                         const data = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(data, { type: 'array' });
+                        const workbook = XLSX.read(data, { type: 'array', cellDates: false });
                         const firstSheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[firstSheetName];
-                        
+
                         const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
-                        
+
                         let headerIndex = 0;
                         for (let i = 0; i < rows.length; i++) {
-                            const rowStr = rows[i].map(cell => String(cell).toLowerCase());
-                            if (rowStr.some(cell => cell.includes('route name') || cell === 'route')) {
+                            const rowStr = rows[i].map(cell => String(cell).toLowerCase().trim());
+                            if (rowStr.some(cell => cell === 'route name' || cell === 'route' || cell.includes('route name'))) {
                                 headerIndex = i;
                                 break;
                             }
@@ -385,6 +385,16 @@
             });
         }
 
+        function rendreLignesRapport1(liste) {
+            return liste.map(item => `
+                <tr class="hover:bg-luxuryBlack/50 transition">
+                    <td class="px-6 py-3 whitespace-nowrap font-medium text-beigeSoft">${item.route}</td>
+                    <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.pin}</td>
+                    <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.odometre}</td>
+                </tr>
+            `).join('');
+        }
+
         window.genererRapports = async function() {
             const f1 = document.getElementById('filePdt1').files[0];
             const f2 = document.getElementById('filePdt2').files[0];
@@ -394,25 +404,43 @@
                 return;
             }
 
+            const btn = document.getElementById('btnGenererRapports');
+            const texteInitial = btn ? btn.innerText : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = "Traitement en cours...";
+            }
+
             try {
-                const dataPdt1 = await lireFichierExcel(f1);
-                const dataPdt2 = await lireFichierExcel(f2);
+                await new Promise(r => setTimeout(r, 20));
+
+                const [dataPdt1, dataPdt2] = await Promise.all([
+                    lireFichierExcel(f1),
+                    lireFichierExcel(f2)
+                ]);
                 const allPdtRows = [...dataPdt1, ...dataPdt2];
 
                 const mapRoutesPdt = new Map();
                 const listeRapport1 = [];
 
-                allPdtRows.forEach(row => {
+                for (let i = 0; i < allPdtRows.length; i++) {
+                    const row = allPdtRows[i];
                     const keys = Object.keys(row);
-                    const routeKey = keys.find(k => k.trim().toLowerCase() === 'route name' || k.trim().toLowerCase() === 'route');
+                    const routeKey = keys.find(k => {
+                        const lk = k.trim().toLowerCase();
+                        return lk === 'route name' || lk === 'route';
+                    });
                     const pinKey = keys.find(k => k.trim().toLowerCase() === 'pin');
-                    const odoKey = keys.find(k => k.trim().toLowerCase() === 'odometer' || k.trim().toLowerCase() === 'odometre');
+                    const odoKey = keys.find(k => {
+                        const lk = k.trim().toLowerCase();
+                        return lk === 'odometer' || lk === 'odometre';
+                    });
 
                     const routeRaw = routeKey ? row[routeKey] : '';
                     const pinRaw = pinKey ? row[pinKey] : '';
                     const odometre = odoKey ? row[odoKey] : '';
 
-                    if (routeRaw !== '') {
+                    if (String(routeRaw).trim() !== '') {
                         const cleanRoute = nettoyerRoute(routeRaw);
                         const cleanPin = nettoyerPin(pinRaw);
                         listeRapport1.push({
@@ -422,17 +450,15 @@
                         });
                         mapRoutesPdt.set(cleanRoute, true);
                     }
-                });
+                }
 
                 const routesCasierSet = new Set();
-                cachedCasierData.forEach(row => {
-                    Object.values(row).forEach(val => {
-                        if (val !== null && val !== undefined && val !== '') {
-                            let cleanVal = nettoyerRoute(val);
-                            routesCasierSet.add(cleanVal);
-                        }
-                    });
-                });
+                for (let i = 0; i < cachedCasierData.length; i++) {
+                    const val = cachedCasierData[i].Route;
+                    if (val !== null && val !== undefined && String(val).trim() !== '') {
+                        routesCasierSet.add(nettoyerRoute(val));
+                    }
+                }
 
                 const routesSansCamion = [];
                 routesCasierSet.forEach(route => {
@@ -452,40 +478,33 @@
 
                 const aujourdHui = new Date().toISOString().split('T')[0];
                 document.getElementById('dateEnregistrementRapport').value = aujourdHui;
-
                 document.getElementById('inputRechercheActuel').value = '';
+
                 afficherRapportsUI(dernierRapportGenere);
 
             } catch (error) {
                 console.error(error);
-                alert("Erreur lors du traitement des données.");
+                alert("Erreur lors du traitement des données : " + (error.message || error));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = texteInitial || "Générer les Rapports";
+                }
             }
         }
 
         window.afficherRapportsUI = function(data) {
             const tbody1 = document.getElementById('tbodyRapport1');
-            tbody1.innerHTML = '';
-            data.rapport1.forEach(item => {
-                tbody1.innerHTML += `
-                    <tr class="hover:bg-luxuryBlack/50 transition">
-                        <td class="px-6 py-3 whitespace-nowrap font-medium text-beigeSoft">${item.route}</td>
-                        <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.pin}</td>
-                        <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.odometre}</td>
-                    </tr>
-                `;
-            });
-            document.getElementById('countRapport1').innerText = `${data.rapport1.length} entrées`;
+            tbody1.innerHTML = rendreLignesRapport1(data.rapport1 || []);
+            document.getElementById('countRapport1').innerText = `${(data.rapport1 || []).length} entrées`;
 
             const routesTriees = trierRoutesCroissant(data.rapport2 || []);
             const tbody2 = document.getElementById('tbodyRapport2');
-            tbody2.innerHTML = '';
-            routesTriees.forEach(route => {
-                tbody2.innerHTML += `
-                    <tr class="hover:bg-luxuryBlack/50 transition">
-                        <td class="px-6 py-3 whitespace-nowrap font-medium text-red-400">${route}</td>
-                    </tr>
-                `;
-            });
+            tbody2.innerHTML = routesTriees.map(route => `
+                <tr class="hover:bg-luxuryBlack/50 transition">
+                    <td class="px-6 py-3 whitespace-nowrap font-medium text-red-400">${route}</td>
+                </tr>
+            `).join('');
             document.getElementById('countRapport2').innerText = `${routesTriees.length} routes`;
 
             document.getElementById('resultsSection').classList.remove('hidden');
@@ -495,28 +514,19 @@
             if (!dernierRapportGenere) return;
             const terme = document.getElementById('inputRechercheActuel').value.toLowerCase().trim();
 
-            const rapport1Filtre = dernierRapportGenere.rapport1.filter(item => 
-                item.route.toLowerCase().includes(terme) || item.pin.toLowerCase().includes(terme)
+            const rapport1Filtre = dernierRapportGenere.rapport1.filter(item =>
+                String(item.route).toLowerCase().includes(terme) || String(item.pin).toLowerCase().includes(terme)
             );
 
             const tbody1 = document.getElementById('tbodyRapport1');
-            tbody1.innerHTML = '';
-            rapport1Filtre.forEach(item => {
-                tbody1.innerHTML += `
-                    <tr class="hover:bg-luxuryBlack/50 transition">
-                        <td class="px-6 py-3 whitespace-nowrap font-medium text-beigeSoft">${item.route}</td>
-                        <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.pin}</td>
-                        <td class="px-6 py-3 whitespace-nowrap text-beigeMuted font-mono">${item.odometre}</td>
-                    </tr>
-                `;
-            });
+            tbody1.innerHTML = rendreLignesRapport1(rapport1Filtre);
             document.getElementById('countRapport1').innerText = `${rapport1Filtre.length} entrées (filtré)`;
         }
 
         window.rechercherHistoriqueGlobal = async function() {
             const terme = document.getElementById('inputRechercheHistorique').value.toLowerCase().trim();
-            const dateDebutStr = document.getElementById('dateDebutHistorique').value; 
-            const dateFinStr = document.getElementById('dateFinHistorique').value;     
+            const dateDebutStr = document.getElementById('dateDebutHistorique').value;
+            const dateFinStr = document.getElementById('dateFinHistorique').value;
 
             const historiqueContainer = document.getElementById('tbodyHistorique');
             historiqueContainer.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-400">Recherche dans l\'historique Firebase en cours...</td></tr>';
@@ -534,10 +544,10 @@
 
                 querySnapshot.forEach((docSnap) => {
                     const data = docSnap.data();
-                    
+
                     if (data.timestamp && data.timestamp.toDate) {
-                        const dateDoc = data.timestamp.toDate(); 
-                        
+                        const dateDoc = data.timestamp.toDate();
+
                         const annee = dateDoc.getFullYear();
                         const mois = String(dateDoc.getMonth() + 1).padStart(2, '0');
                         const jour = String(dateDoc.getDate()).padStart(2, '0');
@@ -578,17 +588,14 @@
                     return;
                 }
 
-                historiqueContainer.innerHTML = '';
-                resultatsTrouves.forEach(res => {
-                    historiqueContainer.innerHTML += `
-                        <tr class="hover:bg-luxuryBlack/50 transition">
-                            <td class="px-6 py-3 whitespace-nowrap text-blue-400 font-semibold">${res.date}</td>
-                            <td class="px-6 py-3 whitespace-nowrap text-beigeSoft">${res.route}</td>
-                            <td class="px-6 py-3 whitespace-nowrap font-mono text-beigeMuted">${res.pin}</td>
-                            <td class="px-6 py-3 whitespace-nowrap font-mono text-beigeMuted">${res.odometre}</td>
-                        </tr>
-                    `;
-                });
+                historiqueContainer.innerHTML = resultatsTrouves.map(res => `
+                    <tr class="hover:bg-luxuryBlack/50 transition">
+                        <td class="px-6 py-3 whitespace-nowrap text-blue-400 font-semibold">${res.date}</td>
+                        <td class="px-6 py-3 whitespace-nowrap text-beigeSoft">${res.route}</td>
+                        <td class="px-6 py-3 whitespace-nowrap font-mono text-beigeMuted">${res.pin}</td>
+                        <td class="px-6 py-3 whitespace-nowrap font-mono text-beigeMuted">${res.odometre}</td>
+                    </tr>
+                `).join('');
 
             } catch (e) {
                 console.error("Erreur lors de la recherche historique :", e);
@@ -633,7 +640,6 @@
 
         window.imprimerDernierRapport2 = async function() {
             try {
-                // Récupérer le rapport le plus récent dans Firebase
                 const q = query(collection(db, "asscamion"), orderBy("timestamp", "desc"), limit(1));
                 const querySnapshot = await getDocs(q);
 
@@ -642,7 +648,6 @@
                 if (!querySnapshot.empty) {
                     rapportCible = querySnapshot.docs[0].data();
                 } else if (dernierRapportGenere) {
-                    // Repli sur le rapport généré à l'écran s'il n'est pas encore sauvegardé
                     rapportCible = dernierRapportGenere;
                 }
 
@@ -689,17 +694,17 @@
             try {
                 const q = query(collection(db, "asscamion"), orderBy("timestamp", "desc"));
                 const querySnapshot = await getDocs(q);
-                
+
                 if (querySnapshot.empty) {
                     container.innerHTML = '<p class="text-gray-400 text-center py-4">Aucune sauvegarde trouvée dans Firebase.</p>';
                     return;
                 }
 
-                container.innerHTML = '';
+                const itemsHtml = [];
                 querySnapshot.forEach((docSnapshot) => {
                     const data = docSnapshot.data();
                     const docId = docSnapshot.id;
-                    container.innerHTML += `
+                    itemsHtml.push(`
                         <div class="bg-luxuryBlack border border-gray-700 p-4 rounded-lg flex justify-between items-center hover:border-blue-500 transition">
                             <div>
                                 <p class="font-semibold text-white">Rapport du ${data.date}</p>
@@ -709,8 +714,9 @@
                                 Charger
                             </button>
                         </div>
-                    `;
+                    `);
                 });
+                container.innerHTML = itemsHtml.join('');
             } catch (e) {
                 console.error("Erreur chargement listes :", e);
                 container.innerHTML = '<p class="text-red-400 text-center py-4">Erreur lors de la récupération des rapports.</p>';
@@ -817,9 +823,7 @@
                     return;
                 }
 
-                tbody.innerHTML = '';
-
-                classement.forEach((item, index) => {
+                tbody.innerHTML = classement.map((item, index) => {
                     let couleur = 'text-beigeSoft';
 
                     if (item.jours >= 20) {
@@ -829,7 +833,7 @@
                         couleur = 'text-amber-400 font-semibold';
                     }
 
-                    tbody.innerHTML += `
+                    return `
                         <tr class="hover:bg-luxuryBlack/50">
                             <td class="px-6 py-3">
                                 ${index + 1}
@@ -845,7 +849,7 @@
                             </td>
                         </tr>
                     `;
-                });
+                }).join('');
 
             } catch (e) {
                 console.error(e);
