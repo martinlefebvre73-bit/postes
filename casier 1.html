@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Casier</title>
+<title>Casier - Contrôle Qualité</title>
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -31,97 +31,647 @@
 </script>
 
 <style>
-body{font-family:Segoe UI,Arial,sans-serif;background:#f4f7fb;margin:20px}
-table{border-collapse:collapse;width:100%}
-th,td{border:1px solid #444;padding:4px;font-size:12px;text-align:center}
-th{background:#eaeaea;position:sticky;top:0;z-index:5}
-textarea{width:95%;height:60px}
-textarea:focus{background:#fff9d6}
-.toolbar{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap;align-items:center}
-.toolbar button{background:#0b5cab;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
-.toolbar button:hover{opacity:0.9}
-.group{background:#dfe8f6}
-h2{color:#0b5cab}
-.stats{background:#fff;padding:10px;border-radius:8px;margin:10px 0;font-weight:bold}
-tr:nth-child(even) td{background:#fafcff}
-.anomaly{background:#ffd6d6!important}
-.firebase-panel{background:#e8f5e9;padding:10px;border:1px solid #c8e6c9;border-radius:6px;margin:10px 0;display:none;gap:10px;align-items:center;flex-wrap:wrap}
-.supervisor-container {display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;}
-.supervisor-container select, .supervisor-container input {padding: 6px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc;}
-.btn-back {background-color: #495057; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 15px; display: inline-block;}
-.btn-back:hover {background-color: #343a40;}
-.table-input { width: 90%; padding: 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; text-align: center; }
+:root {
+    --primary: #0b5cab;
+    --primary-dark: #073b70;
+    --bg-page: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 50%, #dbeafe 100%);
+    --card-bg: #ffffff;
+    --border-color: #cbd5e1;
+    --header-group: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    --header-sub: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    --shadow-3d-card: 
+        0 12px 24px -6px rgba(15, 23, 42, 0.14),
+        0 4px 10px -2px rgba(15, 23, 42, 0.08),
+        inset 0 2px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(148, 163, 184, 0.25);
+    --shadow-3d-inset:
+        inset 2px 2px 5px rgba(15, 23, 42, 0.12),
+        inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg-page);
+    min-height: 100vh;
+    color: #1e293b;
+    margin: 22px;
+    line-height: 1.4;
+}
+
+/* Cartes principales avec coins arrondis et relief 3D */
+.top-card,
+.varia-card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow-3d-card);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-bottom: 4px solid #cbd5e1;
+    margin-bottom: 20px;
+}
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+}
+
+/* Section Statistique en 3D */
+.stats-banner {
+    background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #bfdbfe;
+    border-bottom: 4px solid #93c5fd;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 14px rgba(11, 92, 171, 0.08), inset 0 1px 1px #ffffff;
+}
+
+.stats-banner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.stats-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0b5cab;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stats-subnote {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.stats-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stats-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid #dbeafe;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.stats-line-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #1e3a8a;
+    min-width: 155px;
+}
+
+.module-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    border: 1px solid #cbd5e1;
+    border-bottom: 2px solid #94a3b8;
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+.module-stat-count {
+    background: #0b5cab;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.trend-up { color: #15803d; font-weight: 800; }
+.trend-down { color: #b91c1c; font-weight: 800; }
+.trend-flat { color: #475569; font-weight: 800; }
+
+.week-dots {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    margin-left: 2px;
+}
+
+.week-dot {
+    width: 7px;
+    height: 12px;
+    border-radius: 3px;
+    background: #cbd5e1;
+    display: inline-block;
+}
+.week-dot.active {
+    background: #16a34a;
+    box-shadow: 0 1px 2px rgba(22, 163, 74, 0.4);
+}
+
+/* Boutons avec effet 3D cliquable */
+.btn-back,
+.toolbar button,
+.firebase-panel button,
+.btn-mic,
+.btn-stats-refresh {
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.15s ease;
+    position: relative;
+    top: 0;
+}
+
+.btn-stats-refresh {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff;
+    padding: 4px 11px;
+    font-size: 11px;
+    box-shadow: 0 3px 0 #1d4ed8, 0 4px 8px rgba(37, 99, 235, 0.2);
+}
+.btn-stats-refresh:hover { filter: brightness(1.06); top: -1px; }
+.btn-stats-refresh:active { top: 2px; box-shadow: 0 1px 0 #1d4ed8; }
+
+.btn-back {
+    background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+    color: white;
+    padding: 9px 16px;
+    font-size: 13px;
+    box-shadow: 0 4px 0 #334155, 0 6px 12px rgba(15, 23, 42, 0.2), inset 0 1px 1px rgba(255,255,255,0.4);
+}
+.btn-back:hover { filter: brightness(1.05); top: -1px; }
+.btn-back:active { top: 3px; box-shadow: 0 1px 0 #334155, 0 2px 4px rgba(15, 23, 42, 0.2); }
+
+.supervisor-container {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.supervisor-container h2 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 20px;
+    letter-spacing: 0.3px;
+    text-shadow: 1px 1px 0 #ffffff, 0 2px 4px rgba(11, 92, 171, 0.15);
+}
+
+/* Champs de formulaire avec relief creusé 3D */
+.supervisor-container select,
+.supervisor-container input,
+input[type="datetime-local"],
+input[type="date"],
+#firebaseSelect,
+.table-input,
+textarea {
+    border-radius: 11px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    box-shadow: var(--shadow-3d-inset);
+    transition: all 0.2s ease;
+}
+
+.supervisor-container select,
+.supervisor-container input,
+input[type="datetime-local"],
+input[type="date"],
+#firebaseSelect {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.supervisor-container select:focus,
+.supervisor-container input:focus,
+input[type="datetime-local"]:focus,
+.table-input:focus,
+textarea:focus {
+    outline: none;
+    background: #fffbeb;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(11, 92, 171, 0.18), inset 1px 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+/* Badge Anomalies en relief 3D */
+.stats {
+    background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+    color: #be123c;
+    border: 1px solid #fda4af;
+    border-bottom: 3px solid #f43f5e;
+    padding: 8px 18px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 4px 10px rgba(225, 29, 72, 0.15), inset 0 1px 1px rgba(255,255,255,0.9);
+}
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.toolbar button {
+    background: linear-gradient(180deg, #1d74ce 0%, #0b5cab 100%);
+    color: white;
+    padding: 9px 15px;
+    font-size: 13px;
+    box-shadow: 0 4px 0 #073b70, 0 6px 12px rgba(11, 92, 171, 0.25), inset 0 1px 1px rgba(255,255,255,0.45);
+}
+.toolbar button:hover { filter: brightness(1.06); top: -1px; }
+.toolbar button:active { top: 3px; box-shadow: 0 1px 0 #073b70, 0 2px 4px rgba(11, 92, 171, 0.2); }
+
+/* Surcharge des boutons colorés de la barre d'outils pour conserver l'effet 3D */
+.btn-green {
+    background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%) !important;
+    box-shadow: 0 4px 0 #15803d, 0 6px 12px rgba(22, 163, 74, 0.25), inset 0 1px 1px rgba(255,255,255,0.45) !important;
+}
+.btn-green:active { box-shadow: 0 1px 0 #15803d !important; }
+
+.btn-cyan {
+    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+    box-shadow: 0 4px 0 #0369a1, 0 6px 12px rgba(2, 132, 199, 0.25), inset 0 1px 1px rgba(255,255,255,0.45) !important;
+}
+.btn-cyan:active { box-shadow: 0 1px 0 #0369a1 !important; }
+
+.btn-slate {
+    background: linear-gradient(180deg, #64748b 0%, #475569 100%) !important;
+    box-shadow: 0 4px 0 #334155, 0 6px 12px rgba(71, 85, 105, 0.25), inset 0 1px 1px rgba(255,255,255,0.45) !important;
+}
+.btn-slate:active { box-shadow: 0 1px 0 #334155 !important; }
+
+.btn-red {
+    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%) !important;
+    box-shadow: 0 4px 0 #991b1b, 0 6px 12px rgba(220, 38, 38, 0.25), inset 0 1px 1px rgba(255,255,255,0.45) !important;
+}
+.btn-red:active { box-shadow: 0 1px 0 #991b1b !important; }
+
+.firebase-panel {
+    background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+    padding: 14px 18px;
+    border: 1px solid #86efac;
+    border-bottom: 3px solid #4ade80;
+    border-radius: 16px;
+    margin-top: 14px;
+    display: none;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+    box-shadow: 0 6px 14px rgba(22, 163, 74, 0.12), inset 0 1px 1px rgba(255,255,255,0.9);
+}
+
+/* Tableau principal avec cadre 3D et coins très arrondis */
+.table-wrapper {
+    background: var(--card-bg);
+    border-radius: 20px;
+    box-shadow: var(--shadow-3d-card);
+    border: 2px solid #cbd5e1;
+    border-bottom: 5px solid #94a3b8;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 1100px;
+}
+
+th, td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 5px;
+    font-size: 12px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+th {
+    background: var(--header-sub);
+    color: #0f172a;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    box-shadow: inset 0 1px 0 #ffffff, 0 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+th.group {
+    background: var(--header-group);
+    color: #1e3a8a;
+    padding: 7px 5px;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+}
+
+th label {
+    font-weight: 600;
+    font-size: 11px;
+    color: #334155;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+tbody tr:nth-child(even) td:not(.module-color-cell) {
+    background: #f8fafc;
+}
+
+tbody tr:hover td:not(.module-color-cell):not(.anomaly):not(.cop-disabled) {
+    background: #eff6ff;
+}
+
+.anomaly {
+    background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%) !important;
+    box-shadow: inset 0 0 6px rgba(220, 38, 38, 0.25);
+}
+
+/* Désactivation Transfert COP pour Martin */
+.cop-disabled {
+    background: #e2e8f0 !important;
+    color: #94a3b8;
+}
+.cop-disabled input[type="checkbox"] {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+/* Cellule Couleur NM fusionnée pour le module avec effet 3D */
+.module-color-cell {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    vertical-align: top;
+    padding: 14px 10px;
+    min-width: 155px;
+    width: 155px;
+    transition: all 0.25s ease;
+    box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.module-color-cell.color-orange {
+    background: linear-gradient(180deg, #fdba74 0%, #fb923c 50%, #f97316 100%) !important;
+    color: #1e293b;
+    box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.45), inset 0 -3px 10px rgba(154, 52, 18, 0.35);
+}
+.module-color-cell.color-rose {
+    background: linear-gradient(180deg, #f9a8d4 0%, #f472b6 50%, #ec4899 100%) !important;
+    color: #1e293b;
+    box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.45), inset 0 -3px 10px rgba(157, 23, 77, 0.35);
+}
+.module-color-cell.color-bleu {
+    background: linear-gradient(180deg, #93c5fd 0%, #60a5fa 50%, #3b82f6 100%) !important;
+    color: #0f172a;
+    box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.45), inset 0 -3px 10px rgba(29, 78, 216, 0.35);
+}
+
+.color-options-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 12px 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-bottom: 3px solid rgba(15, 23, 42, 0.18);
+    margin-bottom: 14px;
+    text-align: left;
+    box-shadow: 0 6px 12px rgba(15, 23, 42, 0.12), inset 0 1px 1px #ffffff;
+}
+
+.color-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 5px 7px;
+    border-radius: 10px;
+    transition: background 0.15s, transform 0.1s;
+}
+.color-option:hover {
+    background: rgba(15, 23, 42, 0.06);
+    transform: translateX(2px);
+}
+
+.color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(0,0,0,0.25);
+    flex-shrink: 0;
+    box-shadow: inset 1px 1px 2px rgba(255,255,255,0.7), 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.module-color-notes {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-bottom: 3px solid rgba(15, 23, 42, 0.18);
+    box-shadow: 0 6px 12px rgba(15, 23, 42, 0.12), inset 0 1px 1px #ffffff;
+}
+
+.module-color-notes textarea {
+    width: 100%;
+    height: 120px;
+    resize: vertical;
+}
+
+/* Inputs & Textareas dans le tableau */
+.table-input {
+    width: 92%;
+    padding: 5px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--primary);
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.15));
+}
+
+textarea {
+    width: 95%;
+    height: 44px;
+    padding: 5px 7px;
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
+}
+
+.btn-mic {
+    background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 3px 9px;
+    font-size: 12px;
+    margin-top: 4px;
+    box-shadow: 0 2px 0 #94a3b8, 0 3px 6px rgba(15, 23, 42, 0.1), inset 0 1px 0 #ffffff;
+}
+.btn-mic:hover { background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%); top: -1px; }
+.btn-mic:active { top: 2px; box-shadow: 0 0 0 #94a3b8; }
+
+/* Section VARIA */
+.varia-card {
+    margin-top: 22px;
+}
+.varia-card h2 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    color: var(--primary);
+    font-size: 18px;
+    text-shadow: 1px 1px 0 #ffffff, 0 2px 4px rgba(11, 92, 171, 0.15);
+}
+#varia {
+    width: 100%;
+    height: 180px;
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 14px;
+}
 
 @media print {
     body { background: white; margin: 0; }
-    .toolbar, .supervisor-container, .firebase-panel, button, .btn-back { display: none !important; }
-    .table-input { border: none; background: transparent; font-weight: bold; }
+    .top-card, .varia-card, .table-wrapper, .stats-banner, .stats-line { box-shadow: none; border: 1px solid #94a3b8; border-radius: 8px; }
+    .toolbar, .firebase-panel, button, .btn-back, .btn-mic, .btn-stats-refresh, #supervisorSelect, #customSupervisor { display: none !important; }
+    .table-wrapper { overflow: visible; }
+    .table-input, textarea { border: none; background: transparent; box-shadow: none; font-weight: bold; }
+    .module-color-cell, .anomaly, .week-dot.active { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 </style>
 </head>
 <body>
 
-<button class="btn-back" onclick="location.href='index.html'">⬅️ Retour au menu</button>
+<div class="top-card">
+    <div class="header-row">
+        <div class="supervisor-container">
+            <button class="btn-back" onclick="location.href='index.html'">⬅️ Retour au menu</button>
+            <h2>CHEF D'ÉQUIPE / SUPERVISEUR : <span id="displayChef">Martin</span></h2>
+            <div>
+                <select id="supervisorSelect" onchange="changeSupervisor(this.value)">
+                    <option value="Martin" selected>Martin</option>
+                    <option value="Jonathan">Jonathan</option>
+                    <option value="Dany">Dany</option>
+                    <option value="Jean">Jean</option>
+                    <option value="Yves">Yves</option>
+                    <option value="Pierre-Stephane">Pierre-Stephane</option>
+                    <option value="Autre">Autre...</option>
+                </select>
+                <input type="text" id="customSupervisor" placeholder="Nom du superviseur" style="display:none;" oninput="updateCustomSupervisor(this.value)">
+            </div>
+        </div>
+        <div class="stats">Anomalies détectées : <span id="anomalyCount">0</span></div>
+    </div>
 
-<div class="supervisor-container">
-    <h2>CHEF D'ÉQUIPE / SUPERVISEUR : <span id="displayChef">Martin</span></h2>
-    <div>
-        <select id="supervisorSelect" onchange="changeSupervisor(this.value)">
-            <option value="Martin" selected>Martin</option>
-            <option value="Jonathan">Jonathan</option>
-            <option value="Dany">Dany</option>
-            <option value="Jean">Jean</option>
-            <option value="Yves">Yves</option>
-            <option value="Pierre-Stephane">Pierre-Stephane</option>
-            <option value="Autre">Autre...</option>
-        </select>
-        <input type="text" id="customSupervisor" placeholder="Nom du superviseur" style="display:none;" oninput="updateCustomSupervisor(this.value)">
+    <!-- En-tête STATISTIQUE -->
+    <div id="statsHeader" class="stats-banner">
+        <div class="stats-banner-header">
+            <div class="stats-title">📊 STATISTIQUE <span class="stats-subnote">(1 formulaire comptabilisé max / jour / module)</span></div>
+            <button type="button" class="btn-stats-refresh" onclick="refreshModuleStatistics()">🔄 Actualiser stats</button>
+        </div>
+        <div class="stats-lines">
+            <div class="stats-line" id="statsLineTotal">
+                <span class="stats-line-label">Total / module :</span>
+                <span class="stats-subnote">Chargement des statistiques...</span>
+            </div>
+            <div class="stats-line" id="statsLineTrend">
+                <span class="stats-line-label">Tendance (7 derniers j.) :</span>
+                <span class="stats-subnote">Calcul en cours...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="meta-bar">
+        <div><strong>Heure et Date :</strong> <input type="datetime-local" id="dateTime"></div>
+        <div class="toolbar">
+            <button onclick="saveCopy()">💾 Sauvegarder une copie</button>
+            <button class="btn-green" onclick="saveToFirebase()">☁️ Sauvegarder dans Firebase</button>
+            <button class="btn-cyan" onclick="toggleFirebasePanel()">📥 Charger depuis Firebase</button>
+            <button class="btn-slate" onclick="togglePrintPanel()">🖨️ Imprimer rapports par date</button>
+            <button onclick="document.getElementById('openFile').click()">📂 Ouvrir (.html)</button>
+            <button class="btn-red" onclick="resetForm()">🔄 Réinitialiser</button>
+            <input type="file" id="openFile" accept=".html" style="display:none" onchange="openBackup(event)">
+        </div>
+    </div>
+
+    <div id="firebasePanel" class="firebase-panel">
+        <label><strong>Filtrer par date :</strong> <input type="date" id="searchDate" onchange="filterFirebaseDocs()"></label>
+        <label><strong>Sélectionner un rapport :</strong>
+            <select id="firebaseSelect">
+                <option value="">-- Sélectionnez un enregistrement --</option>
+            </select>
+        </label>
+        <button class="btn-green" onclick="loadSelectedFirebaseDoc()" style="color:white; padding:8px 16px;">Charger</button>
+    </div>
+
+    <div id="printPanel" class="firebase-panel" style="background:linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); border-color:#93c5fd; border-bottom-color:#60a5fa; display:none;">
+        <label><strong>Choisir la date d'impression :</strong> <input type="date" id="printDate"></label>
+        <button onclick="printAllSupervisorsByDate()" style="background:linear-gradient(180deg, #1d74ce 0%, #0b5cab 100%); color:white; padding:8px 16px; box-shadow: 0 4px 0 #073b70;">Générer l'impression globale</button>
     </div>
 </div>
 
-<div>Heure et Date : <input type="datetime-local" id="dateTime"></div>
-<div class="stats">Anomalies: <span id="anomalyCount">0</span></div>
-
-<div class="toolbar">
-    <button onclick="saveCopy()">💾 Sauvegarder une copie</button>
-    <button onclick="saveToFirebase()" style="background-color: #2e7d32;">☁️ Sauvegarder dans Firebase</button>
-    <button onclick="toggleFirebasePanel()" style="background-color: #1565c0;">📥 Charger depuis Firebase</button>
-    <button onclick="togglePrintPanel()" style="background-color: #6c757d;">🖨️ Imprimer rapports par date</button>
-    <button onclick="document.getElementById('openFile').click()">📂 Ouvrir une sauvegarde (.html)</button>
-    <button onclick="resetForm()">🔄 Réinitialiser</button>
-    <input type="file" id="openFile" accept=".html" style="display:none" onchange="openBackup(event)">
-</div>
-
-<div id="firebasePanel" class="firebase-panel">
-    <label>Filtrer par date : <input type="date" id="searchDate" onchange="filterFirebaseDocs()"></label>
-    <label>Sélectionner un rapport : 
-        <select id="firebaseSelect">
-            <option value="">-- Sélectionnez un enregistrement --</option>
-        </select>
-    </label>
-    <button onclick="loadSelectedFirebaseDoc()" style="background-color: #2e7d32; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Charger</button>
-</div>
-
-<div id="printPanel" class="firebase-panel" style="background:#e3f2fd; border-color:#90caf9; display:none;">
-    <label>Choisir la date d'impression : <input type="date" id="printDate"></label>
-    <button onclick="printAllSupervisorsByDate()" style="background-color: #0b5cab; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Générer l'impression globale</button>
-</div>
-
+<div class="table-wrapper">
 <table id="casierTable">
+<thead>
 <tr>
-    <th rowspan="2">Nom</th>
-    <th rowspan="2">Itinéraire</th>
+    <th rowspan="2" style="min-width:95px;">Nom</th>
+    <th rowspan="2" style="min-width:65px;">Itinéraire</th>
     <th class="group" colspan="2">BCL et conformité du balayage<br><label><input type="checkbox" onchange="toggleCol(0,this.checked)"> Cocher tout OK</label></th>
-    <th rowspan="2" class="group">Couleur NM</th>
+    <th rowspan="2" class="group">Couleur NM<br><span style="font-weight:500;font-size:11px;">(Module complet)</span></th>
     <th class="group" colspan="2">Envois CQ expirés<br><label><input type="checkbox" onchange="toggleCol(2,this.checked)"> Cocher tout OK</label></th>
     <th class="group" colspan="2">CQ disposent d’un BCL<br><label><input type="checkbox" onchange="toggleCol(3,this.checked)"> Cocher tout OK</label></th>
     <th class="group" colspan="2">Excédents identifiés<br><label><input type="checkbox" onchange="toggleCol(4,this.checked)"> Cocher tout OK</label></th>
     <th class="group" colspan="2">Emboîtement CQ/articles laissés<br><label><input type="checkbox" onchange="toggleCol(5,this.checked)"> Cocher tout OK</label></th>
     <th class="group" colspan="2">Courrier sans explication<br><label><input type="checkbox" onchange="toggleCol(6,this.checked)"> Cocher tout OK</label></th>
     <th class="group" colspan="2">Paquets/colis sans explication<br><label><input type="checkbox" onchange="toggleCol(7,this.checked)"> Cocher tout OK</label></th>
-    <th class="group" colspan="2">Transferts COP matinée<br><label><input type="checkbox" onchange="toggleCol(8,this.checked)"> Cocher tout OK</label></th>
-    <th rowspan="2" class="group">CAMION<br><label><input type="checkbox" onchange="toggleCamion(this.checked)"> Cocher tout</label></th>
-    <th rowspan="2">Commentaires</th>
+    <th class="group cop-header" colspan="2">Transferts COP matinée<br><label><input type="checkbox" id="toggleAllCop" onchange="toggleCol(8,this.checked)"> Cocher tout OK</label></th>
+    <th rowspan="2" style="min-width:160px;">Commentaires</th>
 </tr>
 <tr>
     <th>OK</th><th>Anomalie</th>
@@ -131,45 +681,82 @@ tr:nth-child(even) td{background:#fafcff}
     <th>OK</th><th>Anomalie</th>
     <th>OK</th><th>Anomalie</th>
     <th>OK</th><th>Anomalie</th>
-    <th>OK</th><th>Anomalie</th>
+    <th class="cop-header">OK</th><th class="cop-header">Anomalie</th>
 </tr>
-<tr><td><input type="text" class="table-input emp-name" value="Celine"></td><td><input type="text" class="table-input emp-route" value="12"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm0"></textarea><br><button type="button" onclick="startDictation('nm0')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion0"></td><td><textarea id="t0"></textarea><br><button type="button" onclick="startDictation('t0')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="Sopheap"></td><td><input type="text" class="table-input emp-route" value="14"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm1"></textarea><br><button type="button" onclick="startDictation('nm1')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion1"></td><td><textarea id="t1"></textarea><br><button type="button" onclick="startDictation('t1')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="wang"></td><td><input type="text" class="table-input emp-route" value="216"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm2"></textarea><br><button type="button" onclick="startDictation('nm2')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion2"></td><td><textarea id="t2"></textarea><br><button type="button" onclick="startDictation('t2')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="durocher"></td><td><input type="text" class="table-input emp-route" value="218"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm3"></textarea><br><button type="button" onclick="startDictation('nm3')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion3"></td><td><textarea id="t3"></textarea><br><button type="button" onclick="startDictation('t3')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="foray"></td><td><input type="text" class="table-input emp-route" value="224"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm4"></textarea><br><button type="button" onclick="startDictation('nm4')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion4"></td><td><textarea id="t4"></textarea><br><button type="button" onclick="startDictation('t4')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="perez"></td><td><input type="text" class="table-input emp-route" value="228"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm5"></textarea><br><button type="button" onclick="startDictation('nm5')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion5"></td><td><textarea id="t5"></textarea><br><button type="button" onclick="startDictation('t5')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="ortiz"></td><td><input type="text" class="table-input emp-route" value="230"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm6"></textarea><br><button type="button" onclick="startDictation('nm6')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion6"></td><td><textarea id="t6"></textarea><br><button type="button" onclick="startDictation('t6')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="andrei"></td><td><input type="text" class="table-input emp-route" value="232"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm7"></textarea><br><button type="button" onclick="startDictation('nm7')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion7"></td><td><textarea id="t7"></textarea><br><button type="button" onclick="startDictation('t7')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="leblanc"></td><td><input type="text" class="table-input emp-route" value="236"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm8"></textarea><br><button type="button" onclick="startDictation('nm8')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion8"></td><td><textarea id="t8"></textarea><br><button type="button" onclick="startDictation('t8')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="laplante"></td><td><input type="text" class="table-input emp-route" value="238"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm9"></textarea><br><button type="button" onclick="startDictation('nm9')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion9"></td><td><textarea id="t9"></textarea><br><button type="button" onclick="startDictation('t9')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="chavez"></td><td><input type="text" class="table-input emp-route" value="240"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm10"></textarea><br><button type="button" onclick="startDictation('nm10')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion10"></td><td><textarea id="t10"></textarea><br><button type="button" onclick="startDictation('t10')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="therrien"></td><td><input type="text" class="table-input emp-route" value="244"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm11"></textarea><br><button type="button" onclick="startDictation('nm11')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion11"></td><td><textarea id="t11"></textarea><br><button type="button" onclick="startDictation('t11')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="christiane"></td><td><input type="text" class="table-input emp-route" value="246"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm12"></textarea><br><button type="button" onclick="startDictation('nm12')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion12"></td><td><textarea id="t12"></textarea><br><button type="button" onclick="startDictation('t12')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="veronneau"></td><td><input type="text" class="table-input emp-route" value="248"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm13"></textarea><br><button type="button" onclick="startDictation('nm13')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion13"></td><td><textarea id="t13"></textarea><br><button type="button" onclick="startDictation('t13')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="Barbe"></td><td><input type="text" class="table-input emp-route" value="250"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm14"></textarea><br><button type="button" onclick="startDictation('nm14')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion14"></td><td><textarea id="t14"></textarea><br><button type="button" onclick="startDictation('t14')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="berube"></td><td><input type="text" class="table-input emp-route" value="252"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm15"></textarea><br><button type="button" onclick="startDictation('nm15')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion15"></td><td><textarea id="t15"></textarea><br><button type="button" onclick="startDictation('t15')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="hugron"></td><td><input type="text" class="table-input emp-route" value="254"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm16"></textarea><br><button type="button" onclick="startDictation('nm16')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion16"></td><td><textarea id="t16"></textarea><br><button type="button" onclick="startDictation('t16')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="lamoureux"></td><td><input type="text" class="table-input emp-route" value="256"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm17"></textarea><br><button type="button" onclick="startDictation('nm17')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion17"></td><td><textarea id="t17"></textarea><br><button type="button" onclick="startDictation('t17')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="brunet"></td><td><input type="text" class="table-input emp-route" value="258"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm18"></textarea><br><button type="button" onclick="startDictation('nm18')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion18"></td><td><textarea id="t18"></textarea><br><button type="button" onclick="startDictation('t18')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="anderson"></td><td><input type="text" class="table-input emp-route" value="260"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm19"></textarea><br><button type="button" onclick="startDictation('nm19')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion19"></td><td><textarea id="t19"></textarea><br><button type="button" onclick="startDictation('t19')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="peragine"></td><td><input type="text" class="table-input emp-route" value="262"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm20"></textarea><br><button type="button" onclick="startDictation('nm20')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion20"></td><td><textarea id="t20"></textarea><br><button type="button" onclick="startDictation('t20')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="Yaqi"></td><td><input type="text" class="table-input emp-route" value="264"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm21"></textarea><br><button type="button" onclick="startDictation('nm21')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion21"></td><td><textarea id="t21"></textarea><br><button type="button" onclick="startDictation('t21')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="turcotte"></td><td><input type="text" class="table-input emp-route" value="272"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm22"></textarea><br><button type="button" onclick="startDictation('nm22')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion22"></td><td><textarea id="t22"></textarea><br><button type="button" onclick="startDictation('t22')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="Georges"></td><td><input type="text" class="table-input emp-route" value="282"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm23"></textarea><br><button type="button" onclick="startDictation('nm23')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion23"></td><td><textarea id="t23"></textarea><br><button type="button" onclick="startDictation('t23')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="hebert"></td><td><input type="text" class="table-input emp-route" value="290"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm24"></textarea><br><button type="button" onclick="startDictation('nm24')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion24"></td><td><textarea id="t24"></textarea><br><button type="button" onclick="startDictation('t24')">🎤</button></td></tr>
-<tr><td><input type="text" class="table-input emp-name" value="leduc"></td><td><input type="text" class="table-input emp-route" value="310"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><textarea id="nm25"></textarea><br><button type="button" onclick="startDictation('nm25')">🎤</button></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col8" type="checkbox"></td><td><input type="checkbox"></td><td><input class="camionchk" type="checkbox" id="camion25"></td><td><textarea id="t25"></textarea><br><button type="button" onclick="startDictation('t25')">🎤</button></td></tr>
+</thead>
+<tbody>
+<tr>
+    <td><input type="text" class="table-input emp-name" value="Celine"></td>
+    <td><input type="text" class="table-input emp-route" value="12"></td>
+    <td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td>
+    <td rowspan="26" id="moduleColorCell" class="module-color-cell">
+        <div class="color-options-box">
+            <label class="color-option">
+                <input type="checkbox" class="module-color-chk" value="orange" onchange="selectModuleColor(this)">
+                <span class="color-dot" style="background:#fb923c;"></span> Orange 1/3
+            </label>
+            <label class="color-option">
+                <input type="checkbox" class="module-color-chk" value="rose" onchange="selectModuleColor(this)">
+                <span class="color-dot" style="background:#f472b6;"></span> Rose 2/2
+            </label>
+            <label class="color-option">
+                <input type="checkbox" class="module-color-chk" value="bleu" onchange="selectModuleColor(this)">
+                <span class="color-dot" style="background:#60a5fa;"></span> Bleu 3/3
+            </label>
+        </div>
+        <div class="module-color-notes">
+            <div style="font-size:11px;font-weight:700;margin-bottom:5px;color:#334155;">Notes NM :</div>
+            <textarea id="nmModule" placeholder="Notes couleur NM..."></textarea>
+            <button type="button" class="btn-mic" onclick="startDictation('nmModule')">🎤 Dictée</button>
+        </div>
+    </td>
+    <td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td>
+    <td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td>
+    <td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td>
+    <td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td>
+    <td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td>
+    <td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td>
+    <td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td>
+    <td><textarea id="t0"></textarea><button type="button" class="btn-mic" onclick="startDictation('t0')">🎤</button></td>
+</tr>
+<tr><td><input type="text" class="table-input emp-name" value="Sopheap"></td><td><input type="text" class="table-input emp-route" value="14"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t1"></textarea><button type="button" class="btn-mic" onclick="startDictation('t1')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="wang"></td><td><input type="text" class="table-input emp-route" value="216"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t2"></textarea><button type="button" class="btn-mic" onclick="startDictation('t2')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="durocher"></td><td><input type="text" class="table-input emp-route" value="218"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t3"></textarea><button type="button" class="btn-mic" onclick="startDictation('t3')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="foray"></td><td><input type="text" class="table-input emp-route" value="224"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t4"></textarea><button type="button" class="btn-mic" onclick="startDictation('t4')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="perez"></td><td><input type="text" class="table-input emp-route" value="228"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t5"></textarea><button type="button" class="btn-mic" onclick="startDictation('t5')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="ortiz"></td><td><input type="text" class="table-input emp-route" value="230"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t6"></textarea><button type="button" class="btn-mic" onclick="startDictation('t6')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="andrei"></td><td><input type="text" class="table-input emp-route" value="232"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t7"></textarea><button type="button" class="btn-mic" onclick="startDictation('t7')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="leblanc"></td><td><input type="text" class="table-input emp-route" value="236"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t8"></textarea><button type="button" class="btn-mic" onclick="startDictation('t8')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="laplante"></td><td><input type="text" class="table-input emp-route" value="238"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t9"></textarea><button type="button" class="btn-mic" onclick="startDictation('t9')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="chavez"></td><td><input type="text" class="table-input emp-route" value="240"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t10"></textarea><button type="button" class="btn-mic" onclick="startDictation('t10')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="therrien"></td><td><input type="text" class="table-input emp-route" value="244"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t11"></textarea><button type="button" class="btn-mic" onclick="startDictation('t11')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="christiane"></td><td><input type="text" class="table-input emp-route" value="246"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t12"></textarea><button type="button" class="btn-mic" onclick="startDictation('t12')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="veronneau"></td><td><input type="text" class="table-input emp-route" value="248"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t13"></textarea><button type="button" class="btn-mic" onclick="startDictation('t13')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="Barbe"></td><td><input type="text" class="table-input emp-route" value="250"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t14"></textarea><button type="button" class="btn-mic" onclick="startDictation('t14')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="berube"></td><td><input type="text" class="table-input emp-route" value="252"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t15"></textarea><button type="button" class="btn-mic" onclick="startDictation('t15')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="hugron"></td><td><input type="text" class="table-input emp-route" value="254"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t16"></textarea><button type="button" class="btn-mic" onclick="startDictation('t16')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="lamoureux"></td><td><input type="text" class="table-input emp-route" value="256"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t17"></textarea><button type="button" class="btn-mic" onclick="startDictation('t17')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="brunet"></td><td><input type="text" class="table-input emp-route" value="258"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t18"></textarea><button type="button" class="btn-mic" onclick="startDictation('t18')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="anderson"></td><td><input type="text" class="table-input emp-route" value="260"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t19"></textarea><button type="button" class="btn-mic" onclick="startDictation('t19')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="peragine"></td><td><input type="text" class="table-input emp-route" value="262"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t20"></textarea><button type="button" class="btn-mic" onclick="startDictation('t20')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="Yaqi"></td><td><input type="text" class="table-input emp-route" value="264"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t21"></textarea><button type="button" class="btn-mic" onclick="startDictation('t21')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="turcotte"></td><td><input type="text" class="table-input emp-route" value="272"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t22"></textarea><button type="button" class="btn-mic" onclick="startDictation('t22')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="Georges"></td><td><input type="text" class="table-input emp-route" value="282"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t23"></textarea><button type="button" class="btn-mic" onclick="startDictation('t23')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="hebert"></td><td><input type="text" class="table-input emp-route" value="290"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t24"></textarea><button type="button" class="btn-mic" onclick="startDictation('t24')">🎤</button></td></tr>
+<tr><td><input type="text" class="table-input emp-name" value="leduc"></td><td><input type="text" class="table-input emp-route" value="310"></td><td><input class="ok col0" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col2" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col3" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col4" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col5" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col6" type="checkbox"></td><td><input type="checkbox"></td><td><input class="ok col7" type="checkbox"></td><td><input type="checkbox"></td><td class="cop-cell"><input class="ok col8 cop-chk" type="checkbox"></td><td class="cop-cell"><input class="cop-chk" type="checkbox"></td><td><textarea id="t25"></textarea><button type="button" class="btn-mic" onclick="startDictation('t25')">🎤</button></td></tr>
+</tbody>
 </table>
+</div>
 
-<br><br>
-<div style="width:100%;border:2px solid #444;padding:15px;box-sizing:border-box;">
+<div class="varia-card">
     <h2>VARIA</h2>
-    <textarea id="varia" style="width:100%;height:250px;font-size:14px;box-sizing:border-box;"></textarea><br><br>
-    <button type="button" onclick="startDictation('varia')">🎤 Dictée vocale VARIA</button>
+    <textarea id="varia" placeholder="Notes générales et observations diverses..."></textarea><br><br>
+    <button type="button" class="btn-mic" style="padding:8px 16px;font-size:13px;font-weight:700;" onclick="startDictation('varia')">🎤 Dictée vocale VARIA</button>
 </div>
 
 <script>
 let firebaseDocsCache = [];
+const KNOWN_MODULES = ["Martin", "Jonathan", "Dany", "Jean", "Yves", "Pierre-Stephane"];
 
 const defaultEmployees = [
     {name: "Celine", route: "12"}, {name: "Sopheap", route: "14"}, {name: "wang", route: "216"},
@@ -193,30 +780,93 @@ function getStoredEmployees(supervisor) {
 
 function saveSupervisorEmployees() {
     const currentChef = document.getElementById("displayChef")?.textContent.trim() || "Martin";
-    const rows = document.querySelectorAll("#casierTable tr");
+    const rows = document.querySelectorAll("#casierTable tbody tr");
     const empList = [];
-    for (let i = 2; i < rows.length; i++) {
-        const nameInput = rows[i].querySelector(".emp-name");
-        const routeInput = rows[i].querySelector(".emp-route");
+    rows.forEach(row => {
+        const nameInput = row.querySelector(".emp-name");
+        const routeInput = row.querySelector(".emp-route");
         if (nameInput && routeInput) {
             empList.push({ name: nameInput.value, route: routeInput.value });
         }
-    }
+    });
     localStorage.setItem('employees_' + currentChef, JSON.stringify(empList));
 }
 
 function updateTableColumns(supervisor) {
-    const rows = document.querySelectorAll("#casierTable tr");
+    const rows = document.querySelectorAll("#casierTable tbody tr");
     const empList = getStoredEmployees(supervisor);
-    for (let i = 2; i < rows.length; i++) {
-        const nameInput = rows[i].querySelector(".emp-name");
-        const routeInput = rows[i].querySelector(".emp-route");
+    rows.forEach((row, idx) => {
+        const nameInput = row.querySelector(".emp-name");
+        const routeInput = row.querySelector(".emp-route");
         if (nameInput && routeInput) {
-            const emp = empList[i - 2] || { name: "", route: "" };
+            const emp = empList[idx] || { name: "", route: "" };
             nameInput.value = emp.name;
             routeInput.value = emp.route;
         }
+    });
+    applyCopStateForSupervisor(supervisor);
+}
+
+// Désactive la colonne Transferts COP matinée pour le module Martin
+function applyCopStateForSupervisor(supervisor) {
+    const isMartin = supervisor.trim().toLowerCase() === "martin";
+    const copCells = document.querySelectorAll(".cop-cell");
+    const copChks = document.querySelectorAll(".cop-chk");
+    const toggleAllCop = document.getElementById("toggleAllCop");
+
+    if (toggleAllCop) {
+        toggleAllCop.disabled = isMartin;
+        if (isMartin) toggleAllCop.checked = false;
     }
+
+    copCells.forEach(td => {
+        if (isMartin) td.classList.add("cop-disabled");
+        else td.classList.remove("cop-disabled");
+    });
+
+    copChks.forEach(cb => {
+        cb.disabled = isMartin;
+        if (isMartin) {
+            cb.checked = false;
+            cb.closest("td")?.classList.remove("anomaly");
+        }
+    });
+    updateStats();
+}
+
+// Gestion de la couleur unique du module (Orange 1/3, Rose 2/2, Bleu 3/3)
+function selectModuleColor(checkbox) {
+    const cell = document.getElementById("moduleColorCell");
+    const allColorChks = document.querySelectorAll(".module-color-chk");
+
+    allColorChks.forEach(cb => {
+        if (cb !== checkbox) cb.checked = false;
+    });
+
+    cell.classList.remove("color-orange", "color-rose", "color-bleu");
+    if (checkbox && checkbox.checked) {
+        cell.classList.add("color-" + checkbox.value);
+    }
+    updateStats();
+}
+
+function getSelectedModuleColor() {
+    const checked = document.querySelector(".module-color-chk:checked");
+    return checked ? checked.value : "";
+}
+
+function setModuleColorByValue(val) {
+    const cell = document.getElementById("moduleColorCell");
+    const allColorChks = document.querySelectorAll(".module-color-chk");
+    cell.classList.remove("color-orange", "color-rose", "color-bleu");
+    allColorChks.forEach(cb => {
+        if (cb.value === val) {
+            cb.checked = true;
+            cell.classList.add("color-" + val);
+        } else {
+            cb.checked = false;
+        }
+    });
 }
 
 function changeSupervisor(val) {
@@ -250,34 +900,56 @@ document.addEventListener("input", (e) => {
     }
 });
 
-function toggleCol(col,val){document.querySelectorAll('.col'+col).forEach(x=>x.checked=val)}
-function toggleCamion(val){document.querySelectorAll('.camionchk').forEach(x=>x.checked=val)}
-function resetForm(){document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);document.querySelectorAll('textarea').forEach(x=>x.value='');document.querySelectorAll('input[type=date],input[type=datetime-local]').forEach(x=>x.value='');updateStats();}
-function startDictation(id){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Dictée vocale non supportée');return;}const r=new SR();r.lang='fr-CA';r.onresult=e=>document.getElementById(id).value+=(document.getElementById(id).value?' ':'')+e.results[0][0].transcript;r.start();}
-
-function saveCopy(){
-    saveSupervisorEmployees();
-    const clone=document.documentElement.cloneNode(true);
-    document.querySelectorAll('input').forEach((e,i)=>{
-        const c=clone.querySelectorAll('input')[i];
-        if(e.type==='checkbox'){
-            if(e.checked)c.setAttribute('checked','checked');
-            else c.removeAttribute('checked');
-        }else c.setAttribute('value',e.value);
+function toggleCol(col, val) {
+    document.querySelectorAll('.col' + col).forEach(x => {
+        if (!x.disabled) x.checked = val;
     });
-    document.querySelectorAll('textarea').forEach((e,i)=>clone.querySelectorAll('textarea')[i].textContent=e.value);
-    const blob=new Blob(['<!DOCTYPE html>'+clone.outerHTML],{type:'text/html'});
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download='casier_'+new Date().toISOString().replace(/[:]/g,'-')+'.html';
+    updateStats();
+}
+
+function resetForm() {
+    document.querySelectorAll('input[type=checkbox]').forEach(x => x.checked = false);
+    document.querySelectorAll('textarea').forEach(x => x.value = '');
+    document.querySelectorAll('input[type=date],input[type=datetime-local]').forEach(x => x.value = '');
+    setModuleColorByValue("");
+    updateStats();
+}
+
+function startDictation(id) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Dictée vocale non supportée'); return; }
+    const r = new SR();
+    r.lang = 'fr-CA';
+    r.onresult = e => {
+        const el = document.getElementById(id);
+        el.value += (el.value ? ' ' : '') + e.results[0][0].transcript;
+    };
+    r.start();
+}
+
+function saveCopy() {
+    saveSupervisorEmployees();
+    const clone = document.documentElement.cloneNode(true);
+    document.querySelectorAll('input').forEach((e, i) => {
+        const c = clone.querySelectorAll('input')[i];
+        if (e.type === 'checkbox') {
+            if (e.checked) c.setAttribute('checked', 'checked');
+            else c.removeAttribute('checked');
+        } else c.setAttribute('value', e.value);
+    });
+    document.querySelectorAll('textarea').forEach((e, i) => clone.querySelectorAll('textarea')[i].textContent = e.value);
+    const blob = new Blob(['<!DOCTYPE html>' + clone.outerHTML], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'casier_' + new Date().toISOString().replace(/[:]/g, '-') + '.html';
     a.click();
 }
 
-function openBackup(event){
-    const file=event.target.files[0];
-    if(!file)return;
-    const r=new FileReader();
-    r.onload=e=>{
+function openBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = e => {
         document.open();
         document.write(e.target.result);
         document.close();
@@ -285,30 +957,143 @@ function openBackup(event){
     r.readAsText(file);
 }
 
-function updateStats(){
-    let c=0;
-    document.querySelectorAll("input[type=checkbox]").forEach(x=>{
-        if(!x.classList.contains("ok")&&x.checked){
+function updateStats() {
+    let c = 0;
+    document.querySelectorAll("#casierTable tbody input[type=checkbox]").forEach(x => {
+        if (x.classList.contains("module-color-chk")) return;
+        if (!x.classList.contains("ok") && x.checked && !x.disabled) {
             c++;
             x.closest("td")?.classList.add("anomaly");
-        }else{
+        } else {
             x.closest("td")?.classList.remove("anomaly");
         }
     });
-    let el=document.getElementById("anomalyCount");
-    if(el)el.textContent=c;
+    let el = document.getElementById("anomalyCount");
+    if (el) el.textContent = c;
 }
 
-document.addEventListener("change",updateStats);
-window.addEventListener("load",()=>{
-    updateStats();
+document.addEventListener("change", updateStats);
+
+// --- STATISTIQUES PAR MODULE (1 formulaire max / jour + tendance 7 derniers jours) ---
+function extractDateKey(docData) {
+    const raw = docData.dateHeure || "";
+    if (typeof raw === "string" && raw.length >= 10) {
+        const match = raw.match(/(\d{4}-\d{2}-\d{2})/);
+        if (match) return match[1];
+    }
+    if (docData.createdAt) {
+        const d = docData.createdAt.toDate ? docData.createdAt.toDate() : new Date(docData.createdAt);
+        if (!isNaN(d.getTime())) {
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        }
+    }
+    return null;
+}
+
+function formatDayKey(dateObj) {
+    return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+async function refreshModuleStatistics() {
+    const lineTotal = document.getElementById("statsLineTotal");
+    const lineTrend = document.getElementById("statsLineTrend");
+    if (!lineTotal || !lineTrend) return;
+
+    if (!window.db || !window.getDocs || !window.collection) {
+        setTimeout(refreshModuleStatistics, 400);
+        return;
+    }
+
+    const currentChef = document.getElementById("displayChef")?.textContent.trim();
+    const modulesToScan = Array.from(new Set([...KNOWN_MODULES, currentChef].filter(Boolean)));
+
+    // Préparer les fenêtres de 7 jours (J-6 à J0) et des 7 jours précédents (J-13 à J-7)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        last7Days.push(formatDayKey(d));
+    }
+
+    const prev7Days = [];
+    for (let i = 13; i >= 7; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        prev7Days.push(formatDayKey(d));
+    }
+
+    const moduleResults = [];
+
+    for (const mod of modulesToScan) {
+        const uniqueDays = new Set();
+        try {
+            const snap = await window.getDocs(window.collection(window.db, mod));
+            snap.forEach(doc => {
+                const dayKey = extractDateKey(doc.data() || {});
+                if (dayKey) uniqueDays.add(dayKey);
+            });
+        } catch (err) {
+            console.log(`Statistiques : collection '${mod}' indisponible ou vide.`);
+        }
+
+        const totalUniqueDays = uniqueDays.size;
+        const countLast7 = last7Days.filter(day => uniqueDays.has(day)).length;
+        const countPrev7 = prev7Days.filter(day => uniqueDays.has(day)).length;
+        const delta = countLast7 - countPrev7;
+
+        moduleResults.push({
+            module: mod,
+            totalUniqueDays,
+            countLast7,
+            delta,
+            dayFlags: last7Days.map(day => uniqueDays.has(day))
+        });
+    }
+
+    // Ligne 1 : nombre de formulaires sauvegardés par module (1 par jour seulement)
+    const totalPills = moduleResults.map(m =>
+        `<span class="module-stat-pill">${m.module} <span class="module-stat-count">${m.totalUniqueDays}</span></span>`
+    ).join("");
+    lineTotal.innerHTML = `<span class="stats-line-label">Formulaires / module :</span>${totalPills}`;
+
+    // Ligne 2 : tendance des 7 derniers jours par module
+    const trendPills = moduleResults.map(m => {
+        let arrow = "→";
+        let deltaLabel = "0";
+        let trendClass = "trend-flat";
+
+        if (m.delta > 0) {
+            arrow = "↗";
+            deltaLabel = `+${m.delta}`;
+            trendClass = "trend-up";
+        } else if (m.delta < 0) {
+            arrow = "↘";
+            deltaLabel = `${m.delta}`;
+            trendClass = "trend-down";
+        }
+
+        const dots = m.dayFlags.map((active, idx) =>
+            `<span class="week-dot ${active ? 'active' : ''}" title="${last7Days[idx]}"></span>`
+        ).join("");
+
+        return `<span class="module-stat-pill">${m.module} <span class="${trendClass}">${arrow} ${m.countLast7}/7j (${deltaLabel})</span><span class="week-dots">${dots}</span></span>`;
+    }).join("");
+    lineTrend.innerHTML = `<span class="stats-line-label">Tendance (7 derniers j.) :</span>${trendPills}`;
+}
+
+window.addEventListener("load", () => {
     let currentChef = document.getElementById("displayChef")?.textContent.trim() || "Martin";
     updateTableColumns(currentChef);
-    let d=document.querySelector('input[type=datetime-local]');
-    if(d&&!d.value){
-        let n=new Date();
-        d.value=new Date(n.getTime()-n.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    updateStats();
+    let d = document.querySelector('input[type=datetime-local]');
+    if (d && !d.value) {
+        let n = new Date();
+        d.value = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     }
+    refreshModuleStatistics();
 });
 
 async function saveToFirebase() {
@@ -321,34 +1106,34 @@ async function saveToFirebase() {
     const currentChef = document.getElementById("displayChef")?.textContent.trim() || "Martin";
 
     const rowsData = [];
-    const tableRows = document.querySelectorAll("#casierTable tr");
+    const tableRows = document.querySelectorAll("#casierTable tbody tr");
 
-    for (let i = 2; i < tableRows.length; i++) {
-        const row = tableRows[i];
-        const cells = row.querySelectorAll("td");
-        if (cells.length === 0) continue;
-
+    tableRows.forEach((row) => {
         const nameInput = row.querySelector(".emp-name");
         const routeInput = row.querySelector(".emp-route");
         const nom = nameInput ? nameInput.value.trim() : "";
         const itineraire = routeInput ? routeInput.value.trim() : "";
-        
-        const checkboxes = row.querySelectorAll("input[type=checkbox]");
+
+        const checkboxes = Array.from(row.querySelectorAll("input[type=checkbox]"))
+            .filter(cb => !cb.classList.contains("module-color-chk"));
+
         const textareas = row.querySelectorAll("textarea");
+        const commentTextarea = textareas[textareas.length - 1];
 
         rowsData.push({
             nom: nom,
             itineraire: itineraire,
-            couleurNM: textareas[0] ? textareas[0].value : "",
-            commentaires: textareas[1] ? textareas[1].value : "",
-            checkboxesStates: Array.from(checkboxes).map(cb => cb.checked)
+            commentaires: commentTextarea ? commentTextarea.value : "",
+            checkboxesStates: checkboxes.map(cb => cb.checked)
         });
-    }
+    });
 
     const casierData = {
         chefEquipe: currentChef,
         dateHeure: document.getElementById("dateTime")?.value || new Date().toISOString(),
         anomaliesCount: parseInt(document.getElementById("anomalyCount")?.textContent || "0", 10),
+        moduleCouleur: getSelectedModuleColor(),
+        moduleCouleurNotes: document.getElementById("nmModule")?.value || "",
         varia: document.getElementById("varia")?.value || "",
         lignes: rowsData,
         createdAt: new Date()
@@ -356,6 +1141,7 @@ async function saveToFirebase() {
 
     try {
         const docRef = await window.addDoc(window.collection(window.db, currentChef), casierData);
+        await refreshModuleStatistics();
         alert(`✅ Données enregistrées avec succès dans la collection '${currentChef}' ! (ID: ${docRef.id})`);
     } catch (error) {
         console.error("Erreur d'enregistrement Firebase : ", error);
@@ -444,30 +1230,38 @@ function loadSelectedFirebaseDoc() {
     if (docData.varia) {
         document.getElementById("varia").value = docData.varia;
     }
-    if (docData.chefEquipe) {
-        document.getElementById("displayChef").textContent = docData.chefEquipe;
-        const select = document.getElementById("supervisorSelect");
-        let found = false;
-        for(let opt of select.options) {
-            if(opt.value === docData.chefEquipe) {
-                select.value = docData.chefEquipe;
-                found = true;
-                break;
-            }
+    if (docData.moduleCouleur) {
+        setModuleColorByValue(docData.moduleCouleur);
+    }
+    if (docData.moduleCouleurNotes) {
+        document.getElementById("nmModule").value = docData.moduleCouleurNotes;
+    }
+
+    let chef = docData.chefEquipe || "Martin";
+    document.getElementById("displayChef").textContent = chef;
+    const select = document.getElementById("supervisorSelect");
+    let found = false;
+    for (let opt of select.options) {
+        if (opt.value === chef) {
+            select.value = chef;
+            found = true;
+            break;
         }
-        if(!found) {
-            select.value = "Autre";
-            document.getElementById("customSupervisor").style.display = "inline-block";
-            document.getElementById("customSupervisor").value = docData.chefEquipe;
-        } else {
-            document.getElementById("customSupervisor").style.display = "none";
-        }
+    }
+    if (!found) {
+        select.value = "Autre";
+        document.getElementById("customSupervisor").style.display = "inline-block";
+        document.getElementById("customSupervisor").value = chef;
+    } else {
+        document.getElementById("customSupervisor").style.display = "none";
     }
 
     if (docData.lignes && Array.isArray(docData.lignes)) {
-        const tableRows = document.querySelectorAll("#casierTable tr");
+        const tableRows = document.querySelectorAll("#casierTable tbody tr");
+        let legacyNotes = [];
+
         docData.lignes.forEach((ligneData, idx) => {
-            const row = tableRows[idx + 2];
+            const row = tableRows[idx];
             if (!row) return;
 
             const nameInput = row.querySelector(".emp-name");
@@ -476,10 +1270,18 @@ function loadSelectedFirebaseDoc() {
             if (routeInput && ligneData.itineraire !== undefined) routeInput.value = ligneData.itineraire;
 
             const textareas = row.querySelectorAll("textarea");
-            if (textareas[0] && ligneData.couleurNM !== undefined) textareas[0].value = ligneData.couleurNM;
-            if (textareas[1] && ligneData.commentaires !== undefined) textareas[1].value = ligneData.commentaires;
+            const commentTextarea = textareas[textareas.length - 1];
+            if (commentTextarea && ligneData.commentaires !== undefined) {
+                commentTextarea.value = ligneData.commentaires;
+            }
 
-            const checkboxes = row.querySelectorAll("input[type=checkbox]");
+            if (ligneData.couleurNM) {
+                legacyNotes.push(`${ligneData.nom || 'Ligne ' + (idx+1)}: ${ligneData.couleurNM}`);
+            }
+
+            const checkboxes = Array.from(row.querySelectorAll("input[type=checkbox]"))
+                .filter(cb => !cb.classList.contains("module-color-chk"));
+
             if (ligneData.checkboxesStates && Array.isArray(ligneData.checkboxesStates)) {
                 checkboxes.forEach((cb, cbIdx) => {
                     if (ligneData.checkboxesStates[cbIdx] !== undefined) {
@@ -488,8 +1290,13 @@ function loadSelectedFirebaseDoc() {
                 });
             }
         });
+
+        if (!docData.moduleCouleurNotes && legacyNotes.length > 0) {
+            document.getElementById("nmModule").value = legacyNotes.join("\n");
+        }
     }
 
+    applyCopStateForSupervisor(chef);
     saveSupervisorEmployees();
     updateStats();
     alert("✅ Rapport chargé avec succès !");
@@ -525,6 +1332,12 @@ async function printAllSupervisorsByDate() {
         return;
     }
 
+    const colorLabels = {
+        orange: { text: "Orange 1/3", bg: "#fb923c" },
+        rose: { text: "Rose 2/2", bg: "#f472b6" },
+        bleu: { text: "Bleu 3/3", bg: "#60a5fa" }
+    };
+
     let printWindow = window.open('', '_blank');
     let htmlContent = `
         <!DOCTYPE html>
@@ -533,13 +1346,17 @@ async function printAllSupervisorsByDate() {
             <meta charset="UTF-8">
             <title>Rapports du ${targetDate}</title>
             <style>
-                body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+                body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; color: #1e293b; }
                 h1 { text-align: center; color: #0b5cab; }
                 .report-section { page-break-after: always; margin-bottom: 40px; }
                 table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-                th, td { border: 1px solid #444; padding: 4px; font-size: 11px; text-align: center; }
-                th { background: #eaeaea; }
-                .header-info { font-weight: bold; margin-bottom: 10px; font-size: 14px; }
+                th, td { border: 1px solid #475569; padding: 4px; font-size: 11px; text-align: center; }
+                th { background: #e2e8f0; }
+                .header-info { font-weight: bold; margin-bottom: 10px; font-size: 13px; background: #f1f5f9; padding: 8px 12px; border-radius: 10px; }
+                .disabled-col { background: #e2e8f0; color: #64748b; }
+                @media print {
+                    td, .header-info { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                }
             </style>
         </head>
         <body>
@@ -547,6 +1364,10 @@ async function printAllSupervisorsByDate() {
     `;
 
     matchedDocs.forEach(doc => {
+        const isMartin = (doc.chefEquipe || "").trim().toLowerCase() === "martin";
+        const cInfo = colorLabels[doc.moduleCouleur] || { text: "Aucune", bg: "#ffffff" };
+        const rowCount = doc.lignes ? doc.lignes.length : 1;
+
         htmlContent += `
             <div class="report-section">
                 <div class="header-info">Superviseur : ${doc.chefEquipe} | Date/Heure : ${doc.dateHeure.replace('T', ' ')} | Anomalies : ${doc.anomaliesCount}</div>
@@ -563,28 +1384,31 @@ async function printAllSupervisorsByDate() {
                         <th>Courrier sans expl.</th>
                         <th>Colis sans expl.</th>
                         <th>Transferts COP</th>
-                        <th>Camion</th>
                         <th>Commentaires</th>
                     </tr>
         `;
 
         if (doc.lignes) {
-            doc.lignes.forEach(l => {
+            doc.lignes.forEach((l, idx) => {
                 const cb = l.checkboxesStates || [];
+                const copText = isMartin ? 'N/A' : (cb[14] ? 'OK' : (cb[15] ? 'Anomalie' : ''));
+                const moduleCell = idx === 0
+                    ? `<td rowspan="${rowCount}" style="background:${cInfo.bg};font-weight:bold;">${cInfo.text}${doc.moduleCouleurNotes ? '<br><br><span style="font-weight:normal;">' + doc.moduleCouleurNotes + '</span>' : ''}</td>`
+                    : '';
+
                 htmlContent += `
                     <tr>
                         <td>${l.nom || ''}</td>
                         <td>${l.itineraire || ''}</td>
                         <td>${cb[0] ? 'OK' : (cb[1] ? 'Anomalie' : '')}</td>
-                        <td>${l.couleurNM || ''}</td>
+                        ${moduleCell}
                         <td>${cb[2] ? 'OK' : (cb[3] ? 'Anomalie' : '')}</td>
                         <td>${cb[4] ? 'OK' : (cb[5] ? 'Anomalie' : '')}</td>
                         <td>${cb[6] ? 'OK' : (cb[7] ? 'Anomalie' : '')}</td>
                         <td>${cb[8] ? 'OK' : (cb[9] ? 'Anomalie' : '')}</td>
                         <td>${cb[10] ? 'OK' : (cb[11] ? 'Anomalie' : '')}</td>
                         <td>${cb[12] ? 'OK' : (cb[13] ? 'Anomalie' : '')}</td>
-                        <td>${cb[14] ? 'OK' : (cb[15] ? 'Anomalie' : '')}</td>
-                        <td>${cb[16] ? 'Oui' : 'Non'}</td>
+                        <td class="${isMartin ? 'disabled-col' : ''}">${copText}</td>
                         <td>${l.commentaires || ''}</td>
                     </tr>
                 `;
