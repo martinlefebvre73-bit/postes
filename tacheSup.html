@@ -301,18 +301,20 @@
     let seedingDone = false;
 
     function getTaskTitle(t) {
-      return (t && (t.title || t.description || t.texte || t.nom || t.tache)) || "(Descriptif manquant)";
+      if (!t) return "(Descriptif manquant)";
+      return t.title || t.description || t.texte || t.nom || t.tache || t.label || t.libelle || "(Descriptif manquant)";
     }
 
     function normalizeTaskDoc(id, raw) {
       const d = raw || {};
+      const supRaw = d.supervisors || d.assignedTo || d.superviseurs || d.modules || [];
       return {
         id,
-        title: d.title || d.description || d.texte || d.nom || d.tache || "",
+        title: d.title || d.description || d.texte || d.nom || d.tache || d.label || d.libelle || "",
         category: d.category || d.categorie || "Général",
         frequency: d.frequency || d.frequence || "Tous les jours",
         executionTime: d.executionTime || d.heure || "",
-        supervisors: Array.isArray(d.supervisors) ? d.supervisors : [],
+        supervisors: Array.isArray(supRaw) ? supRaw : [],
         priorityBy: d.priorityBy && typeof d.priorityBy === "object" ? d.priorityBy : {},
         checkedBy: d.checkedBy && typeof d.checkedBy === "object" ? d.checkedBy : {}
       };
@@ -709,8 +711,8 @@
           modifieLe: serverTimestamp()
         });
         setSyncStatus("ok", "Synchronisé");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -734,8 +736,8 @@
           modifieLe: serverTimestamp()
         });
         setSyncStatus("ok", "Synchronisé");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -764,8 +766,8 @@
           modifieLe: serverTimestamp()
         });
         setSyncStatus("ok", "Synchronisé");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -785,8 +787,8 @@
         });
         setSyncStatus("ok", "Synchronisé");
         showToast("Heure d'exécution mise à jour.");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -806,8 +808,8 @@
         });
         setSyncStatus("ok", "Synchronisé");
         showToast("Fréquence mise à jour.");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -830,8 +832,8 @@
         await batch.commit();
         setSyncStatus("ok", "Synchronisé");
         showToast("Coches réinitialisées.");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -850,8 +852,8 @@
         await batch.commit();
         setSyncStatus("ok", "Synchronisé");
         showToast("Toutes les coches ont été réinitialisées.");
-      } catch (e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
@@ -944,7 +946,7 @@
         setSyncStatus("ok", "Synchronisé");
         showToast("Tâche supprimée.");
       } catch (err) {
-        console.error(e);
+        console.error(err);
         setSyncStatus("offline", "Hors ligne");
       }
     };
