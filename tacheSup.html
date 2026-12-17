@@ -4,13 +4,534 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tâches Module — Superviseurs Postes Canada</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --rose: #e11d48;
+      --amber: #d97706;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden { display: none !important; }
+    .cursor-pointer { cursor: pointer; }
+
+    header.app-header {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .header-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-dark { background: #334155; color: #fff; }
+    .btn-dark:hover { background: #475569; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-2); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover { background: var(--blue-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: var(--emerald-hover); }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-light { background: #e2e8f0; color: #334155; }
+    .btn-light:hover { background: #cbd5e1; }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .status-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.3); }
+    .status-saving { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.3); }
+    .status-offline { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(252, 211, 77, 0.3); }
+
+    main.app-main {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px;
+      flex: 1;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .section-sub {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .actions-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sup-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (min-width: 640px) {
+      .sup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .sup-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .sup-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: left;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .sup-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
+    .tile-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tile-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tile-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-prio {
+      background: #ffe4e6;
+      color: #be123c;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-daily { background: #d1fae5; color: #047857; }
+    .badge-twice { background: #fef3c7; color: #b45309; }
+    .badge-weekly { background: #f3e8ff; color: #7e22ce; }
+    .badge-time {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .tile-role {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .tile-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--emerald);
+      transition: width 0.25s ease;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .profile-header-card {
+      padding: 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .profile-title {
+      margin: 4px 0 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .cat-card {
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .cat-header {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cat-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #334155;
+    }
+    .task-row {
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.15s ease;
+    }
+    .task-row:last-child { border-bottom: none; }
+    .task-row:hover { background: #f8fafc; }
+    .task-row.is-priority {
+      background: #fffbeb;
+      border-left: 4px solid var(--rose);
+    }
+    .task-row.is-priority:hover { background: #fef3c7; }
+    .task-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+    .task-checkbox:checked + .task-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .filter-bar {
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .input-control, .select-control, .textarea-control {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .input-control:focus, .select-control:focus, .textarea-control:focus {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+    .bank-card {
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .bank-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .bank-title {
+      margin: 4px 0 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .sup-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .chip-btn {
+      border: none;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .chip-btn.active { color: #fff; }
+    .prio-btn {
+      border: none;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f8fafc;
+      color: #94a3b8;
+    }
+    .prio-btn.active {
+      background: var(--rose);
+      color: #fff;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none !important; }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .modal-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .modal-sup-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .modal-sup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .diag-wrap {
+      max-width: 1280px;
+      width: 100%;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+    .diag-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 60;
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
-      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      main.app-main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
       .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
       .print-page { page-break-after: always; break-after: page; padding: 12mm 10mm; }
       .print-page:last-child { page-break-after: auto; break-after: auto; }
@@ -19,137 +540,126 @@
       body.printing-batch #viewBank { display: none !important; }
       body.printing-batch #printBatchContainer { display: block !important; }
     }
-    .task-checkbox:checked + .task-text {
-      text-decoration: line-through;
-      color: #94a3b8;
-    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans">
+<body>
 
   <!-- EN-TÊTE -->
-  <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <button onclick="window.location.href='index.html'" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition cursor-pointer">
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="header-left">
+        <button onclick="window.location.href='index.html'" class="btn btn-dark">
           <i class="fa-solid fa-arrow-left"></i> Menu
         </button>
         <div>
-          <h1 class="text-lg font-bold leading-tight">Tâches des Superviseurs</h1>
-          <p class="text-[11px] text-slate-300 uppercase tracking-widest">Postes Canada • Dépôt Aéroport</p>
+          <h1 class="header-title">Tâches des Superviseurs</h1>
+          <p class="header-sub">Postes Canada • Dépôt Aéroport</p>
         </div>
       </div>
 
-      <!-- Statut Firebase + Navigation -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="syncStatus" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1.5">
+      <div class="header-right">
+        <span id="syncStatus" class="status-pill status-offline">
           <i class="fa-solid fa-spinner fa-spin"></i> Connexion...
         </span>
-        <button id="tabSuperviseurs" onclick="switchView('dashboard')" class="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-blue-600 text-white transition cursor-pointer">
-          <i class="fa-solid fa-users mr-1"></i> Superviseurs
+        <button id="tabSuperviseurs" onclick="switchView('dashboard')" class="btn btn-blue">
+          <i class="fa-solid fa-users"></i> Superviseurs
         </button>
-        <button id="tabBanque" onclick="switchView('bank')" class="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer">
-          <i class="fa-solid fa-list-check mr-1"></i> Liste des tâches
+        <button id="tabBanque" onclick="switchView('bank')" class="btn btn-dark">
+          <i class="fa-solid fa-list-check"></i> Liste des tâches
         </button>
       </div>
     </div>
   </header>
 
   <!-- BANNIÈRE D'ALERTE / DIAGNOSTIC -->
-  <div id="diagnosticBanner" class="hidden no-print max-w-7xl w-full mx-auto px-4 pt-4">
-    <div id="diagnosticBox" class="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2">
+  <div id="diagnosticBanner" class="diag-wrap hidden no-print">
+    <div id="diagnosticBox" class="diag-box">
       <span id="diagnosticText"></span>
-      <button onclick="reseedDefaultTasks()" class="bg-amber-700 hover:bg-amber-800 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase cursor-pointer">
+      <button onclick="reseedDefaultTasks()" class="btn btn-amber">
         Charger les tâches par défaut
       </button>
     </div>
   </div>
 
   <!-- CONTENU PRINCIPAL -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+  <main class="app-main">
 
     <!-- VUE 1 : TABLEAU DE BORD DES 8 SUPERVISEURS -->
     <section id="viewDashboard">
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+      <div class="section-head">
         <div>
-          <h2 class="text-xl font-bold text-slate-800">Positions de supervision</h2>
-          <p class="text-sm text-slate-500">Sélectionnez un superviseur pour consulter et cocher ses tâches.</p>
+          <h2 class="section-title">Positions de supervision</h2>
+          <p class="section-sub">Sélectionnez un superviseur pour consulter et cocher ses tâches.</p>
         </div>
-        <div class="no-print flex items-center gap-2 flex-wrap">
-          <button onclick="openPrintModulesModal()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer">
-            <i class="fa-solid fa-print mr-1"></i> Imprimer par module
+        <div class="actions-row no-print">
+          <button onclick="openPrintModulesModal()" class="btn btn-navy">
+            <i class="fa-solid fa-print"></i> Imprimer par module
           </button>
-          <button onclick="resetAllChecks()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Réinitialiser les coches
+          <button onclick="resetAllChecks()" class="btn btn-light">
+            <i class="fa-solid fa-rotate-left"></i> Réinitialiser les coches
           </button>
         </div>
       </div>
 
-      <div id="supervisorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div id="supervisorGrid" class="sup-grid"></div>
     </section>
 
     <!-- VUE 2 : PROFIL D'UN SUPERVISEUR -->
     <section id="viewProfile" class="hidden">
-      <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <button onclick="switchView('dashboard')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition cursor-pointer">
+      <div class="section-head no-print">
+        <button onclick="switchView('dashboard')" class="btn btn-light">
           <i class="fa-solid fa-arrow-left"></i> Retour aux superviseurs
         </button>
-        <div class="flex items-center gap-2 flex-wrap">
-          <label class="inline-flex items-center gap-2 bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer select-none">
-            <input type="checkbox" id="filterPriorityOnly" onchange="renderProfile(activeSupervisorId)" class="accent-rose-600">
-            <i class="fa-solid fa-fire text-rose-600"></i> Prioritaires seulement
+        <div class="actions-row">
+          <label style="display:inline-flex;align-items:center;gap:6px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;text-transform:uppercase;cursor:pointer;">
+            <input type="checkbox" id="filterPriorityOnly" onchange="renderProfile(activeSupervisorId)">
+            <i class="fa-solid fa-fire"></i> Prioritaires seulement
           </label>
-          <button onclick="resetSupervisorChecks(activeSupervisorId)" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Décocher tout
+          <button onclick="resetSupervisorChecks(activeSupervisorId)" class="btn btn-amber">
+            <i class="fa-solid fa-rotate-left"></i> Décocher tout
           </button>
-          <button onclick="printSingleModule(activeSupervisorId)" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition cursor-pointer">
-            <i class="fa-solid fa-print mr-1"></i> Imprimer
+          <button onclick="printSingleModule(activeSupervisorId)" class="btn btn-navy">
+            <i class="fa-solid fa-print"></i> Imprimer
           </button>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5 print-card">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span id="profileRoleBadge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 mb-1"></span>
-            <h2 id="profileTitle" class="text-2xl font-bold text-slate-900"></h2>
-          </div>
-          <div class="text-right">
-            <div id="profileProgressText" class="text-sm font-bold text-slate-700">0 / 0 complétées</div>
-            <div class="w-48 h-2.5 bg-slate-200 rounded-full overflow-hidden mt-1">
-              <div id="profileProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
-            </div>
+      <div class="card profile-header-card print-card">
+        <div>
+          <span id="profileRoleBadge" class="badge"></span>
+          <h2 id="profileTitle" class="profile-title"></h2>
+        </div>
+        <div style="text-align:right;min-width:190px;">
+          <div id="profileProgressText" style="font-size:13px;font-weight:700;color:#334155;">0 / 0 complétées</div>
+          <div class="progress-track" style="margin-top:6px;">
+            <div id="profileProgressBar" class="progress-fill" style="width:0%;"></div>
           </div>
         </div>
       </div>
 
-      <div id="profileTasksContainer" class="space-y-4"></div>
+      <div id="profileTasksContainer"></div>
     </section>
 
     <!-- VUE 3 : BANQUE DE TÂCHES & ATTRIBUTION -->
     <section id="viewBank" class="hidden">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
-          <div class="relative flex-1 min-w-[200px]">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="searchBankInput" oninput="renderBank()" placeholder="Rechercher une tâche..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-          <select id="filterCategory" onchange="renderBank()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div class="card filter-bar">
+        <div class="filter-controls">
+          <input type="text" id="searchBankInput" oninput="renderBank()" placeholder="Rechercher une tâche..." class="input-control" style="flex:1;min-width:200px;">
+          <select id="filterCategory" onchange="renderBank()" class="select-control">
             <option value="ALL">Toutes les catégories</option>
           </select>
-          <select id="filterFreq" onchange="renderBank()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <select id="filterFreq" onchange="renderBank()" class="select-control">
             <option value="ALL">Toutes les fréquences</option>
             <option value="Tous les jours">Tous les jours</option>
-            <option value="1 fois / semaine">1 fois / semaine</option>
-            <option value="2 fois / semaine">2 fois / semaine</option>
+            <option value="1-2 fois / semaine">1-2 fois / semaine</option>
           </select>
         </div>
-        <button onclick="openTaskModal(null)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition cursor-pointer">
+        <button onclick="openTaskModal(null)" class="btn btn-emerald">
           <i class="fa-solid fa-plus"></i> Nouvelle tâche
         </button>
       </div>
 
-      <div id="bankListContainer" class="space-y-3"></div>
+      <div id="bankListContainer"></div>
     </section>
 
     <!-- CONTENEUR D'IMPRESSION PAR MODULE -->
@@ -158,68 +668,67 @@
   </main>
 
   <!-- MODALE D'IMPRESSION PAR MODULE -->
-  <div id="printModulesModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
-        <h3 class="font-bold text-sm uppercase tracking-wider">Imprimer par module</h3>
-        <button onclick="closePrintModulesModal()" class="text-slate-300 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+  <div id="printModulesModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-head">
+        <span style="font-weight:700;font-size:13px;text-transform:uppercase;">Imprimer par module</span>
+        <button onclick="closePrintModulesModal()" style="background:none;border:none;color:#cbd5e1;font-size:20px;cursor:pointer;">&times;</button>
       </div>
-      <div class="p-5 space-y-4">
-        <div id="printModulesList" class="grid grid-cols-1 gap-2"></div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-          <button type="button" onclick="closePrintModulesModal()" class="px-4 py-2 rounded-lg text-xs font-bold uppercase bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">Fermer</button>
-          <button type="button" onclick="executeBatchPrint()" class="px-4 py-2 rounded-lg text-xs font-bold uppercase bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Imprimer la sélection</button>
+      <div class="modal-body">
+        <div id="printModulesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button type="button" onclick="closePrintModulesModal()" class="btn btn-light">Fermer</button>
+          <button type="button" onclick="executeBatchPrint()" class="btn btn-blue">Imprimer la sélection</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODALE D'AJOUT / MODIFICATION DE TÂCHE -->
-  <div id="taskModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
-        <h3 id="modalTitle" class="font-bold text-sm uppercase tracking-wider">Ajouter une tâche</h3>
-        <button onclick="closeTaskModal()" class="text-slate-300 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+  <div id="taskModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modalTitle" style="font-weight:700;font-size:13px;text-transform:uppercase;">Ajouter une tâche</span>
+        <button onclick="closeTaskModal()" style="background:none;border:none;color:#cbd5e1;font-size:20px;cursor:pointer;">&times;</button>
       </div>
-      <form id="taskForm" onsubmit="saveTaskFromModal(event)" class="p-5 space-y-4 overflow-y-auto">
+      <form id="taskForm" onsubmit="saveTaskFromModal(event)" class="modal-body">
         <input type="hidden" id="modalTaskId">
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Description de la tâche</label>
-          <textarea id="modalTaskTitle" required rows="3" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Vérifier les ramassages..."></textarea>
+          <label class="field-label">Description de la tâche</label>
+          <textarea id="modalTaskTitle" required rows="3" class="textarea-control" style="width:100%;" placeholder="Ex: Vérifier les ramassages..."></textarea>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="modal-grid-3">
           <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Catégorie</label>
-            <input type="text" id="modalTaskCategory" list="categorySuggestions" required class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Préparation et démarrage">
+            <label class="field-label">Catégorie</label>
+            <input type="text" id="modalTaskCategory" list="categorySuggestions" required class="input-control" style="width:100%;" placeholder="Catégorie">
             <datalist id="categorySuggestions"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fréquence</label>
-            <select id="modalTaskFreq" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label class="field-label">Fréquence</label>
+            <select id="modalTaskFreq" class="select-control" style="width:100%;">
               <option value="Tous les jours">Tous les jours</option>
-              <option value="1 fois / semaine">1 fois / semaine</option>
-              <option value="2 fois / semaine">2 fois / semaine</option>
+              <option value="1-2 fois / semaine">1-2 fois / semaine</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Heure d'exécution</label>
-            <input type="time" id="modalTaskTime" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label class="field-label">Heure d'exécution</label>
+            <input type="time" id="modalTaskTime" class="input-control" style="width:100%;">
           </div>
         </div>
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Superviseurs attribués &amp; Priorité</label>
-          <div id="modalSupervisorsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <label class="field-label">Superviseurs attribués &amp; Priorité (icône flamme)</label>
+          <div id="modalSupervisorsCheckboxes" class="modal-sup-grid"></div>
         </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 shrink-0">
-          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-lg text-xs font-bold uppercase bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">Annuler</button>
-          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold uppercase bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Enregistrer</button>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button type="button" onclick="closeTaskModal()" class="btn btn-light">Annuler</button>
+          <button type="submit" class="btn btn-blue">Enregistrer</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold hidden z-50 no-print"></div>
+  <div id="toast" class="toast hidden no-print"></div>
 
   <!-- SCRIPT PRINCIPAL + FIREBASE FIRESTORE (collection: tachesup) -->
   <script type="module">
@@ -239,60 +748,119 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const COLLECTION_NAME = "tachesup";
-    const STORAGE_KEY = "postes_canada_tachesup_cache_v1";
+    const STORAGE_KEY = "postes_canada_tachesup_cache_v3";
 
+    // Identifiants correspondant exactement aux valeurs dans assignedTo ("sandra", "dany", "yves", etc.)
     const SUPERVISORS = [
-      { id: "booker", name: "Sandra", role: "Booker", color: "bg-indigo-600", badge: "bg-indigo-100 text-indigo-700", icon: "fa-calendar-check" },
-      { id: "commis", name: "Pierre-Stéphane", role: "Commis + FFRS", color: "bg-cyan-600", badge: "bg-cyan-100 text-cyan-700", icon: "fa-boxes-stacked" },
-      { id: "vague1", name: "Dany", role: "Facteur vague 1", color: "bg-blue-600", badge: "bg-blue-100 text-blue-700", icon: "fa-person-walking-luggage" },
-      { id: "facteur12", name: "Jonathan", role: "Facteur 1 et 2", color: "bg-sky-600", badge: "bg-sky-100 text-sky-700", icon: "fa-route" },
-      { id: "aero1", name: "Jean", role: "Facteur Aéro 1", color: "bg-emerald-600", badge: "bg-emerald-100 text-emerald-700", icon: "fa-plane-departure" },
-      { id: "aero2", name: "Martin", role: "Facteur Aéro 2", color: "bg-teal-600", badge: "bg-teal-100 text-teal-700", icon: "fa-plane-arrival" },
-      { id: "achemineurs", name: "Yves", role: "Achemineurs", color: "bg-amber-600", badge: "bg-amber-100 text-amber-700", icon: "fa-truck-ramp-box" },
-      { id: "closer", name: "Yannick", role: "Closer", color: "bg-rose-600", badge: "bg-rose-100 text-rose-700", icon: "fa-lock" }
+      { id: "sandra", name: "Sandra", role: "Booker", color: "#4f46e5", badgeBg: "#e0e7ff", badgeColor: "#4338ca", icon: "fa-calendar-check" },
+      { id: "pierre-stephane", name: "Pierre-Stéphane", role: "Commis + FFRS", color: "#0891b2", badgeBg: "#cffafe", badgeColor: "#0e7490", icon: "fa-boxes-stacked" },
+      { id: "dany", name: "Dany", role: "Facteur vague 1", color: "#2563eb", badgeBg: "#dbeafe", badgeColor: "#1d4ed8", icon: "fa-person-walking-luggage" },
+      { id: "jonathan", name: "Jonathan", role: "Facteur 1 et 2", color: "#0284c7", badgeBg: "#e0f2fe", badgeColor: "#0369a1", icon: "fa-route" },
+      { id: "jean", name: "Jean", role: "Facteur Aéro 1", color: "#059669", badgeBg: "#d1fae5", badgeColor: "#047857", icon: "fa-plane-departure" },
+      { id: "martin", name: "Martin", role: "Facteur Aéro 2", color: "#0d9488", badgeBg: "#ccfbf1", badgeColor: "#0f766e", icon: "fa-plane-arrival" },
+      { id: "yves", name: "Yves", role: "Achemineurs", color: "#d97706", badgeBg: "#fef3c7", badgeColor: "#b45309", icon: "fa-truck-ramp-box" },
+      { id: "yannick", name: "Yannick", role: "Closer", color: "#e11d48", badgeBg: "#ffe4e6", badgeColor: "#be123c", icon: "fa-lock" }
+    ];
+
+    const ALL_SUPERVISOR_IDS = SUPERVISORS.map(s => s.id);
+    const FACTEURS_IDS = ["dany", "jonathan", "jean", "martin"];
+
+    const CATEGORIES = [
+      "Facteurs - Préparation et démarrage",
+      "Facteurs - Suivi de livraison et qualité",
+      "Facteurs - Personnel, SST et administration",
+      "Facteurs - Planification périodique",
+      "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)",
+      "Fin de jour (Closer) - Suivi des opérations et retours",
+      "Fin de jour (Closer) - Administration et fermeture",
+      "Commis, FFRS et Achemineurs",
+      "Relève entre les trois postes"
     ];
 
     const DEFAULT_TASKS = [
-      { title: "Mettre à jour quotidiennement le tableau (application) de gestion des camions : attribution, disponibilité, changements et anomalies.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Échanger avec le garage au sujet des défectuosités, réparations, disponibilités et remises en service des véhicules.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Prendre connaissance du rapport de fin de journée précédent et des priorités en suspens.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2", "commis"], priorityBy: {}, checkedBy: {} },
-      { title: "Confirmer les présences, absences, retards et besoins de remplacement des facteurs.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["booker", "vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Évaluer les volumes, les routes à découvert et les contraintes de livraison.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Coordonner le booking, les remplacements, les affectations et les heures supplémentaires selon les règles applicables.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["booker", "vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier la préparation des itinéraires, du courrier séquencé et des colis.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Confirmer la disponibilité des véhicules, des clés et du matériel nécessaire.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Faire une tournée du plancher et traiter les obstacles au départ.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Communiquer les consignes opérationnelles et les risques SST du jour.", category: "Préparation et démarrage", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier les ramassages entre 9 h 00 et 14 h 00; relever les exceptions et effectuer les suivis nécessaires.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2", "closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier les erreurs au GIA et documenter les corrections ou escalades.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Effectuer la vérification du PDRA et assurer le suivi des anomalies.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Suivre les départs et les retards des facteurs.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Suivre les anomalies de scan et les données TDP, puis documenter les écarts.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Contrôler les PDR et colis non livrés, les retours et les exceptions de livraison.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2", "closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Effectuer des vérifications terrain et des observations de méthodes de travail.", category: "Suivi de livraison et qualité", frequency: "2 fois / semaine", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Traiter les plaintes de livraison, faire les recherches et documenter les réponses.", category: "Suivi de livraison et qualité", frequency: "Tous les jours", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2", "commis"], priorityBy: {}, checkedBy: {} },
-      { title: "Accueillir les nouveaux employés : présentation du dépôt, consignes de sécurité, matériel et accompagnement.", category: "Personnel, SST et administration", frequency: "1 fois / semaine", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Assurer le suivi et les actions concernant les dossiers difficiles (Sandra personne-ressource).", category: "Personnel, SST et administration", frequency: "1 fois / semaine", executionTime: "", supervisors: ["booker", "vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier les situations dangereuses aux BPC, BML et accès de livraison.", category: "Personnel, SST et administration", frequency: "1 fois / semaine", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Analyser les plaintes récurrentes, routes problématiques et indicateurs de qualité.", category: "Planification périodique", frequency: "1 fois / semaine", executionTime: "", supervisors: ["vague1", "facteur12", "aero1", "aero2"], priorityBy: {}, checkedBy: {} },
-      { title: "Ouvrir et préparer le secteur Expédition.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Prendre les informations de relève auprès de tous les superviseurs.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Assurer le suivi des pick-up (cueillettes), des BLP et des problèmes d’expédition.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier le retour des clés et signaler toute clé ou véhicule manquant.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier le retour et le téléchargement des TDP; relever les téléchargements manquants.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier les départs des navettes et du SUB.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Remplir les formulaires de calcul BZ et 1508.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Entrer les feuilles de temps dans SAP au fur et à mesure.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer", "booker"], priorityBy: {}, checkedBy: {} },
-      { title: "Finaliser et expédier le rapport de fin de journée aux destinataires prévus.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "Vérifier les portes et barrer les accès requis selon la procédure locale.", category: "Fin de jour (Closer)", frequency: "Tous les jours", executionTime: "", supervisors: ["closer"], priorityBy: {}, checkedBy: {} },
-      { title: "6 h 00 : Imprimer les plaintes et les répartir par module pour traitement et suivi.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "06:00", supervisors: ["commis"], priorityBy: {}, checkedBy: {} },
-      { title: "6 h 00 : Finaliser la paie selon le cartable des heures.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "06:00", supervisors: ["commis", "booker"], priorityBy: {}, checkedBy: {} },
-      { title: "6 h 30 : Vérifier les volumes de courrier de quartier (CQ) avec les facteurs et planifier les heures.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "06:30", supervisors: ["commis", "achemineurs"], priorityBy: {}, checkedBy: {} },
-      { title: "7 h 00 : Gérer les clés de camions, imprimer la feuille camion et organiser les échanges.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "07:00", supervisors: ["commis"], priorityBy: {}, checkedBy: {} },
-      { title: "7 h 00 : Effectuer la prise d’inventaire des achemineurs.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "07:00", supervisors: ["achemineurs"], priorityBy: {}, checkedBy: {} },
-      { title: "8 h 00 : Planifier les semaines à venir avec le booking.", category: "Commis, FFRS et Achemineurs", frequency: "2 fois / semaine", executionTime: "08:00", supervisors: ["commis", "booker"], priorityBy: {}, checkedBy: {} },
-      { title: "8 h 00 : Planifier le volume MEDIA avec les achemineurs et le booker selon les absences.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "08:00", supervisors: ["achemineurs", "booker"], priorityBy: {}, checkedBy: {} },
-      { title: "10 h 00 : Effectuer les vérifications FA et les vérifications Late.", category: "Commis, FFRS et Achemineurs", frequency: "Tous les jours", executionTime: "10:00", supervisors: ["commis"], priorityBy: {}, checkedBy: {} }
+      { category: "Facteurs - Préparation et démarrage", text: "Mettre à jour quotidiennement le tableau (application) de gestion des camions : attribution, disponibilité, changements et anomalies.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Échanger avec le garage au sujet des défectuosités, réparations, disponibilités et remises en service des véhicules.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Prendre connaissance du rapport de fin de journée précédent et des priorités en suspens.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Confirmer les présences, absences, retards et besoins de remplacement des facteurs.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Évaluer les volumes, les routes à découvert et les contraintes de livraison.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Coordonner le booking, les remplacements, les affectations et les heures supplémentaires selon les règles applicables.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Vérifier la préparation des itinéraires, du courrier séquencé et des colis.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Confirmer la disponibilité des véhicules, des clés et du matériel nécessaire.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Faire une tournée du plancher et traiter les obstacles au départ.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Préparation et démarrage", text: "Communiquer les consignes opérationnelles et les risques SST du jour.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Vérifier les ramassages entre 9 h 00 et 14 h 00; relever les exceptions et effectuer les suivis nécessaires.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Vérifier les erreurs au GIA et documenter les corrections ou escalades.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Effectuer la vérification du PDRA et assurer le suivi des anomalies.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Suivre les départs et les retards des facteurs.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Vérifier les itinéraires à risque de retard ou de livraison incomplète.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Suivre les anomalies de scan et les données TDP, puis documenter les écarts.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Contrôler les PDR et colis non livrés, les retours et les exceptions de livraison.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Effectuer des vérifications terrain et des observations de méthodes de travail.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Traiter les plaintes de livraison, faire les recherches et documenter les réponses.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Suivi de livraison et qualité", text: "Coordonner les mesures correctives et les communications aux employés concernés.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Accueillir les nouveaux employés : présentation du dépôt, consignes de sécurité, matériel, accompagnement et personnes-ressources.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Assurer le suivi et les actions concernant les dossiers difficiles; identifier Sandra comme personne-ressource pour le suivi.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS, "sandra"], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Répondre aux questions des facteurs et accompagner les nouveaux employés.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Suivre les présences, la performance, les difficultés de route et les besoins de formation.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Documenter les rencontres, interventions et suivis en relations de travail.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Vérifier les heures travaillées, les écarts de temps et les demandes de correction de paie.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Signaler les dangers, enquêter sur les incidents selon le processus applicable et suivre les mesures correctives.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Vérifier les situations dangereuses aux BPC, BML et accès de livraison.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Faire le suivi des inspections de véhicules et des défectuosités.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Personnel, SST et administration", text: "Préparer les notes de relève et les points à transmettre au closer.", frequency: "Tous les jours", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Planification périodique", text: "Analyser les plaintes récurrentes, routes problématiques et indicateurs de qualité.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Planification périodique", text: "Planifier les observations de sécurité, la formation et les suivis d’employés.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Facteurs - Planification périodique", text: "Réviser les besoins de ressources, les remplacements et les améliorations opérationnelles.", frequency: "1-2 fois / semaine", executionTime: "", assignedTo: [...FACTEURS_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Vérifier l’état des ramassages de 9 h 00 à 14 h 00 et reprendre les exceptions non réglées.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Ouvrir et préparer le secteur Expédition.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Prendre les informations de relève auprès de tous les superviseurs.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Faire le suivi avec le booker et consulter le booking pour les routes absentes et les cueillettes.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick", "sandra"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Coordonner avec le superviseur des achemineurs.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Faire une tournée du plancher pour évaluer les volumes des achemineurs et du courrier de quartier (CQ).", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Ouvrir le courriel de fin de journée et le mettre à jour au fil des événements.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Prise de poste et coordination (12 h 30)", text: "Confirmer la présence des TP et les camions attribués; consigner sur la feuille du jour.", frequency: "Tous les jours", executionTime: "12:30", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Assurer le suivi des pick-up (cueillettes), des BLP et des problèmes d’expédition.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Suivre les retours des employés, les retards et les routes non complétées.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Faire le suivi des PDR non livrés et des produits à réacheminer.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Vérifier le retour des clés et signaler toute clé ou véhicule manquant.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Vérifier le retour et le téléchargement des TDP; relever les téléchargements manquants.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Vérifier les départs des navettes et du SUB.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Suivi des opérations et retours", text: "Contrôler la préparation, l’identification et la remise du courrier et des colis à expédier.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Remplir les formulaires de calcul BZ et 1508.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Entrer les feuilles de temps dans SAP au fur et à mesure.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Effectuer une dernière vérification du plancher et des zones de travail.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "S’assurer qu’aucun matériel ne reste sur les quais.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Vérifier les portes et barrer les accès requis selon la procédure locale.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Finaliser et expédier le rapport de fin de journée aux destinataires prévus : MC, St-Hubert, Caroline, Gilles et Anna.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Fin de jour (Closer) - Administration et fermeture", text: "Transmettre les incidents, anomalies et dossiers à reprendre au prochain quart.", frequency: "Tous les jours", executionTime: "", assignedTo: ["yannick"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 00 : Imprimer les plaintes et les répartir par module pour traitement et suivi.", frequency: "Tous les jours", executionTime: "06:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 00 : Prendre connaissance du rapport de fin de journée.", frequency: "Tous les jours", executionTime: "06:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 00 : Finaliser la paie selon le cartable des heures.", frequency: "Tous les jours", executionTime: "06:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 00 : Imprimer les plaintes Aero1 et identifier les suivis prioritaires.", frequency: "Tous les jours", executionTime: "06:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 30 : Faire une tournée du plancher et vérifier la présence des commis et les volumes.", frequency: "Tous les jours", executionTime: "06:30", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 30 : Vérifier les volumes de courrier de quartier (CQ) avec les facteurs (FA) et planifier les heures nécessaires.", frequency: "Tous les jours", executionTime: "06:30", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "6 h 30 : Vérifier la présence du courrier séquencé dans les routes et corriger les écarts.", frequency: "Tous les jours", executionTime: "06:30", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "7 h 00 : Gérer les clés de camions, vérifier les routes et organiser les échanges.", frequency: "Tous les jours", executionTime: "07:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "7 h 00 : Imprimer la feuille camion du jour.", frequency: "Tous les jours", executionTime: "07:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "7 h 00 : Effectuer la prise d’inventaire des achemineurs.", frequency: "Tous les jours", executionTime: "07:00", assignedTo: ["yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "8 h 00 : Faire une nouvelle tournée du plancher.", frequency: "Tous les jours", executionTime: "08:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "8 h 00 : Planifier les semaines à venir avec le booking.", frequency: "1-2 fois / semaine", executionTime: "08:00", assignedTo: ["sandra", "pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "8 h 00 : Planifier le volume MEDIA avec les achemineurs et le booker selon les absences.", frequency: "1-2 fois / semaine", executionTime: "08:00", assignedTo: ["sandra", "pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "8 h 00 : Répartir les priorités de tri et d’acheminement; suivre les goulots d’étranglement.", frequency: "Tous les jours", executionTime: "08:00", assignedTo: ["pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "9 h 00 : Répondre aux plaintes et consigner les actions.", frequency: "Tous les jours", executionTime: "09:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "9 h 30 : Pause repas prévue au module (à adapter selon l’horaire réel).", frequency: "Tous les jours", executionTime: "09:30", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "10 h 00 : Effectuer les vérifications FA et les vérifications Late.", frequency: "Tous les jours", executionTime: "10:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "10 h 45 : Effectuer les vérifications sur route.", frequency: "Tous les jours", executionTime: "10:45", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "12 h 00 : Revenir au bureau et remplir les rapports d’observation.", frequency: "Tous les jours", executionTime: "12:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "13 h 00 : Traiter les demandes spéciales, mandats et demandes d’aide des collègues, notamment les plaintes.", frequency: "Tous les jours", executionTime: "13:00", assignedTo: ["pierre-stephane"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "Assurer la sécurité des postes de tri, des quais et des déplacements d’équipement.", frequency: "Tous les jours", executionTime: "", assignedTo: ["pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "Suivre les absences, les remplacements et les écarts de volume des commis, FFRS et achemineurs.", frequency: "Tous les jours", executionTime: "", assignedTo: ["pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "Communiquer les retards et volumes résiduels au superviseur des facteurs et au closer.", frequency: "Tous les jours", executionTime: "", assignedTo: ["pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Commis, FFRS et Achemineurs", text: "Documenter les anomalies de traitement, les mesures correctives et les éléments à reporter.", frequency: "Tous les jours", executionTime: "", assignedTo: ["pierre-stephane", "yves"], priorityBy: {}, checkedBy: {} },
+      { category: "Relève entre les trois postes", text: "Au démarrage : partager les absences, les routes découvertes, les volumes et les véhicules indisponibles.", frequency: "Tous les jours", executionTime: "", assignedTo: [...ALL_SUPERVISOR_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Relève entre les trois postes", text: "En cours de journée : signaler les retards, plaintes urgentes, incidents SST, problèmes de scan et besoins de ressources.", frequency: "Tous les jours", executionTime: "", assignedTo: [...ALL_SUPERVISOR_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Relève entre les trois postes", text: "À la fermeture : transmettre les routes incomplètes, les retours non réglés, les clés manquantes, les TDP non téléchargés et les actions du lendemain.", frequency: "Tous les jours", executionTime: "", assignedTo: [...ALL_SUPERVISOR_IDS], priorityBy: {}, checkedBy: {} },
+      { category: "Relève entre les trois postes", text: "Responsable du suivi : noter pour chaque exception la personne assignée, la date et le statut.", frequency: "Tous les jours", executionTime: "", assignedTo: [...ALL_SUPERVISOR_IDS], priorityBy: {}, checkedBy: {} }
     ];
 
     let tasks = [];
@@ -300,21 +868,36 @@
     let activeSupervisorId = null;
     let seedingDone = false;
 
+    function normalizeSupId(val) {
+      const s = String(val || "").trim().toLowerCase();
+      if (s === "pierre-stéphane" || s === "pierre-stephane" || s === "pierre stephane" || s === "commis") return "pierre-stephane";
+      if (s === "sandra" || s === "booker") return "sandra";
+      if (s === "dany" || s === "vague1") return "dany";
+      if (s === "jonathan" || s === "facteur12") return "jonathan";
+      if (s === "jean" || s === "aero1") return "jean";
+      if (s === "martin" || s === "aero2") return "martin";
+      if (s === "yves" || s === "achemineurs") return "yves";
+      if (s === "yannick" || s === "closer") return "yannick";
+      return s;
+    }
+
     function getTaskTitle(t) {
       if (!t) return "(Descriptif manquant)";
-      return t.title || t.description || t.texte || t.nom || t.tache || t.label || t.libelle || "(Descriptif manquant)";
+      return t.text || t.title || t.description || t.texte || t.nom || t.tache || "(Descriptif manquant)";
     }
 
     function normalizeTaskDoc(id, raw) {
       const d = raw || {};
-      const supRaw = d.supervisors || d.assignedTo || d.superviseurs || d.modules || [];
+      const supRaw = Array.isArray(d.assignedTo) ? d.assignedTo : (Array.isArray(d.supervisors) ? d.supervisors : []);
+      const assignedTo = [...new Set(supRaw.map(normalizeSupId).filter(Boolean))];
       return {
         id,
-        title: d.title || d.description || d.texte || d.nom || d.tache || d.label || d.libelle || "",
+        text: d.text || d.title || d.description || d.texte || d.nom || "",
         category: d.category || d.categorie || "Général",
         frequency: d.frequency || d.frequence || "Tous les jours",
         executionTime: d.executionTime || d.heure || "",
-        supervisors: Array.isArray(supRaw) ? supRaw : [],
+        ordre: typeof d.ordre === "number" ? d.ordre : 9999,
+        assignedTo,
         priorityBy: d.priorityBy && typeof d.priorityBy === "object" ? d.priorityBy : {},
         checkedBy: d.checkedBy && typeof d.checkedBy === "object" ? d.checkedBy : {}
       };
@@ -326,30 +909,22 @@
       const text = document.getElementById("diagnosticText");
       if (!banner || !box || !text) return;
       text.textContent = msg;
-      box.className = isError
-        ? "bg-rose-50 border border-rose-300 text-rose-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2"
-        : "bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2";
+      box.style.background = isError ? "#ffe4e6" : "#fffbeb";
+      box.style.borderColor = isError ? "#fda4af" : "#fcd34d";
+      box.style.color = isError ? "#881337" : "#78350f";
       banner.classList.remove("hidden");
     }
 
     function hideDiagnostic() {
-      const banner = document.getElementById("diagnosticBanner");
-      if (banner) banner.classList.add("hidden");
+      document.getElementById("diagnosticBanner")?.classList.add("hidden");
     }
 
     function setSyncStatus(mode, text) {
       const el = document.getElementById("syncStatus");
       if (!el) return;
-      if (mode === "ok") {
-        el.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5";
-        el.innerHTML = `<i class="fa-solid fa-cloud-check"></i> ${text}`;
-      } else if (mode === "saving") {
-        el.className = "text-xs px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5";
-        el.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${text}`;
-      } else {
-        el.className = "text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1.5";
-        el.innerHTML = `<i class="fa-solid fa-wifi"></i> ${text}`;
-      }
+      el.className = `status-pill status-${mode}`;
+      const icon = mode === "ok" ? "fa-cloud-check" : mode === "saving" ? "fa-spinner fa-spin" : "fa-wifi";
+      el.innerHTML = `<i class="fa-solid ${icon}"></i> ${text}`;
     }
 
     function showToast(msg) {
@@ -380,24 +955,24 @@
       return !!(task && task.priorityBy && task.priorityBy[supId]);
     }
 
-    function getFreqBadgeClass(freq) {
-      if (freq === "Tous les jours") return "bg-emerald-100 text-emerald-700";
-      if (freq === "2 fois / semaine") return "bg-amber-100 text-amber-700";
-      return "bg-purple-100 text-purple-700";
+    function getFreqBadgeHtml(freq) {
+      const cls = freq === "Tous les jours" ? "badge-daily" : freq === "2 fois / semaine" ? "badge-twice" : "badge-weekly";
+      return `<span class="badge ${cls}">${freq}</span>`;
     }
 
     function updateCategoryFilters() {
-      const categories = [...new Set(tasks.map(t => t.category).filter(Boolean))].sort();
+      const allCats = [...new Set([...CATEGORIES, ...tasks.map(t => t.category).filter(Boolean)])];
       const sel = document.getElementById("filterCategory");
       const currentVal = sel.value;
-      sel.innerHTML = `<option value="ALL">Toutes les catégories</option>` + categories.map(c => `<option value="${c}">${c}</option>`).join("");
-      if (categories.includes(currentVal)) sel.value = currentVal;
+      sel.innerHTML = `<option value="ALL">Toutes les catégories</option>` + allCats.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (allCats.includes(currentVal)) sel.value = currentVal;
 
       const datalist = document.getElementById("categorySuggestions");
-      if (datalist) datalist.innerHTML = categories.map(c => `<option value="${c}">`).join("");
+      if (datalist) datalist.innerHTML = allCats.map(c => `<option value="${c}">`).join("");
     }
 
     function refreshActiveView() {
+      tasks.sort((a, b) => (a.ordre ?? 9999) - (b.ordre ?? 9999));
       updateCategoryFilters();
       renderDashboard();
       if (currentView === "profile" && activeSupervisorId) {
@@ -412,34 +987,34 @@
       if (!grid) return;
 
       grid.innerHTML = SUPERVISORS.map(sup => {
-        const assigned = tasks.filter(t => Array.isArray(t.supervisors) && t.supervisors.includes(sup.id));
+        const assigned = tasks.filter(t => Array.isArray(t.assignedTo) && t.assignedTo.includes(sup.id));
         const done = assigned.filter(t => t.checkedBy && t.checkedBy[sup.id]).length;
         const prioCount = assigned.filter(t => isPriorityForSupervisor(t, sup.id)).length;
         const total = assigned.length;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
         return `
-          <button onclick="openSupervisor('${sup.id}')" class="bg-white rounded-xl shadow-sm hover:shadow-md border border-slate-200 p-4 text-left transition transform hover:-translate-y-0.5 flex flex-col justify-between gap-3 cursor-pointer">
-            <div class="flex items-start justify-between gap-2 w-full">
-              <div class="w-10 h-10 rounded-lg ${sup.color} text-white flex items-center justify-center shrink-0">
+          <button onclick="openSupervisor('${sup.id}')" class="sup-tile">
+            <div class="tile-top">
+              <div class="tile-icon" style="background:${sup.color};">
                 <i class="fa-solid ${sup.icon}"></i>
               </div>
-              <div class="flex flex-col items-end gap-1">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${sup.badge}">${done} / ${total}</span>
-                ${prioCount > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"><i class="fa-solid fa-fire mr-0.5"></i> ${prioCount} prio</span>` : ""}
+              <div class="tile-badges">
+                <span class="badge" style="background:${sup.badgeBg};color:${sup.badgeColor};">${done} / ${total}</span>
+                ${prioCount > 0 ? `<span class="badge-prio"><i class="fa-solid fa-fire"></i> ${prioCount} prio</span>` : ""}
               </div>
             </div>
             <div>
-              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">${sup.role}</div>
-              <div class="text-lg font-bold text-slate-900">${sup.name}</div>
+              <div class="tile-role">${sup.role}</div>
+              <div class="tile-name">${sup.name}</div>
             </div>
-            <div class="w-full">
-              <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+            <div>
+              <div class="progress-label">
                 <span>Progression</span>
-                <span class="font-bold text-slate-700">${pct}%</span>
+                <strong style="color:#334155;">${pct}%</strong>
               </div>
-              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%;"></div>
               </div>
             </div>
           </button>
@@ -453,13 +1028,8 @@
       document.getElementById("viewProfile").classList.toggle("hidden", view !== "profile");
       document.getElementById("viewBank").classList.toggle("hidden", view !== "bank");
 
-      document.getElementById("tabSuperviseurs").className = (view === "dashboard" || view === "profile")
-        ? "px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-blue-600 text-white transition cursor-pointer"
-        : "px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer";
-
-      document.getElementById("tabBanque").className = (view === "bank")
-        ? "px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-blue-600 text-white transition cursor-pointer"
-        : "px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-700 text-slate-200 hover:bg-slate-600 transition cursor-pointer";
+      document.getElementById("tabSuperviseurs").className = (view === "dashboard" || view === "profile") ? "btn btn-blue" : "btn btn-dark";
+      document.getElementById("tabBanque").className = (view === "bank") ? "btn btn-blue" : "btn btn-dark";
 
       refreshActiveView();
     };
@@ -475,15 +1045,15 @@
       const sup = SUPERVISORS.find(s => s.id === supId);
       if (!sup) return;
 
-      document.getElementById("profileRoleBadge").textContent = sup.role;
-      document.getElementById("profileRoleBadge").className = `inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1 ${sup.badge}`;
+      const badge = document.getElementById("profileRoleBadge");
+      badge.textContent = sup.role;
+      badge.style.background = sup.badgeBg;
+      badge.style.color = sup.badgeColor;
       document.getElementById("profileTitle").textContent = `${sup.name} — Liste des tâches`;
 
-      const allAssigned = tasks.filter(t => Array.isArray(t.supervisors) && t.supervisors.includes(supId));
+      const allAssigned = tasks.filter(t => Array.isArray(t.assignedTo) && t.assignedTo.includes(supId));
       const onlyPriority = !!document.getElementById("filterPriorityOnly")?.checked;
-      const assigned = onlyPriority
-        ? allAssigned.filter(t => isPriorityForSupervisor(t, supId))
-        : allAssigned;
+      const assigned = onlyPriority ? allAssigned.filter(t => isPriorityForSupervisor(t, supId)) : allAssigned;
 
       const done = assigned.filter(t => t.checkedBy && t.checkedBy[supId]).length;
       const pct = assigned.length > 0 ? Math.round((done / assigned.length) * 100) : 0;
@@ -493,7 +1063,7 @@
 
       const container = document.getElementById("profileTasksContainer");
       if (assigned.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-slate-500 border border-slate-200">Aucune tâche attribuée à ${sup.name}. Allez dans « Liste des tâches » pour lui en attribuer.</div>`;
+        container.innerHTML = `<div class="card" style="padding:32px;text-align:center;color:#64748b;">Aucune tâche attribuée à ${sup.name}.</div>`;
         return;
       }
 
@@ -504,48 +1074,52 @@
         grouped[cat].push(t);
       });
 
-      container.innerHTML = Object.entries(grouped).map(([cat, list]) => `
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden print-card">
-          <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">${cat}</h3>
-            <span class="text-[11px] font-semibold text-slate-500">${list.length} tâche(s)</span>
-          </div>
-          <div class="divide-y divide-slate-100">
-            ${list.map(t => {
-              const isChecked = !!(t.checkedBy && t.checkedBy[supId]);
-              const isPrio = isPriorityForSupervisor(t, supId);
-              const rowClass = isPrio
-                ? "bg-amber-50 border-l-4 border-l-rose-600 hover:bg-amber-100/70"
-                : "hover:bg-slate-50/80";
+      const orderedCats = [
+        ...CATEGORIES.filter(c => grouped[c]),
+        ...Object.keys(grouped).filter(c => !CATEGORIES.includes(c))
+      ];
 
-              return `
-                <div class="px-4 py-3 flex items-start justify-between gap-3 transition ${rowClass}">
-                  <label class="flex items-start gap-3 flex-1 cursor-pointer">
-                    <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleCheck('${t.id}', '${supId}', this.checked)" class="task-checkbox mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
-                    <span class="task-text text-sm ${isPrio ? "font-semibold text-slate-900" : "text-slate-800"} leading-snug">
-                      ${isPrio ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600 text-white mr-1.5">Prioritaire</span>` : ""}
-                      ${getTaskTitle(t)}
-                    </span>
-                  </label>
-                  <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                    ${t.executionTime ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200"><i class="fa-regular fa-clock mr-1"></i>${t.executionTime}</span>` : ""}
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${getFreqBadgeClass(t.frequency)}">${t.frequency}</span>
-                    <button onclick="openTaskModal('${t.id}')" title="Modifier la tâche" class="no-print text-slate-400 hover:text-blue-600 p-1 transition cursor-pointer">
-                      <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
+      container.innerHTML = orderedCats.map(cat => {
+        const list = grouped[cat];
+        return `
+          <div class="card cat-card print-card">
+            <div class="cat-header">
+              <h3 class="cat-title">${cat}</h3>
+              <span style="font-size:11px;font-weight:600;color:#64748b;">${list.length} tâche(s)</span>
+            </div>
+            <div>
+              ${list.map(t => {
+                const isChecked = !!(t.checkedBy && t.checkedBy[supId]);
+                const isPrio = isPriorityForSupervisor(t, supId);
+                return `
+                  <div class="task-row ${isPrio ? "is-priority" : ""}">
+                    <label class="task-label">
+                      <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleCheck('${t.id}', '${supId}', this.checked)" class="task-checkbox" style="margin-top:3px;width:16px;height:16px;accent-color:#059669;cursor:pointer;flex-shrink:0;">
+                      <span class="task-text" style="font-size:14px;line-height:1.45;${isPrio ? "font-weight:600;color:#0f172a;" : "color:#1e293b;"}">
+                        ${isPrio ? `<span class="badge-prio" style="margin-right:6px;"><i class="fa-solid fa-fire"></i> Prioritaire</span>` : ""}
+                        ${getTaskTitle(t)}
+                      </span>
+                    </label>
+                    <div class="task-meta">
+                      ${t.executionTime ? `<span class="badge-time"><i class="fa-regular fa-clock"></i> ${t.executionTime}</span>` : ""}
+                      ${getFreqBadgeHtml(t.frequency)}
+                      <button onclick="openTaskModal('${t.id}')" title="Modifier la tâche" class="no-print" style="background:none;border:none;color:#64748b;padding:4px;cursor:pointer;">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              `;
-            }).join("")}
+                `;
+              }).join("")}
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     };
 
     function buildModuleSheet(supId) {
       const sup = SUPERVISORS.find(s => s.id === supId);
       if (!sup) return "";
-      const assigned = tasks.filter(t => Array.isArray(t.supervisors) && t.supervisors.includes(supId));
+      const assigned = tasks.filter(t => Array.isArray(t.assignedTo) && t.assignedTo.includes(supId));
       const grouped = {};
       assigned.forEach(t => {
         const cat = t.category || "Autres";
@@ -555,39 +1129,33 @@
 
       return `
         <div class="print-page">
-          <div class="border-b-2 border-slate-900 pb-2 mb-4 flex items-center justify-between">
+          <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Postes Canada • Dépôt Aéroport</div>
-              <h2 class="text-xl font-bold text-slate-900">${sup.role} — ${sup.name}</h2>
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;">Postes Canada • Dépôt Aéroport</div>
+              <h2 style="margin:2px 0 0;font-size:20px;font-weight:700;color:#0f172a;">${sup.role} — ${sup.name}</h2>
             </div>
-            <div class="text-xs font-semibold text-slate-600">${new Date().toLocaleDateString("fr-CA")}</div>
+            <div style="font-size:12px;font-weight:600;color:#475569;">${new Date().toLocaleDateString("fr-CA")}</div>
           </div>
-          <div class="space-y-3">
-            ${Object.entries(grouped).map(([cat, list]) => `
-              <div class="border border-slate-300 rounded-lg overflow-hidden print-card">
-                <div class="bg-slate-100 px-3 py-1.5 text-xs font-bold uppercase text-slate-800 border-b border-slate-300">${cat}</div>
-                <div class="divide-y divide-slate-200">
-                  ${list.map(t => {
-                    const isPrio = isPriorityForSupervisor(t, supId);
-                    const isChecked = !!(t.checkedBy && t.checkedBy[supId]);
-                    return `
-                      <div class="px-3 py-2 flex items-start justify-between gap-2 text-xs ${isPrio ? "bg-amber-50 border-l-4 border-l-rose-600" : ""}">
-                        <div class="flex items-start gap-2 flex-1">
-                          <span class="inline-block w-4 h-4 border border-slate-700 rounded-xs text-center leading-3 font-bold shrink-0">${isChecked ? "✓" : ""}</span>
-                          <span class="${isPrio ? "font-bold text-slate-900" : "text-slate-800"}">
-                            ${isPrio ? `<strong class="text-rose-700 uppercase">[Prioritaire] </strong>` : ""}${getTaskTitle(t)}
-                          </span>
-                        </div>
-                        <div class="shrink-0 font-semibold text-slate-600">
-                          ${t.executionTime ? `${t.executionTime} • ` : ""}${t.frequency}
-                        </div>
+          ${Object.entries(grouped).map(([cat, list]) => `
+            <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:12px;" class="print-card">
+              <div style="background:#f1f5f9;padding:6px 12px;font-size:11px;font-weight:700;text-transform:uppercase;border-bottom:1px solid #cbd5e1;">${cat}</div>
+              <div>
+                ${list.map(t => {
+                  const isPrio = isPriorityForSupervisor(t, supId);
+                  const isChecked = !!(t.checkedBy && t.checkedBy[supId]);
+                  return `
+                    <div style="padding:8px 12px;display:flex;justify-content:space-between;gap:10px;font-size:12px;border-bottom:1px solid #e2e8f0;${isPrio ? "background:#fffbeb;border-left:4px solid #e11d48;" : ""}">
+                      <div style="display:flex;align-items:flex-start;gap:8px;flex:1;">
+                        <span style="display:inline-block;width:14px;height:14px;border:1px solid #334155;text-align:center;line-height:13px;font-weight:700;flex-shrink:0;">${isChecked ? "✓" : ""}</span>
+                        <span style="${isPrio ? "font-weight:700;color:#0f172a;" : ""}">${isPrio ? "<strong style='color:#be123c;'>[Prioritaire] </strong>" : ""}${getTaskTitle(t)}</span>
                       </div>
-                    `;
-                  }).join("")}
-                </div>
+                      <div style="flex-shrink:0;font-weight:600;color:#475569;">${t.executionTime ? `${t.executionTime} • ` : ""}${t.frequency}</div>
+                    </div>
+                  `;
+                }).join("")}
               </div>
-            `).join("")}
-          </div>
+            </div>
+          `).join("")}
         </div>
       `;
     }
@@ -611,20 +1179,16 @@
 
     window.openPrintModulesModal = function () {
       document.getElementById("printModulesList").innerHTML = SUPERVISORS.map(sup => `
-        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer">
-          <input type="checkbox" name="printMod" value="${sup.id}" checked class="accent-blue-600">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;cursor:pointer;">
+          <input type="checkbox" name="printMod" value="${sup.id}" checked>
           <span><strong>${sup.name}</strong> (${sup.role})</span>
         </label>
       `).join("");
-      const modal = document.getElementById("printModulesModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      document.getElementById("printModulesModal").classList.remove("hidden");
     };
 
     window.closePrintModulesModal = function () {
-      const modal = document.getElementById("printModulesModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      document.getElementById("printModulesModal").classList.add("hidden");
     };
 
     window.executeBatchPrint = function () {
@@ -649,43 +1213,42 @@
 
       const container = document.getElementById("bankListContainer");
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-slate-500 border border-slate-200">Aucune tâche trouvée pour ces filtres.</div>`;
+        container.innerHTML = `<div class="card" style="padding:32px;text-align:center;color:#64748b;">Aucune tâche trouvée pour ces filtres.</div>`;
         return;
       }
 
       container.innerHTML = filtered.map(t => `
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-          <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-            <div class="flex-1 min-w-[240px]">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${t.category || "Général"}</span>
-              ${t.executionTime ? `<span class="ml-2 text-[11px] font-bold text-slate-600"><i class="fa-regular fa-clock mr-1"></i>${t.executionTime}</span>` : ""}
-              <p class="text-sm font-semibold text-slate-900 mt-0.5">${getTaskTitle(t)}</p>
+        <div class="card bank-card">
+          <div class="bank-top">
+            <div style="flex:1;min-width:240px;">
+              <span class="tile-role">${t.category || "Général"}</span>
+              ${t.executionTime ? `<span class="badge-time" style="margin-left:8px;"><i class="fa-regular fa-clock"></i> ${t.executionTime}</span>` : ""}
+              <p class="bank-title">${getTaskTitle(t)}</p>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <input type="time" value="${t.executionTime || ""}" onchange="updateTaskTime('${t.id}', this.value)" title="Heure d'exécution" class="text-xs font-bold rounded-lg border border-slate-300 px-2 py-1 bg-slate-50 focus:outline-none">
-              <select onchange="updateTaskFrequency('${t.id}', this.value)" class="text-xs font-bold rounded-lg border border-slate-300 px-2 py-1 bg-slate-50 focus:outline-none">
+            <div class="actions-row">
+              <input type="time" value="${t.executionTime || ""}" onchange="updateTaskTime('${t.id}', this.value)" title="Heure d'exécution" class="input-control">
+              <select onchange="updateTaskFrequency('${t.id}', this.value)" class="select-control">
                 <option value="Tous les jours" ${t.frequency === "Tous les jours" ? "selected" : ""}>Tous les jours</option>
-                <option value="1 fois / semaine" ${t.frequency === "1 fois / semaine" ? "selected" : ""}>1 fois / semaine</option>
-                <option value="2 fois / semaine" ${t.frequency === "2 fois / semaine" ? "selected" : ""}>2 fois / semaine</option>
+                <option value="1-2 fois / semaine" ${t.frequency === "1-2 fois / semaine" ? "selected" : ""}>1-2 fois / semaine</option>
               </select>
-              <button onclick="openTaskModal('${t.id}')" title="Modifier" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded-lg text-xs transition cursor-pointer">
+              <button onclick="openTaskModal('${t.id}')" title="Modifier" class="btn btn-light" style="color:#2563eb;">
                 <i class="fa-solid fa-pen"></i>
               </button>
-              <button onclick="deleteTask('${t.id}')" title="Supprimer" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-xs transition cursor-pointer">
+              <button onclick="deleteTask('${t.id}')" title="Supprimer" class="btn btn-light" style="color:#e11d48;">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5">
+          <div class="sup-chips">
             ${SUPERVISORS.map(sup => {
-              const active = Array.isArray(t.supervisors) && t.supervisors.includes(sup.id);
+              const active = Array.isArray(t.assignedTo) && t.assignedTo.includes(sup.id);
               const isPrio = isPriorityForSupervisor(t, sup.id);
               return `
-                <div class="inline-flex items-center rounded-full overflow-hidden border ${active ? "border-transparent" : "border-slate-200"}">
-                  <button onclick="toggleSupervisorAssignment('${t.id}', '${sup.id}')" class="px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${active ? sup.color + ' text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">
+                <div class="chip-group">
+                  <button onclick="toggleSupervisorAssignment('${t.id}', '${sup.id}')" class="chip-btn ${active ? "active" : ""}" style="${active ? `background:${sup.color};` : ""}">
                     ${sup.name} (${sup.role})
                   </button>
-                  <button onclick="toggleSupervisorPriority('${t.id}', '${sup.id}')" title="Prioritaire pour ${sup.name}" class="px-2 py-1 text-[11px] font-bold transition cursor-pointer ${isPrio ? "bg-rose-600 text-white" : "bg-slate-50 text-slate-400 hover:text-rose-600"}">
+                  <button onclick="toggleSupervisorPriority('${t.id}', '${sup.id}')" title="Prioritaire pour ${sup.name}" class="prio-btn ${isPrio ? "active" : ""}">
                     <i class="fa-solid fa-fire"></i>
                   </button>
                 </div>
@@ -720,19 +1283,19 @@
     window.toggleSupervisorAssignment = async function (taskId, supId) {
       const t = tasks.find(x => x.id === taskId);
       if (!t) return;
-      const current = Array.isArray(t.supervisors) ? [...t.supervisors] : [];
+      const current = Array.isArray(t.assignedTo) ? [...t.assignedTo] : [];
       const idx = current.indexOf(supId);
       if (idx >= 0) current.splice(idx, 1);
       else current.push(supId);
 
-      t.supervisors = current;
+      t.assignedTo = current;
       saveCache();
       refreshActiveView();
 
       try {
         setSyncStatus("saving", "Mise à jour...");
         await updateDoc(doc(db, COLLECTION_NAME, taskId), {
-          supervisors: current,
+          assignedTo: current,
           modifieLe: serverTimestamp()
         });
         setSyncStatus("ok", "Synchronisé");
@@ -749,10 +1312,10 @@
       const nextVal = !t.priorityBy[supId];
       t.priorityBy[supId] = nextVal;
 
-      let updatedSupervisors = Array.isArray(t.supervisors) ? [...t.supervisors] : [];
-      if (nextVal && !updatedSupervisors.includes(supId)) {
-        updatedSupervisors.push(supId);
-        t.supervisors = updatedSupervisors;
+      let updatedAssigned = Array.isArray(t.assignedTo) ? [...t.assignedTo] : [];
+      if (nextVal && !updatedAssigned.includes(supId)) {
+        updatedAssigned.push(supId);
+        t.assignedTo = updatedAssigned;
       }
 
       saveCache();
@@ -762,7 +1325,7 @@
         setSyncStatus("saving", "Mise à jour...");
         await updateDoc(doc(db, COLLECTION_NAME, taskId), {
           [`priorityBy.${supId}`]: nextVal,
-          supervisors: updatedSupervisors,
+          assignedTo: updatedAssigned,
           modifieLe: serverTimestamp()
         });
         setSyncStatus("ok", "Synchronisé");
@@ -859,61 +1422,57 @@
     };
 
     window.openTaskModal = function (taskId) {
-      const modal = document.getElementById("taskModal");
       const isEdit = !!taskId;
       const task = isEdit ? tasks.find(t => t.id === taskId) : null;
 
       document.getElementById("modalTitle").textContent = isEdit ? "Modifier la tâche" : "Ajouter une tâche";
       document.getElementById("modalTaskId").value = taskId || "";
       document.getElementById("modalTaskTitle").value = task ? getTaskTitle(task) : "";
-      document.getElementById("modalTaskCategory").value = task ? task.category : "Préparation et démarrage";
+      document.getElementById("modalTaskCategory").value = task ? task.category : "Facteurs - Préparation et démarrage";
       document.getElementById("modalTaskFreq").value = task ? task.frequency : "Tous les jours";
       document.getElementById("modalTaskTime").value = task && task.executionTime ? task.executionTime : "";
 
-      const assigned = task && Array.isArray(task.supervisors) ? task.supervisors : [];
+      const assigned = task && Array.isArray(task.assignedTo) ? task.assignedTo : [];
       document.getElementById("modalSupervisorsCheckboxes").innerHTML = SUPERVISORS.map(sup => {
         const isPrio = task ? isPriorityForSupervisor(task, sup.id) : false;
         return `
-          <div class="flex items-center justify-between gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
-            <label class="flex items-center gap-2 font-medium cursor-pointer flex-1">
-              <input type="checkbox" name="modalSup" value="${sup.id}" ${assigned.includes(sup.id) ? "checked" : ""} class="accent-blue-600">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;flex:1;">
+              <input type="checkbox" name="modalSup" value="${sup.id}" ${assigned.includes(sup.id) ? "checked" : ""}>
               <span>${sup.name} (${sup.role})</span>
             </label>
-            <label title="Prioritaire pour ${sup.name}" class="inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer ${isPrio ? "text-rose-600" : "text-slate-400"}">
-              <input type="checkbox" name="modalPrio" value="${sup.id}" ${isPrio ? "checked" : ""} class="accent-rose-600">
+            <label title="Prioritaire pour ${sup.name}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer;color:${isPrio ? "#e11d48" : "#94a3b8"};">
+              <input type="checkbox" name="modalPrio" value="${sup.id}" ${isPrio ? "checked" : ""}>
               <i class="fa-solid fa-fire"></i>
             </label>
           </div>
         `;
       }).join("");
 
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      document.getElementById("taskModal").classList.remove("hidden");
     };
 
     window.closeTaskModal = function () {
-      const modal = document.getElementById("taskModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      document.getElementById("taskModal").classList.add("hidden");
     };
 
     window.saveTaskFromModal = async function (e) {
       e.preventDefault();
       const id = document.getElementById("modalTaskId").value;
-      const title = document.getElementById("modalTaskTitle").value.trim();
+      const text = document.getElementById("modalTaskTitle").value.trim();
       const category = document.getElementById("modalTaskCategory").value.trim();
       const frequency = document.getElementById("modalTaskFreq").value;
       const executionTime = document.getElementById("modalTaskTime").value || "";
       const selectedSup = [...document.querySelectorAll('input[name="modalSup"]:checked')].map(el => el.value);
       const selectedPrio = [...document.querySelectorAll('input[name="modalPrio"]:checked')].map(el => el.value);
 
-      const supervisors = [...new Set([...selectedSup, ...selectedPrio])];
+      const assignedTo = [...new Set([...selectedSup, ...selectedPrio])];
       const priorityBy = {};
       SUPERVISORS.forEach(s => {
         priorityBy[s.id] = selectedPrio.includes(s.id);
       });
 
-      if (!title) return;
+      if (!text) return;
 
       closeTaskModal();
       setSyncStatus("saving", "Enregistrement...");
@@ -921,12 +1480,13 @@
       try {
         if (id) {
           await updateDoc(doc(db, COLLECTION_NAME, id), {
-            title, category, frequency, executionTime, supervisors, priorityBy, modifieLe: serverTimestamp()
+            text, category, frequency, executionTime, assignedTo, priorityBy, modifieLe: serverTimestamp()
           });
           showToast("Tâche modifiée dans Firestore.");
         } else {
+          const maxOrdre = tasks.reduce((max, item) => Math.max(max, typeof item.ordre === "number" ? item.ordre : 0), 0);
           await addDoc(collection(db, COLLECTION_NAME), {
-            title, category, frequency, executionTime, supervisors, priorityBy, checkedBy: {}, creeLe: serverTimestamp()
+            text, category, frequency, executionTime, ordre: maxOrdre + 1, assignedTo, priorityBy, checkedBy: {}, creeLe: serverTimestamp()
           });
           showToast("Nouvelle tâche ajoutée.");
         }
@@ -955,9 +1515,9 @@
       try {
         setSyncStatus("saving", "Chargement...");
         const batch = writeBatch(db);
-        DEFAULT_TASKS.forEach(item => {
+        DEFAULT_TASKS.forEach((item, idx) => {
           const ref = doc(collection(db, COLLECTION_NAME));
-          batch.set(ref, { ...item, creeLe: serverTimestamp() });
+          batch.set(ref, { ...item, ordre: idx + 1, creeLe: serverTimestamp() });
         });
         await batch.commit();
         hideDiagnostic();
@@ -965,7 +1525,7 @@
         showToast("Tâches par défaut chargées dans Firestore.");
       } catch (err) {
         console.error("Erreur chargement tâches par défaut:", err);
-        showDiagnostic(`Impossible d'écrire dans Firestore (${err.code || err.message}). Vérifiez les règles Firestore de la collection "${COLLECTION_NAME}".`, true);
+        showDiagnostic(`Impossible d'écrire dans Firestore (${err.code || err.message}).`, true);
       }
     };
 
@@ -975,9 +1535,9 @@
       try {
         setSyncStatus("saving", "Initialisation...");
         const batch = writeBatch(db);
-        DEFAULT_TASKS.forEach(item => {
+        DEFAULT_TASKS.forEach((item, idx) => {
           const ref = doc(collection(db, COLLECTION_NAME));
-          batch.set(ref, { ...item, creeLe: serverTimestamp() });
+          batch.set(ref, { ...item, ordre: idx + 1, creeLe: serverTimestamp() });
         });
         await batch.commit();
         hideDiagnostic();
@@ -991,7 +1551,7 @@
 
     // 1) AFFICHAGE IMMÉDIAT DÈS L'OUVERTURE
     const cached = loadCache();
-    tasks = cached.length > 0 ? cached : DEFAULT_TASKS.map((t, i) => normalizeTaskDoc(`temp_${i}`, t));
+    tasks = cached.length > 0 ? cached : DEFAULT_TASKS.map((t, i) => normalizeTaskDoc(`temp_${i}`, { ...t, ordre: i + 1 }));
     refreshActiveView();
 
     // 2) ÉCOUTE TEMPS RÉEL FIRESTORE
@@ -1014,7 +1574,7 @@
       (error) => {
         console.error("Erreur onSnapshot Firestore:", error);
         setSyncStatus("offline", "Hors ligne (cache)");
-        showDiagnostic(`Lecture Firestore bloquée ou hors ligne (${error.code || error.message}). Affichage des tâches locales.`, true);
+        showDiagnostic(`Lecture Firestore bloquée ou hors ligne (${error.code || error.message}).`, true);
         refreshActiveView();
       }
     );
