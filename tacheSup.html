@@ -55,6 +55,16 @@
     </div>
   </header>
 
+  <!-- BANNIÈRE D'ALERTE / DIAGNOSTIC -->
+  <div id="diagnosticBanner" class="hidden no-print max-w-7xl w-full mx-auto px-4 pt-4">
+    <div id="diagnosticBox" class="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2">
+      <span id="diagnosticText"></span>
+      <button onclick="reseedDefaultTasks()" class="bg-amber-700 hover:bg-amber-800 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase cursor-pointer">
+        Charger les tâches par défaut
+      </button>
+    </div>
+  </div>
+
   <!-- CONTENU PRINCIPAL -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
 
@@ -290,6 +300,41 @@
     let activeSupervisorId = null;
     let seedingDone = false;
 
+    function getTaskTitle(t) {
+      return (t && (t.title || t.description || t.texte || t.nom || t.tache)) || "(Descriptif manquant)";
+    }
+
+    function normalizeTaskDoc(id, raw) {
+      const d = raw || {};
+      return {
+        id,
+        title: d.title || d.description || d.texte || d.nom || d.tache || "",
+        category: d.category || d.categorie || "Général",
+        frequency: d.frequency || d.frequence || "Tous les jours",
+        executionTime: d.executionTime || d.heure || "",
+        supervisors: Array.isArray(d.supervisors) ? d.supervisors : [],
+        priorityBy: d.priorityBy && typeof d.priorityBy === "object" ? d.priorityBy : {},
+        checkedBy: d.checkedBy && typeof d.checkedBy === "object" ? d.checkedBy : {}
+      };
+    }
+
+    function showDiagnostic(msg, isError = false) {
+      const banner = document.getElementById("diagnosticBanner");
+      const box = document.getElementById("diagnosticBox");
+      const text = document.getElementById("diagnosticText");
+      if (!banner || !box || !text) return;
+      text.textContent = msg;
+      box.className = isError
+        ? "bg-rose-50 border border-rose-300 text-rose-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2"
+        : "bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2";
+      banner.classList.remove("hidden");
+    }
+
+    function hideDiagnostic() {
+      const banner = document.getElementById("diagnosticBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
     function setSyncStatus(mode, text) {
       const el = document.getElementById("syncStatus");
       if (!el) return;
@@ -321,7 +366,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((item, idx) => normalizeTaskDoc(item.id || `cache_${idx}`, item));
+          }
         }
       } catch (e) {}
       return [];
@@ -358,7 +405,6 @@
       }
     }
 
-    // RENDU DES TUILES DES 8 SUPERVISEURS
     window.renderDashboard = function () {
       const grid = document.getElementById("supervisorGrid");
       if (!grid) return;
@@ -476,7 +522,7 @@
                     <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleCheck('${t.id}', '${supId}', this.checked)" class="task-checkbox mt-1 w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
                     <span class="task-text text-sm ${isPrio ? "font-semibold text-slate-900" : "text-slate-800"} leading-snug">
                       ${isPrio ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600 text-white mr-1.5">Prioritaire</span>` : ""}
-                      ${t.title}
+                      ${getTaskTitle(t)}
                     </span>
                   </label>
                   <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
@@ -494,7 +540,6 @@
       `).join("");
     };
 
-    // IMPRESSION PAR MODULE
     function buildModuleSheet(supId) {
       const sup = SUPERVISORS.find(s => s.id === supId);
       if (!sup) return "";
@@ -528,7 +573,7 @@
                         <div class="flex items-start gap-2 flex-1">
                           <span class="inline-block w-4 h-4 border border-slate-700 rounded-xs text-center leading-3 font-bold shrink-0">${isChecked ? "✓" : ""}</span>
                           <span class="${isPrio ? "font-bold text-slate-900" : "text-slate-800"}">
-                            ${isPrio ? `<strong class="text-rose-700 uppercase">[Prioritaire] </strong>` : ""}${t.title}
+                            ${isPrio ? `<strong class="text-rose-700 uppercase">[Prioritaire] </strong>` : ""}${getTaskTitle(t)}
                           </span>
                         </div>
                         <div class="shrink-0 font-semibold text-slate-600">
@@ -593,7 +638,8 @@
       const freqFilter = document.getElementById("filterFreq").value;
 
       const filtered = tasks.filter(t => {
-        const matchQ = !q || (t.title || "").toLowerCase().includes(q) || (t.category || "").toLowerCase().includes(q);
+        const title = getTaskTitle(t).toLowerCase();
+        const matchQ = !q || title.includes(q) || (t.category || "").toLowerCase().includes(q);
         const matchCat = catFilter === "ALL" || t.category === catFilter;
         const matchFreq = freqFilter === "ALL" || t.frequency === freqFilter;
         return matchQ && matchCat && matchFreq;
@@ -611,7 +657,7 @@
             <div class="flex-1 min-w-[240px]">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${t.category || "Général"}</span>
               ${t.executionTime ? `<span class="ml-2 text-[11px] font-bold text-slate-600"><i class="fa-regular fa-clock mr-1"></i>${t.executionTime}</span>` : ""}
-              <p class="text-sm font-semibold text-slate-900 mt-0.5">${t.title}</p>
+              <p class="text-sm font-semibold text-slate-900 mt-0.5">${getTaskTitle(t)}</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <input type="time" value="${t.executionTime || ""}" onchange="updateTaskTime('${t.id}', this.value)" title="Heure d'exécution" class="text-xs font-bold rounded-lg border border-slate-300 px-2 py-1 bg-slate-50 focus:outline-none">
@@ -817,7 +863,7 @@
 
       document.getElementById("modalTitle").textContent = isEdit ? "Modifier la tâche" : "Ajouter une tâche";
       document.getElementById("modalTaskId").value = taskId || "";
-      document.getElementById("modalTaskTitle").value = task ? task.title : "";
+      document.getElementById("modalTaskTitle").value = task ? getTaskTitle(task) : "";
       document.getElementById("modalTaskCategory").value = task ? task.category : "Préparation et démarrage";
       document.getElementById("modalTaskFreq").value = task ? task.frequency : "Tous les jours";
       document.getElementById("modalTaskTime").value = task && task.executionTime ? task.executionTime : "";
@@ -898,8 +944,26 @@
         setSyncStatus("ok", "Synchronisé");
         showToast("Tâche supprimée.");
       } catch (err) {
-        console.error(err);
+        console.error(e);
         setSyncStatus("offline", "Hors ligne");
+      }
+    };
+
+    window.reseedDefaultTasks = async function () {
+      try {
+        setSyncStatus("saving", "Chargement...");
+        const batch = writeBatch(db);
+        DEFAULT_TASKS.forEach(item => {
+          const ref = doc(collection(db, COLLECTION_NAME));
+          batch.set(ref, { ...item, creeLe: serverTimestamp() });
+        });
+        await batch.commit();
+        hideDiagnostic();
+        setSyncStatus("ok", "Synchronisé");
+        showToast("Tâches par défaut chargées dans Firestore.");
+      } catch (err) {
+        console.error("Erreur chargement tâches par défaut:", err);
+        showDiagnostic(`Impossible d'écrire dans Firestore (${err.code || err.message}). Vérifiez les règles Firestore de la collection "${COLLECTION_NAME}".`, true);
       }
     };
 
@@ -914,16 +978,18 @@
           batch.set(ref, { ...item, creeLe: serverTimestamp() });
         });
         await batch.commit();
+        hideDiagnostic();
         setSyncStatus("ok", "Synchronisé");
       } catch (err) {
         console.error("Erreur initialisation Firestore:", err);
         setSyncStatus("offline", "Hors ligne");
+        showDiagnostic(`Firestore n'a pas pu initialiser les tâches (${err.code || err.message}).`, true);
       }
     }
 
     // 1) AFFICHAGE IMMÉDIAT DÈS L'OUVERTURE
     const cached = loadCache();
-    tasks = cached.length > 0 ? cached : DEFAULT_TASKS.map((t, i) => ({ id: `temp_${i}`, ...t }));
+    tasks = cached.length > 0 ? cached : DEFAULT_TASKS.map((t, i) => normalizeTaskDoc(`temp_${i}`, t));
     refreshActiveView();
 
     // 2) ÉCOUTE TEMPS RÉEL FIRESTORE
@@ -934,9 +1000,10 @@
           seedDefaultTasksIfNeeded();
           return;
         }
+        hideDiagnostic();
         tasks = [];
         snapshot.forEach(docSnap => {
-          tasks.push({ id: docSnap.id, ...docSnap.data() });
+          tasks.push(normalizeTaskDoc(docSnap.id, docSnap.data()));
         });
         saveCache();
         setSyncStatus("ok", "Synchronisé");
@@ -945,6 +1012,7 @@
       (error) => {
         console.error("Erreur onSnapshot Firestore:", error);
         setSyncStatus("offline", "Hors ligne (cache)");
+        showDiagnostic(`Lecture Firestore bloquée ou hors ligne (${error.code || error.message}). Affichage des tâches locales.`, true);
         refreshActiveView();
       }
     );
