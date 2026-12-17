@@ -214,7 +214,7 @@
       <div class="space-y-4">
         <button onclick="location.href='rapport-heures.html'" class="w-full py-4 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs tracking-widest uppercase shadow-lg shadow-indigo-600/30 transition-all cursor-pointer">Rapport des heures</button>
         <button onclick="location.href='bench.html?mode=booker'" class="w-full py-4 px-6 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs tracking-widest uppercase shadow-lg shadow-purple-600/30 transition-all cursor-pointer">15.08</button>
-        <button onclick="location.href='gestionListe.html?mode=booker'" class="w-full py-4 px-6 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs tracking-widest uppercase shadow-lg shadow-teal-600/30 transition-all cursor-pointer">Gestion liste employés</button>
+        <button onclick="ouvrirGestionListeBooker()" class="w-full py-4 px-6 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs tracking-widest uppercase shadow-lg shadow-teal-600/30 transition-all cursor-pointer">Gestion liste employés</button>
       </div>
       <button onclick="retourMenuPrincipal()" class="w-full py-3 px-6 rounded-xl bg-slate-700 hover:bg-slate-800 text-slate-200 font-bold text-xs tracking-widest uppercase transition-all mt-6 cursor-pointer">Retour</button>
     </div>
@@ -262,6 +262,26 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
+    const utilisateursAutorises = [
+        "sandra.dostie@canadapost.ca",
+        "caroline.gauthier@canadapost.ca",
+        "martin.lefebvre@canadapost.ca"
+    ];
+
+    window.ouvrirGestionListeBooker = () => {
+        const currentEmail = auth.currentUser?.email ? auth.currentUser.email.toLowerCase().trim() : "";
+        const estAutorise = currentEmail && utilisateursAutorises.includes(currentEmail);
+
+        if (!estAutorise) {
+            alert("Accès Booker non autorisé pour ce compte.");
+            return;
+        }
+
+        sessionStorage.setItem("postesst_booker_mode", "1");
+        sessionStorage.setItem("postesst_user_email", currentEmail);
+        location.href = "gestionListe.html?mode=booker&from=booker";
+    };
+
     document.getElementById('formConnexion').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('emailConnexion').value;
@@ -276,7 +296,11 @@
     });
 
     window.deconnecterUtilisateur = async () => {
-        try { await signOut(auth); } catch (error) { console.error(error); }
+        try {
+            sessionStorage.removeItem("postesst_booker_mode");
+            sessionStorage.removeItem("postesst_user_email");
+            await signOut(auth);
+        } catch (error) { console.error(error); }
     };
 
     onAuthStateChanged(auth, (user) => {
@@ -288,13 +312,10 @@
             document.getElementById('vue-connexion').classList.add('hidden');
             document.getElementById('app-container').classList.remove('hidden');
 
-            const utilisateursAutorises = [
-                "sandra.dostie@canadapost.ca",
-                "caroline.gauthier@canadapost.ca",
-                "martin.lefebvre@canadapost.ca"
-            ];
+            const emailNormalized = user.email ? user.email.toLowerCase().trim() : "";
+            sessionStorage.setItem("postesst_user_email", emailNormalized);
 
-            if (user.email && utilisateursAutorises.includes(user.email.toLowerCase().trim())) {
+            if (emailNormalized && utilisateursAutorises.includes(emailNormalized)) {
                 btnChef.classList.remove('hidden');
                 btnBooker.classList.remove('hidden');
             } else {
@@ -303,13 +324,15 @@
             }
 
             // Bouton réservé uniquement à martin.lefebvre@canadapost.ca
-            if (user.email && user.email.toLowerCase().trim() === "martin.lefebvre@canadapost.ca") {
+            if (emailNormalized === "martin.lefebvre@canadapost.ca") {
                 btnGestionFirebase.classList.remove('hidden');
             } else {
                 btnGestionFirebase.classList.add('hidden');
             }
 
         } else {
+            sessionStorage.removeItem("postesst_booker_mode");
+            sessionStorage.removeItem("postesst_user_email");
             document.getElementById('app-container').classList.add('hidden');
             document.getElementById('vue-connexion').classList.remove('hidden');
             
