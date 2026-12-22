@@ -677,6 +677,7 @@
               <th>Route</th>
               <th>Camion (PIN)</th>
               <th>Odomètre</th>
+              <th>Date / Heure (Event)</th>
             </tr>
           </thead>
           <tbody id="tbodyHistorique"></tbody>
@@ -709,7 +710,7 @@
     <div id="resultsSection" class="hidden">
       <div class="card" style="background: var(--card-alt);">
         <div class="row" style="justify-content:space-between;">
-          <input type="text" id="inputRechercheActuel" class="dark-input" style="max-width:360px;" placeholder="Filtrer ce rapport (route ou camion)...">
+          <input type="text" id="inputRechercheActuel" class="dark-input" style="max-width:360px;" placeholder="Filtrer (route, camion ou date/heure event)...">
           <div class="row">
             <label style="font-size:11px; color:var(--muted);">Date du rapport :</label>
             <input type="date" id="dateEnregistrementRapportPdt" class="dark-input" style="max-width:160px; padding:7px 9px;">
@@ -723,7 +724,7 @@
         <!-- Rapport 1 -->
         <div class="card">
           <div class="card-header-flex">
-            <h2>Rapport 1 : Routes, Camions &amp; Odomètres</h2>
+            <h2>Rapport 1 : Routes, Camions, Odomètres &amp; Date/Heure Event</h2>
             <span id="countRapport1" class="badge badge-surveillance">0 entrées</span>
           </div>
           <div class="table-scroll">
@@ -733,6 +734,7 @@
                   <th>Route (Route name)</th>
                   <th>Camion (PIN)</th>
                   <th>Odomètre</th>
+                  <th>Date / Heure (Event)</th>
                 </tr>
               </thead>
               <tbody id="tbodyRapport1"></tbody>
@@ -1790,6 +1792,24 @@
       let s = String(rawRoute).trim(), cleaned = s.replace(/[a-zA-Z]/g, "");
       return /^\d+$/.test(cleaned) ? String(parseInt(cleaned, 10)) : (cleaned || s);
     }
+    function formaterDateEvent(rawEvent) {
+      if (rawEvent === null || rawEvent === undefined || String(rawEvent).trim() === "") return "—";
+      if (rawEvent instanceof Date && !isNaN(rawEvent.getTime())) {
+        const y = rawEvent.getFullYear(), m = String(rawEvent.getMonth() + 1).padStart(2, "0"), d = String(rawEvent.getDate()).padStart(2, "0");
+        const hh = String(rawEvent.getHours()).padStart(2, "0"), mm = String(rawEvent.getMinutes()).padStart(2, "0");
+        return `${y}-${m}-${d} ${hh}:${mm}`;
+      }
+      if (typeof rawEvent === "number" && !isNaN(rawEvent)) {
+        const utcMs = Math.round((rawEvent - 25569) * 86400 * 1000);
+        const dt = new Date(utcMs);
+        if (!isNaN(dt.getTime())) {
+          const y = dt.getUTCFullYear(), m = String(dt.getUTCMonth() + 1).padStart(2, "0"), d = String(dt.getUTCDate()).padStart(2, "0");
+          const hh = String(dt.getUTCHours()).padStart(2, "0"), mm = String(dt.getUTCMinutes()).padStart(2, "0");
+          return `${y}-${m}-${d} ${hh}:${mm}`;
+        }
+      }
+      return String(rawEvent).trim().replace("T", " ") || "—";
+    }
     function lireFichierExcel(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1810,7 +1830,7 @@
       });
     }
     function rendreLignesRapport1(liste) {
-      return liste.map(item => `<tr><td style="font-weight:700;">${item.route}</td><td style="font-family:monospace;color:var(--muted);">${item.pin}</td><td style="font-family:monospace;color:var(--muted);">${item.odometre}</td></tr>`).join("");
+      return liste.map(item => `<tr><td style="font-weight:700;">${item.route}</td><td style="font-family:monospace;color:var(--muted);">${item.pin}</td><td style="font-family:monospace;color:var(--muted);">${item.odometre}</td><td style="font-family:monospace;color:var(--blue);white-space:nowrap;">${item.event || "—"}</td></tr>`).join("");
     }
     function afficherRapportsUI(data) {
       document.getElementById("tbodyRapport1").innerHTML = rendreLignesRapport1(data.rapport1 || []);
@@ -1834,18 +1854,33 @@
           const rk = keys.find(k => ["route name","route"].includes(k.trim().toLowerCase()));
           const pk = keys.find(k => k.trim().toLowerCase() === "pin");
           const ok = keys.find(k => ["odometer","odometre"].includes(k.trim().toLowerCase()));
+          const ek = keys.find(k => k.trim().toLowerCase().includes("event"));
           const rRaw = rk ? row[rk] : "";
           if (String(rRaw).trim() !== "") {
             const cr = nettoyerRoute(rRaw), cp = nettoyerPin(pk ? row[pk] : "");
-            listeRapport1.push({ route: cr, pin: cp, odometre: ok ? row[ok] : "" });
+            const ev = formaterDateEvent(ek ? row[ek] : "");
+            listeRapport1.push({ route: cr, pin: cp, odometre: ok ? row[ok] : "", event: ev });
             mapRoutesPdt.set(cr, true);
           }
         }
+        // Extraire la date principale depuis la colonne 'event' des fichiers décodés
+        const premiereEventDate = listeRapport1
+          .map(i => (i.event || "").match(/(\d{4}-\d{2}-\d{2})/))
+          .find(m => m !== null);
+        const dateRapportStr = premiereEventDate ? premiereEventDate[1] : obtenirDateJourLocale();
+        const [aEv, mEv, jEv] = dateRapportStr.split("-").map(Number);
+        const timestampEvent = new Date(aEv, mEv - 1, jEv);
+
         const routesCasierSet = new Set(cachedCasierData.map(x => nettoyerRoute(x.Route)).filter(Boolean));
         const routesSansCamion = [];
         routesCasierSet.forEach(r => { if (!mapRoutesPdt.has(r)) routesSansCamion.push(r); });
-        dernierRapportGenere = { date: new Date().toLocaleString("fr-CA"), timestamp: new Date(), rapport1: listeRapport1, rapport2: trierRoutesCroissant(routesSansCamion) };
-        document.getElementById("dateEnregistrementRapportPdt").value = obtenirDateJourLocale();
+        dernierRapportGenere = {
+          date: dateRapportStr,
+          timestamp: timestampEvent,
+          rapport1: listeRapport1,
+          rapport2: trierRoutesCroissant(routesSansCamion)
+        };
+        document.getElementById("dateEnregistrementRapportPdt").value = dateRapportStr;
         document.getElementById("inputRechercheActuel").value = "";
         afficherRapportsUI(dernierRapportGenere);
         showToast("Rapports PDT & Casier générés avec succès.");
@@ -1856,7 +1891,7 @@
     document.getElementById("inputRechercheActuel").addEventListener("input", () => {
       if (!dernierRapportGenere) return;
       const t = document.getElementById("inputRechercheActuel").value.toLowerCase().trim();
-      const f = dernierRapportGenere.rapport1.filter(i => String(i.route).toLowerCase().includes(t) || String(i.pin).toLowerCase().includes(t));
+      const f = dernierRapportGenere.rapport1.filter(i => String(i.route).toLowerCase().includes(t) || String(i.pin).toLowerCase().includes(t) || String(i.event || "").toLowerCase().includes(t));
       document.getElementById("tbodyRapport1").innerHTML = rendreLignesRapport1(f);
       document.getElementById("countRapport1").innerText = `${f.length} entrées (filtré)`;
     });
@@ -1924,7 +1959,7 @@
       const terme = document.getElementById("inputRechercheHistorique").value.toLowerCase().trim();
       const d1 = document.getElementById("dateDebutHistorique").value, d2 = document.getElementById("dateFinHistorique").value;
       const tbody = document.getElementById("tbodyHistorique");
-      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Recherche en cours...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">Recherche en cours...</td></tr>`;
       document.getElementById("historiqueSection").classList.remove("hidden");
       try {
         const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc")));
@@ -1940,13 +1975,13 @@
             else if (dt < limite) return;
           } else if (d1) return;
           (data.rapport1 || []).forEach(i => {
-            if (!terme || String(i.route).toLowerCase().includes(terme) || String(i.pin).toLowerCase().includes(terme)) {
-              res.push({ date: data.date || "—", route: i.route, pin: i.pin, odometre: i.odometre });
+            if (!terme || String(i.route).toLowerCase().includes(terme) || String(i.pin).toLowerCase().includes(terme) || String(i.event || "").toLowerCase().includes(terme)) {
+              res.push({ date: data.date || "—", route: i.route, pin: i.pin, odometre: i.odometre, event: i.event || "—" });
             }
           });
         });
-        tbody.innerHTML = res.length === 0 ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Aucun historique trouvé.</td></tr>` : res.map(r => `<tr><td style="color:var(--blue);font-weight:700;">${r.date}</td><td>${r.route}</td><td style="font-family:monospace;">${r.pin}</td><td style="font-family:monospace;">${r.odometre}</td></tr>`).join("");
-      } catch (err) { tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--red);padding:16px;">Erreur recherche.</td></tr>`; }
+        tbody.innerHTML = res.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">Aucun historique trouvé.</td></tr>` : res.map(r => `<tr><td style="color:var(--blue);font-weight:700;">${r.date}</td><td>${r.route}</td><td style="font-family:monospace;">${r.pin}</td><td style="font-family:monospace;">${r.odometre}</td><td style="font-family:monospace;color:var(--blue);white-space:nowrap;">${r.event}</td></tr>`).join("");
+      } catch (err) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red);padding:16px;">Erreur recherche.</td></tr>`; }
     });
     document.getElementById("btnFermerHistPdt").addEventListener("click", () => document.getElementById("historiqueSection").classList.add("hidden"));
 
