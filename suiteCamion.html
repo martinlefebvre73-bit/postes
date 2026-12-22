@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Postes Canada • Dépôt Aéroport — Suite Flotte &amp; PDT</title>
+  <!-- Bibliothèques externes -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #0f172a;
+      --card-alt: #131e36;
+      --border: #1e293b;
+      --border-light: #334155;
+      --gold: #f59e0b;
+      --gold-hover: #d97706;
+      --blue: #38bdf8;
+      --blue-dark: #0284c7;
+      --green: #10b981;
+      --green-dark: #059669;
+      --red: #ef4444;
+      --red-dark: #dc2626;
+      --purple: #a855f7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 1180px; margin: 0 auto; min-height: 100vh; }
+
+    /* Header & Navigation */
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px;
+    }
+    header h1 { font-size: 18px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 9px; }
+    .sub-header { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .nav-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+      background: var(--card); padding: 6px; border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; min-width: 145px; border: none; background: transparent; color: var(--muted);
+      padding: 10px 10px; border-radius: 7px; font-weight: 700; font-size: 11.5px; text-transform: uppercase;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { background: var(--gold); color: #090d16; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25); }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none; border-radius: var(--radius-sm); padding: 8px 13px; font-weight: 600; font-size: 12px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; transition: 0.15s; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold { background: var(--gold); color: #090d16; }
+    .btn-gold:hover:not(:disabled) { background: var(--gold-hover); }
+    .btn-blue { background: var(--blue); color: #090d16; }
+    .btn-blue:hover:not(:disabled) { background: #0ea5e9; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-green:hover:not(:disabled) { background: var(--green-dark); color: #ecfdf5; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover:not(:disabled) { background: var(--red-dark); }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-light); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--muted); background: rgba(255,255,255,0.03); }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .card h2 { font-size: 13.5px; color: var(--blue); text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; letter-spacing: 0.3px; }
+    .card-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .card-header-flex h2 { margin-bottom: 0; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .dark-input {
+      background: #090e1a; border: 1px solid var(--border-light); color: var(--text);
+      padding: 9px 11px; border-radius: var(--radius-sm); font-size: 13px; flex: 1; min-width: 130px; outline: none;
+    }
+    .dark-input:focus { border-color: var(--blue); }
+    .dark-input[type="date"], .dark-input[type="datetime-local"] { color-scheme: dark; }
+
+    /* File Upload Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-light); background: rgba(9, 14, 26, 0.7);
+      border-radius: 8px; padding: 14px; text-align: center; transition: 0.15s;
+    }
+    .dropzone:hover { border-color: var(--gold); }
+    .dropzone label { display: block; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .dropzone input[type="file"] { width: 100%; font-size: 11px; color: var(--muted); cursor: pointer; }
+    .dropzone input[type="file"]::file-selector-button {
+      background: var(--gold); color: #090d16; border: none; border-radius: 5px;
+      padding: 5px 10px; font-weight: 700; font-size: 11px; cursor: pointer; margin-right: 8px;
+    }
+
+    /* Status & Badges */
+    #reader { width: 100%; max-width: 420px; margin: 12px auto 0; border-radius: 8px; overflow: hidden; }
+    .status-box { padding: 12px; border-radius: 8px; margin-top: 12px; border-left: 4px solid var(--blue); background: #091224; }
+    .status-in { border-left-color: var(--gold); }
+    .status-out { border-left-color: var(--green); }
+
+    .badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; display: inline-block; }
+    .badge-majeur { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .badge-mineur { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .badge-nc { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .badge-retour { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+    .badge-garage { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .badge-immobilise { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }
+    .badge-surveillance { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+    .badge-inspection { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.5); }
+    .badge-spare { background: rgba(168,85,247,0.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.55); margin-left: 5px; }
+
+    /* Flotte Dépôt Controls */
+    .model-checks { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .model-chk-label {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+      cursor: pointer; background: #090e1a; border: 1px solid var(--border-light); padding: 4px 8px;
+      border-radius: 5px; transition: 0.15s; user-select: none;
+    }
+    .model-chk-label:hover { border-color: var(--blue); }
+    .model-chk-label input[type="checkbox"] { accent-color: var(--gold); width: 14px; height: 14px; cursor: pointer; }
+    .model-chk-label.checked { border-color: var(--gold); background: rgba(245,158,11,0.12); color: var(--gold); }
+    .plate-input {
+      background: #090e1a; border: 1px solid var(--border-light); color: var(--text);
+      padding: 5px 8px; border-radius: 5px; font-size: 12px; font-weight: 700;
+      text-transform: uppercase; width: 105px; outline: none;
+    }
+    .plate-input:focus { border-color: var(--blue); }
+    .vignette-wrap { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+    .vignette-wrap label { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
+    .vignette-input {
+      background: #090e1a; border: 1px solid var(--gold); color: var(--text);
+      padding: 4px 7px; border-radius: 5px; font-size: 12px; color-scheme: dark;
+    }
+
+    /* Dark Tables */
+    .table-scroll { overflow-x: auto; max-height: 520px; border: 1px solid var(--border); border-radius: 8px; }
+    .dark-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .dark-table thead { background: #090e1a; position: sticky; top: 0; z-index: 2; }
+    .dark-table th, .dark-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .dark-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .dark-table tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--blue); margin-top: 2px; }
+
+    .bar-track { background: #090e1a; border-radius: 4px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+
+    /* Toast & Modals */
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: #065f46; color: #ecfdf5;
+      border: 1px solid #10b981; padding: 12px 16px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; z-index: 200; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+    }
+    .toast.error { background: #7f1d1d; border-color: #ef4444; color: #fef2f2; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 150;
+    }
+    .modal-box { background: var(--card); border: 1px solid var(--border-light); border-radius: 10px; padding: 18px; width: 100%; max-width: 500px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+    .modal-box h3 { font-size: 14px; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+    /* Saved Report List Item */
+    .saved-item {
+      background: #090e1a; border: 1px solid var(--border-light); border-radius: 8px; padding: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: 0.15s;
+    }
+    .saved-item:hover { border-color: var(--blue); }
+
+    /* =====================================================================
+       FORMULAIRE OFFICIEL DVDR SUR IMAGE PNG ("demande de service (1).png")
+       ===================================================================== */
+    .dvdr-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+    }
+    .dvdr-scroll-wrapper { width: 100%; overflow-x: auto; padding-bottom: 6px; }
+    .png-sheet-container {
+      position: relative; width: 790px; height: 1022px; margin: 0 auto;
+      background: #ffffff; color: #000000; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); user-select: none;
+    }
+    .png-bg-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; z-index: 1; }
+    .overlay-layer { position: absolute; inset: 0; z-index: 2; }
+    .ov-field {
+      position: absolute; background: transparent; border: 1px dashed transparent; color: #000000;
+      font-family: Arial, Helvetica, sans-serif; font-weight: 700; padding: 1px 3px; outline: none;
+    }
+    .ov-field:hover, .ov-field:focus { background: rgba(56, 189, 248, 0.12); border-color: #0284c7; }
+    .ov-textarea {
+      position: absolute; background: transparent; border: 1px dashed transparent; color: #000000;
+      font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; line-height: 21.6px;
+      padding: 2px 4px; resize: none; outline: none; overflow: hidden;
+    }
+    .ov-textarea:hover, .ov-textarea:focus { background: rgba(56, 189, 248, 0.1); border-color: #0284c7; }
+    .ov-select {
+      position: absolute; background: transparent; border: 1px dashed transparent; color: #000000;
+      font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; padding: 0 2px; outline: none; cursor: pointer;
+    }
+    .ov-select:hover, .ov-select:focus { background: rgba(254, 242, 242, 0.85); border-color: #dc2626; }
+    .ov-mic-btn {
+      position: absolute; background: rgba(226, 232, 240, 0.92); border: 1px solid #94a3b8;
+      border-radius: 4px; padding: 1px 5px; font-size: 10px; cursor: pointer; color: #0f172a;
+      display: inline-flex; align-items: center; gap: 3px; z-index: 5;
+    }
+    .ov-mic-btn:hover { background: #cbd5e1; }
+    .ov-check-box {
+      position: absolute; width: 17px; height: 17px; background: #ffffff; border: 1.5px solid #000000;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 4;
+    }
+    .ov-check-box input { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: #000000; }
+    .spare-tag-overlay {
+      position: absolute; padding: 1px 5px; border-radius: 3px; background: #f3e8ff; color: #6b21a8;
+      border: 1px solid #9333ea; font-size: 9px; font-weight: 800; letter-spacing: 0.4px; z-index: 4;
+    }
+    .ov-bottom-meta {
+      position: absolute; left: 28px; right: 28px; bottom: 22px; display: flex;
+      justify-content: space-between; align-items: flex-end; gap: 12px; z-index: 4; color: #0f172a;
+    }
+    .ov-classif-box { background: rgba(248, 250, 252, 0.95); border: 1px solid #94a3b8; border-radius: 4px; padding: 6px 10px; font-size: 10.5px; }
+    .ov-qr-box { display: flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid #94a3b8; border-radius: 4px; padding: 4px 8px; }
+    .tracking-internal { width: 100%; max-width: 790px; margin: 12px auto 0; background: var(--card); border: 1px dashed var(--blue); padding: 12px; border-radius: 8px; }
+
+    /* Print Zones */
+    @media print {
+      @page { size: letter portrait; margin: 0.25in; }
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; max-width: 100% !important; }
+      header, .nav-tabs, .dvdr-toolbar, .tracking-internal, .no-print, .toast, .modal-overlay {
+        display: none !important;
+      }
+      body.print-mode-rapport2 > section,
+      body.print-mode-rapport2 > #tab-dvdr { display: none !important; }
+      body.print-mode-rapport2 > #zoneImpressionRapport2 { display: block !important; width: 100% !important; background: #ffffff !important; color: #000000 !important; }
+      body:not(.print-mode-rapport2) #zoneImpressionRapport2 { display: none !important; }
+      body:not(.print-mode-rapport2) #tab-scan,
+      body:not(.print-mode-rapport2) #tab-perf,
+      body:not(.print-mode-rapport2) #tab-historique,
+      body:not(.print-mode-rapport2) #tab-flotte,
+      body:not(.print-mode-rapport2) #tab-pdt { display: none !important; }
+      body:not(.print-mode-rapport2) #tab-dvdr { display: block !important; }
+      .dvdr-scroll-wrapper { overflow: visible !important; padding: 0 !important; }
+      .png-sheet-container { box-shadow: none !important; margin: 0 auto !important; width: 780px !important; height: 1008px !important; page-break-inside: avoid; }
+      .ov-field, .ov-textarea, .ov-select { border-color: transparent !important; background: transparent !important; }
+      .ov-select { appearance: none; -webkit-appearance: none; }
+      .grille-routes-print { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; max-width: 260px; }
+      .item-route-print { border: 1px solid #000000; padding: 5px 12px; text-align: left; font-weight: bold; font-size: 12pt; color: #000000 !important; background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- EN-TÊTE GLOBAL -->
+  <header class="no-print">
+    <div>
+      <h1><i class="fa-solid fa-truck-fast"></i> Postes Canada • Dépôt Aéroport — Suite Flotte &amp; PDT</h1>
+      <div class="sub-header">6155 Route de l'Aéroport — Gestion Garage QR, DVDR, Flotte &amp; Analyse PDT/Casier</div>
+    </div>
+    <div class="row">
+      <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Menu principal</a>
+      <button type="button" id="btnGlobalRefresh" class="btn btn-gold"><i class="fa-solid fa-rotate"></i> Synchroniser</button>
+    </div>
+  </header>
+
+  <!-- NAVIGATION 6 ONGLETS -->
+  <nav class="nav-tabs no-print">
+    <button type="button" class="tab-btn active" data-tab="tab-scan">
+      <i class="fa-solid fa-qrcode"></i> 1. Scan &amp; Garage (<span id="badgeCountGarage">0</span>)
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-dvdr">
+      <i class="fa-solid fa-file-pen"></i> 2. Rapport DVDR
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-perf">
+      <i class="fa-solid fa-chart-line"></i> 3. Performance
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-historique">
+      <i class="fa-solid fa-triangle-exclamation"></i> 4. Anomalies &amp; Historique
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-flotte">
+      <i class="fa-solid fa-truck"></i> 5. Flotte Dépôt (<span id="badgeCountFlotte">0</span>)
+    </button>
+    <button type="button" class="tab-btn" data-tab="tab-pdt">
+      <i class="fa-solid fa-file-excel"></i> 6. Rapports PDT &amp; Casier
+    </button>
+  </nav>
+
+  <!-- =====================================================================
+       ONGLET 1 : SCAN QR & VÉHICULES AU GARAGE
+       ===================================================================== -->
+  <section id="tab-scan">
+    <div class="card">
+      <h2><i class="fa-solid fa-qrcode"></i> Enregistrement rapide Entrée / Sortie Garage</h2>
+      <div class="row">
+        <button id="btnStartScan" class="btn btn-gold"><i class="fa-solid fa-camera"></i> Caméra QR</button>
+        <button id="btnStopScan" class="btn btn-red hidden"><i class="fa-solid fa-stop"></i> Arrêter caméra</button>
+        <input type="text" id="manualCamion" class="dark-input" placeholder="N° camion (ex: 7299 ou LC7276)">
+        <button id="btnManualGo" class="btn btn-blue"><i class="fa-solid fa-arrow-right"></i> Valider Entrée/Sortie</button>
+      </div>
+      <div id="reader" class="hidden"></div>
+      <div id="scanResult" class="status-box hidden"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-flex">
+        <h2><i class="fa-solid fa-warehouse"></i> Véhicules actuellement immobilisés au garage</h2>
+        <span style="font-size:11px; color:var(--muted);">Cliquez sur <strong>DVDR</strong> pour remplir le défaut ou <strong>Retour</strong> pour clôturer</span>
+      </div>
+      <div id="listeEnCours" class="table-scroll">Chargement des données Firebase...</div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 2 : FORMULAIRE OFFICIEL DVDR SUR IMAGE PNG
+       ===================================================================== -->
+  <section id="tab-dvdr" class="hidden">
+    <div class="dvdr-toolbar no-print">
+      <div class="row">
+        <button id="btnNouveau" type="button" class="btn btn-outline"><i class="fa-solid fa-file-circle-plus"></i> Nouveau vierge</button>
+        <button id="btnEnregistrer" type="button" class="btn btn-green"><i class="fa-solid fa-floppy-disk"></i> Enregistrer Firebase</button>
+        <button id="btnSupprimerDVDR" type="button" class="btn btn-red hidden"><i class="fa-solid fa-trash"></i> Effacer le dossier</button>
+      </div>
+      <div class="row">
+        <button id="btnExpedier" type="button" class="btn btn-blue"><i class="fa-solid fa-envelope"></i> PDF + Courriel Garage</button>
+        <button type="button" id="btnPrintDVDR" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer (1 page)</button>
+      </div>
+    </div>
+
+    <div class="dvdr-scroll-wrapper">
+      <div id="formulaireContent" class="png-sheet-container">
+        <img id="dvdrBgImg" src="demande de service (1).png" alt="Formulaire DVDR Postes Canada" class="png-bg-image" crossorigin="anonymous">
+        <div class="overlay-layer">
+          <div style="position:absolute; top:112px; right:36px; text-align:right; font-size:9px; font-weight:700; color:#1e293b; line-height:1.35;">
+            <div id="dateDemandeRapport">Date demande : —</div>
+            <div id="dateEnregistrementRapport">Enregistré le : —</div>
+          </div>
+
+          <!-- Ligne 1 -->
+          <span id="dvdrSpareBadge" class="spare-tag-overlay hidden" style="top:163px; left:172px;">SPARE</span>
+          <button type="button" onclick="activerDictee('numVehicule', this)" class="no-print html2canvas-ignore ov-mic-btn" style="top:162px; left:196px;" title="Dictée vocale"><i class="fa-solid fa-microphone"></i></button>
+          <input type="text" id="numVehicule" class="ov-field" placeholder="Ex: 7299" style="top:180px; left:30px; width:185px; height:28px; font-size:16px;">
+          <input type="text" id="odometerReading" class="ov-field" placeholder="Ex: 142850" style="top:183px; left:226px; width:160px; height:26px; font-size:15px;">
+          <button type="button" onclick="activerDictee('depotChauffeur', this)" class="no-print html2canvas-ignore ov-mic-btn" style="top:162px; left:725px;" title="Dictée vocale"><i class="fa-solid fa-microphone"></i></button>
+          <input type="text" id="depotChauffeur" value="aeroport" class="ov-field" placeholder="aeroport" style="top:180px; left:398px; width:350px; height:28px; font-size:15px;">
+
+          <!-- Ligne 2 -->
+          <button type="button" onclick="activerDictee('descriptionDefaut', this)" class="no-print html2canvas-ignore ov-mic-btn" style="top:213px; left:332px;"><i class="fa-solid fa-microphone"></i> Dictée</button>
+          <textarea id="descriptionDefaut" class="ov-textarea" placeholder="Saisir ou dicter les détails du problème..." style="top:234px; left:28px; width:358px; height:200px;"></textarea>
+          <button type="button" onclick="activerDictee('reparationEffectuee', this)" class="no-print html2canvas-ignore ov-mic-btn" style="top:213px; left:696px;"><i class="fa-solid fa-microphone"></i> Dictée</button>
+          <textarea id="reparationEffectuee" class="ov-textarea" placeholder="Réservé aux réparations effectuées..." style="top:234px; left:398px; width:354px; height:200px;"></textarea>
+
+          <!-- Ligne 3 -->
+          <input type="text" id="driverName" class="ov-field" placeholder="Nom du conducteur" style="top:454px; left:30px; width:355px; height:26px; font-size:14px;">
+          <label class="ov-check-box" title="J'atteste que toutes les anomalies ont été corrigées et signalées" style="top:454px; left:693px;">
+            <input type="checkbox" id="certify" checked>
+          </label>
+
+          <!-- Ligne 4 -->
+          <input type="text" id="driverSignature" class="ov-field" placeholder="Signature" style="top:508px; left:30px; width:218px; height:25px; font-size:13px;">
+          <input type="text" id="driverTime" class="ov-field" placeholder="HH:MM" style="top:510px; left:254px; width:46px; height:23px; font-size:11.5px; text-align:center;">
+          <input type="text" id="driverDate" class="ov-field" placeholder="AAAA/MM/JJ" style="top:510px; left:304px; width:84px; height:23px; font-size:11px; text-align:center;">
+          <input type="text" id="mechanicName" class="ov-field" placeholder="Nom du mécanicien" style="top:508px; left:398px; width:352px; height:26px; font-size:14px;">
+
+          <!-- Ligne 5 -->
+          <select id="supervisorName" class="ov-select" style="top:558px; left:30px; width:355px; height:27px;">
+            <option value="Martin Lefebvre" selected>Martin Lefebvre</option>
+            <option value="Sandra Dostie">Sandra Dostie</option>
+            <option value="Pierre-Stephane Moreau">Pierre-Stephane Moreau</option>
+            <option value="Jonathan Foucreault">Jonathan Foucreault</option>
+            <option value="Javier Raigosa">Javier Raigosa</option>
+            <option value="Jean Petit">Jean Petit</option>
+            <option value="Yanick Dussault">Yanick Dussault</option>
+            <option value="Yves Moukoue">Yves Moukoue</option>
+            <option value="Arianne Lavigueur">Arianne Lavigueur</option>
+            <option value="Bertrand Nizigiyimana">Bertrand Nizigiyimana</option>
+            <option value="Dany Petithomme">Dany Petithomme</option>
+          </select>
+          <input type="text" id="mechanicSignature" class="ov-field" placeholder="Signature" style="top:560px; left:398px; width:215px; height:25px; font-size:13px;">
+          <input type="text" id="mechanicTime" class="ov-field" placeholder="HH:MM" style="top:562px; left:618px; width:46px; height:23px; font-size:11.5px; text-align:center;">
+          <input type="text" id="mechanicDate" class="ov-field" placeholder="AAAA/MM/JJ" style="top:562px; left:668px; width:84px; height:23px; font-size:11px; text-align:center;">
+
+          <!-- Ligne 6 -->
+          <input type="text" id="supervisorSignature" class="ov-field" placeholder="Signature" style="top:614px; left:30px; width:218px; height:25px; font-size:13px;">
+          <input type="text" id="supervisorTime" class="ov-field" placeholder="HH:MM" style="top:615px; left:254px; width:46px; height:23px; font-size:11.5px; text-align:center;">
+          <input type="text" id="supervisorDate" class="ov-field" placeholder="AAAA/MM/JJ" style="top:615px; left:304px; width:84px; height:23px; font-size:11px; text-align:center;">
+          <label class="ov-check-box" title="Le Rapport dûment rempli doit être retourné avec le véhicule" style="top:614px; left:636px;">
+            <input type="checkbox" id="returned" checked>
+          </label>
+          <input type="text" id="returnFormDate" class="ov-field" placeholder="AAAA/MM/JJ" style="top:615px; left:668px; width:84px; height:23px; font-size:11px; text-align:center;">
+
+          <!-- Pied de page Classification & QR -->
+          <div class="ov-bottom-meta">
+            <div class="ov-classif-box">
+              <div style="font-weight: 800; text-transform: uppercase; font-size: 9px; color: #334155; margin-bottom: 4px;">Classification &amp; suivi de l'anomalie :</div>
+              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 700;">
+                  <input type="checkbox" id="chkMineur" style="width: 14px; height: 14px; cursor: pointer;"><span>Mineur</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 700; color: #b91c1c;">
+                  <input type="checkbox" id="chkMajeur" style="width: 14px; height: 14px; cursor: pointer;"><span>Majeur</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 700; color: #15803d; padding-left: 8px; border-left: 1px solid #cbd5e1;">
+                  <input type="checkbox" id="chkRegle" style="width: 14px; height: 14px; cursor: pointer;"><span>Réglé</span>
+                </label>
+              </div>
+            </div>
+            <div id="qrFooterSection" class="ov-qr-box">
+              <div style="text-align: right; font-size: 9px; color: #334155;">
+                <div style="font-weight: 800; text-transform: uppercase;">Suivi Garage QR</div>
+                <div id="qrCamionLabel" style="font-size: 11px; font-weight: 800; color: #000;">Véhicule : —</div>
+                <div style="font-size: 8px; color: #64748b;">Scanner pour entrée / sortie</div>
+              </div>
+              <div id="qrServiceContainer" style="width: 64px; height: 64px; padding: 3px; border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tracking-internal no-print">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+        <h3 style="font-size: 11px; text-transform: uppercase; color: var(--blue); display: flex; align-items: center; gap: 6px;">
+          <i class="fa-solid fa-clock-rotate-left"></i> Horodatage Garage (Laisser vide si pas encore entré au garage)
+        </h3>
+        <div class="row" style="gap: 10px; font-size: 11px;">
+          <span id="infoEnregistrementInitial" style="color: var(--muted);">Enregistrement initial : —</span>
+          <span id="badgeDossierActif" style="font-weight: bold; color: var(--gold);">Nouveau dossier</span>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label style="display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px;">Date/Heure Entrée Garage</label>
+          <input type="datetime-local" id="dateDepart" class="dark-input" style="width:100%;">
+        </div>
+        <div>
+          <label style="display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px;">Date/Heure Sortie / Retour</label>
+          <input type="datetime-local" id="dateRetour" class="dark-input" style="width:100%;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 3 : PERFORMANCE & ANALYTIQUE DU GARAGE
+       ===================================================================== -->
+  <section id="tab-perf" class="hidden">
+    <div class="card">
+      <div class="card-header-flex">
+        <h2><i class="fa-solid fa-gauge-high"></i> Rapport de Performance du Garage</h2>
+        <div class="row">
+          <select id="perfPeriode" class="dark-input" style="min-width:150px; padding:6px 10px;">
+            <option value="all" selected>Toute la période</option>
+            <option value="7">7 derniers jours</option>
+            <option value="30">30 derniers jours</option>
+            <option value="90">90 derniers jours</option>
+          </select>
+          <button type="button" id="btnExportCSV" class="btn btn-green"><i class="fa-solid fa-file-excel"></i> Exporter CSV</button>
+          <button type="button" id="btnPrintPerf" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer (8,5" x 11")</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiContainer"></div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div style="background:var(--card-alt); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <h3 style="font-size:12px; color:var(--gold); text-transform:uppercase; margin-bottom:10px;">Répartition par catégorie</h3>
+          <div id="perfGraviteBars"></div>
+        </div>
+        <div style="background:var(--card-alt); border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <h3 style="font-size:12px; color:var(--blue); text-transform:uppercase; margin-bottom:10px;">Délais moyens par catégorie</h3>
+          <div id="perfDelaisCat"></div>
+        </div>
+      </div>
+
+      <h3 style="font-size:12px; color:var(--red); text-transform:uppercase; margin-bottom:8px;">
+        <i class="fa-solid fa-fire"></i> Top 10 Véhicules les plus fréquents au garage (Récurrence)
+      </h3>
+      <div id="perfTopVehicules" class="table-scroll"></div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 4 : ANOMALIES & HISTORIQUE COMPLET
+       ===================================================================== -->
+  <section id="tab-historique" class="hidden">
+    <div class="card">
+      <div class="card-header-flex">
+        <h2><i class="fa-solid fa-filter"></i> Recherche &amp; Filtres des dossiers</h2>
+        <button type="button" id="btnImprimerHistorique" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer le rapport (8,5" x 11")</button>
+      </div>
+      <div class="row">
+        <input type="text" id="histCamion" class="dark-input" placeholder="N° camion (ex: 7299)">
+        <input type="date" id="histDate" class="dark-input">
+        <select id="histStatut" class="dark-input">
+          <option value="tous">Tous les statuts</option>
+          <option value="ouvert" selected>Non réglés (Au garage / Immobilisé / Surveillance / Inspection)</option>
+          <option value="au_garage">Au garage</option>
+          <option value="immobilise">Immobilisé</option>
+          <option value="surveillance">Surveillance</option>
+          <option value="inspection">Inspection</option>
+          <option value="regle">Réglés</option>
+        </select>
+        <select id="histGravite" class="dark-input">
+          <option value="toutes">Toutes gravités</option>
+          <option value="majeur">Majeur</option>
+          <option value="mineur">Mineur</option>
+          <option value="inspection">Inspection</option>
+          <option value="non_classe">Non classé</option>
+        </select>
+        <select id="histFlotte" class="dark-input">
+          <option value="tous" selected>Toutes les flottes</option>
+          <option value="spare">SPARE (Hors liste)</option>
+          <option value="actif">Actifs (Dans la liste)</option>
+        </select>
+        <button type="button" id="btnHistReset" class="btn btn-outline"><i class="fa-solid fa-xmark"></i> Réinitialiser</button>
+      </div>
+      <div id="histResume" style="font-size:11px; color:var(--muted); margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div id="histTableContainer" class="table-scroll">Chargement...</div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 5 : FLOTTE DÉPÔT
+       ===================================================================== -->
+  <section id="tab-flotte" class="hidden">
+    <div class="card">
+      <div class="card-header-flex">
+        <h2><i class="fa-solid fa-plus-circle"></i> Ajouter un camion attribué au dépôt</h2>
+        <button type="button" id="btnReinitInventaireBase" class="btn btn-outline"><i class="fa-solid fa-file-import"></i> Synchroniser inventaire de base</button>
+      </div>
+      <div class="row" style="align-items:flex-end;">
+        <div style="flex:1; min-width:130px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">N° Camion *</label>
+          <input type="text" id="newFlotteNum" class="dark-input" style="width:100%;" placeholder="Ex: 7310">
+        </div>
+        <div style="flex:1; min-width:130px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">Numéro de plaque</label>
+          <input type="text" id="newFlottePlaque" class="dark-input" style="width:100%; text-transform:uppercase;" placeholder="Ex: FHW2226">
+        </div>
+        <div style="flex:2; min-width:260px;">
+          <label style="display:block; font-size:10px; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">Modèle du camion</label>
+          <div class="model-checks" id="newFlotteModelGroup">
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="transit"> transit</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="XL"> XL</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="Grunman"> Grunman</label>
+            <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="450"> 450</label>
+          </div>
+        </div>
+        <div id="newFlotteVignetteBox" class="hidden" style="min-width:165px;">
+          <label style="display:block; font-size:10px; color:var(--gold); font-weight:700; text-transform:uppercase; margin-bottom:4px;">Date exp vignette *</label>
+          <input type="date" id="newFlotteDateVignette" class="dark-input" style="width:100%; border-color:var(--gold);">
+        </div>
+        <div>
+          <button type="button" id="btnAjouterCamionFlotte" class="btn btn-green" style="padding:10px 14px;"><i class="fa-solid fa-plus"></i> Ajouter</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-flex">
+        <h2><i class="fa-solid fa-list-check"></i> Inventaire des camions du dépôt</h2>
+        <div class="row">
+          <input type="text" id="flotteSearch" class="dark-input" style="min-width:170px; padding:6px 10px;" placeholder="Rechercher N° ou plaque...">
+          <select id="flotteFilterModele" class="dark-input" style="min-width:140px; padding:6px 10px;">
+            <option value="tous">Tous les modèles</option>
+            <option value="transit">transit</option>
+            <option value="XL">XL</option>
+            <option value="Grunman">Grunman</option>
+            <option value="450">450</option>
+            <option value="non_defini">Non défini</option>
+          </select>
+          <button type="button" id="btnPrintFlotte" class="btn btn-gold" style="padding:6px 10px;"><i class="fa-solid fa-print"></i> Imprimer</button>
+        </div>
+      </div>
+      <div id="flotteResume" style="font-size:11px; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="flotteTableContainer" class="table-scroll">Chargement de la flotte...</div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ONGLET 6 : RAPPORTS PDT & CASIER
+       ===================================================================== -->
+  <section id="tab-pdt" class="hidden">
+    <div class="grid-3">
+      <!-- Importation Fichiers PDT -->
+      <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div class="card-header-flex">
+            <h2><i class="fa-solid fa-file-excel"></i> 1. Sélection des fichiers PDT &amp; Casier Intégré</h2>
+            <div class="row">
+              <button type="button" id="btnPdtPrintHeader" class="btn btn-outline"><i class="fa-solid fa-print"></i> Imprimer R2</button>
+              <button type="button" id="btnPdtRecuperation" class="btn btn-blue"><i class="fa-solid fa-folder-open"></i> Récupération / Modif.</button>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="dropzone">
+              <label>Fichier PDT 1 (.xlsx / .xls)</label>
+              <input type="file" id="filePdt1" accept=".xlsx, .xls">
+            </div>
+            <div class="dropzone">
+              <label>Fichier PDT 2 (.xlsx / .xls)</label>
+              <input type="file" id="filePdt2" accept=".xlsx, .xls">
+            </div>
+          </div>
+          <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); color:#6ee7b7; padding:9px 12px; border-radius:6px; font-size:12px; margin-bottom:12px;">
+            <i class="fa-solid fa-circle-check"></i> Liste des routes du casier intégrée avec succès (<strong>123 routes</strong>)
+          </div>
+        </div>
+        <button type="button" id="btnGenererRapports" class="btn btn-gold" style="width:100%; padding:12px; font-size:14px;">
+          <i class="fa-solid fa-gears"></i> Générer les Rapports PDT &amp; Casier
+        </button>
+      </div>
+
+      <!-- Historique Global PDT -->
+      <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div class="card-header-flex">
+            <h2><i class="fa-solid fa-magnifying-glass"></i> Historique Global</h2>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:12px;">
+            <div>
+              <label style="display:block; font-size:11px; color:var(--muted); margin-bottom:4px;">Route ou Camion (optionnel)</label>
+              <input type="text" id="inputRechercheHistorique" class="dark-input" style="width:100%;" placeholder="Ex: 124 ou 4520...">
+            </div>
+            <div class="grid-2" style="gap:8px;">
+              <div>
+                <label style="display:block; font-size:11px; color:var(--muted); margin-bottom:4px;">Date Début / Précise</label>
+                <input type="date" id="dateDebutHistorique" class="dark-input" style="width:100%; min-width:0;">
+              </div>
+              <div>
+                <label style="display:block; font-size:11px; color:var(--muted); margin-bottom:4px;">Date Fin (optionnel)</label>
+                <input type="date" id="dateFinHistorique" class="dark-input" style="width:100%; min-width:0;">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="btnRechercheHistPdt" class="btn btn-blue" style="width:100%; padding:10px;">
+            <i class="fa-solid fa-search"></i> Lancer la recherche
+          </button>
+          <button type="button" id="btnRapportTendance" class="btn btn-outline" style="width:100%; padding:10px; border-color:var(--gold); color:var(--gold);">
+            <i class="fa-solid fa-chart-simple"></i> Rapport tendance (30 jours)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Résultats Historique Global PDT -->
+    <div id="historiqueSection" class="card hidden" style="border-color: var(--blue);">
+      <div class="card-header-flex">
+        <h2 id="titreHistorique" style="color:var(--blue);">Résultats de l'historique</h2>
+        <button type="button" id="btnFermerHistPdt" class="btn btn-outline" style="padding:4px 10px;">Fermer &times;</button>
+      </div>
+      <div class="table-scroll">
+        <table class="dark-table">
+          <thead>
+            <tr>
+              <th>Date du Rapport</th>
+              <th>Route</th>
+              <th>Camion (PIN)</th>
+              <th>Odomètre</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyHistorique"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Résultats Rapport Tendance (30 jours) -->
+    <div id="tendanceSection" class="card hidden" style="border-color: var(--gold);">
+      <div class="card-header-flex">
+        <h2 style="color:var(--gold);"><i class="fa-solid fa-chart-column"></i> Rapport de tendance — Routes sans camion (30 jours)</h2>
+        <button type="button" id="btnFermerTendance" class="btn btn-outline" style="padding:4px 10px;">Fermer &times;</button>
+      </div>
+      <div class="table-scroll">
+        <table class="dark-table">
+          <thead>
+            <tr>
+              <th>Rang</th>
+              <th>Route</th>
+              <th>Jours sans camion</th>
+              <th>% du temps</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyTendance"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Résultats Rapports Actuels (Rapport 1 & Rapport 2) -->
+    <div id="resultsSection" class="hidden">
+      <div class="card" style="background: var(--card-alt);">
+        <div class="row" style="justify-content:space-between;">
+          <input type="text" id="inputRechercheActuel" class="dark-input" style="max-width:360px;" placeholder="Filtrer ce rapport (route ou camion)...">
+          <div class="row">
+            <label style="font-size:11px; color:var(--muted);">Date du rapport :</label>
+            <input type="date" id="dateEnregistrementRapportPdt" class="dark-input" style="max-width:160px; padding:7px 9px;">
+            <button type="button" id="btnSauvegarderPdt" class="btn btn-green"><i class="fa-solid fa-floppy-disk"></i> Enregistrer dans Firebase</button>
+            <button type="button" id="btnImprimerRapport2" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer R2</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Rapport 1 -->
+        <div class="card">
+          <div class="card-header-flex">
+            <h2>Rapport 1 : Routes, Camions &amp; Odomètres</h2>
+            <span id="countRapport1" class="badge badge-surveillance">0 entrées</span>
+          </div>
+          <div class="table-scroll">
+            <table class="dark-table">
+              <thead>
+                <tr>
+                  <th>Route (Route name)</th>
+                  <th>Camion (PIN)</th>
+                  <th>Odomètre</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRapport1"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rapport 2 -->
+        <div class="card">
+          <div class="card-header-flex">
+            <h2>Rapport 2 : Routes du Casier sans Camion</h2>
+            <span id="countRapport2" class="badge badge-majeur">0 routes</span>
+          </div>
+          <div class="table-scroll">
+            <table class="dark-table">
+              <thead>
+                <tr>
+                  <th>Numéro de Route (Casier sans PDT actif)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRapport2"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL RETOUR MANUEL GARAGE -->
+  <div id="modalRetourManuel" class="modal-overlay hidden no-print">
+    <div class="modal-box">
+      <h3><i class="fa-solid fa-clock"></i> Enregistrer un retour manuel</h3>
+      <p id="modalRetourInfo" style="font-size: 12px; color: var(--muted); margin-bottom: 12px;"></p>
+      <label style="display:block; font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:5px;">Date et heure de retour</label>
+      <input type="datetime-local" id="inputDateRetourManuel" class="dark-input" style="width: 100%; margin-bottom: 14px;">
+      <div class="row" style="justify-content: flex-end;">
+        <button type="button" id="btnAnnulerRetour" class="btn btn-outline">Annuler</button>
+        <button type="button" id="btnConfirmerRetour" class="btn btn-green"><i class="fa-solid fa-check"></i> Enregistrer le retour</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RÉCUPÉRATION / MODIFICATION RAPPORTS PDT -->
+  <div id="modalRecuperation" class="modal-overlay hidden no-print">
+    <div class="modal-box" style="max-width: 620px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 style="margin:0;"><i class="fa-solid fa-folder-open"></i> Récupérer un rapport sauvegardé</h3>
+        <button type="button" id="btnFermerModalRecup" style="background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div id="listeSauvegardes" style="display:flex; flex-direction:column; gap:8px; max-height:420px; overflow-y:auto; margin-bottom:12px;">
+        <p style="color:var(--muted); text-align:center; padding:16px;">Chargement des rapports...</p>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="btnCloseRecupBottom" class="btn btn-outline">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMATION GÉNÉRIQUE (REMPLACE confirm()) -->
+  <div id="modalConfirm" class="modal-overlay hidden no-print">
+    <div class="modal-box" style="max-width:420px;">
+      <h3><i class="fa-solid fa-circle-question"></i> Confirmation</h3>
+      <p id="modalConfirmMsg" style="font-size:13px; color:var(--text); margin-bottom:16px; line-height:1.45;"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="btnConfirmCancel" class="btn btn-outline">Annuler</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-red"><i class="fa-solid fa-check"></i> Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden no-print">
+    <span id="toast-msg">Action effectuée.</span>
+    <button onclick="document.getElementById('toast').classList.add('hidden')" style="background:none; border:none; color:inherit; font-weight:bold; cursor:pointer; font-size:16px;">&times;</button>
+  </div>
+
+  <!-- ZONE D'IMPRESSION 8.5 x 11 RAPPORT 2 -->
+  <div id="zoneImpressionRapport2" class="hidden"></div>
+
+  <!-- SCRIPT PRINCIPAL FIREBASE + LOGIQUE UNIFIÉE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, getDoc, getDocs, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD11KHhTufTrL0eGBKGWglghoArZhca3OI",
+      authDomain: "postes-26884.firebaseapp.com",
+      projectId: "postes-26884",
+      storageBucket: "postes-26884.firebasestorage.app",
+      messagingSenderId: "75974397689",
+      appId: "1:75974397689:web:5fd12942788612c62b1c28",
+      measurementId: "G-83YPF62ET5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    getAnalytics(app);
+    const db = getFirestore(app);
+
+    /* ---------------- DONNÉES DE BASE FLOTTE & CASIER ---------------- */
+    const INVENTAIRE_BASE_CAMIONS = [
+      { numero: "7953", plaque: "FHM9632", modele: "transit", dateExpVignette: "" },
+      { numero: "7850", plaque: "FND2532", modele: "transit", dateExpVignette: "" },
+      { numero: "7833", plaque: "FRE4267", modele: "transit", dateExpVignette: "" },
+      { numero: "7820", plaque: "FHM9806", modele: "transit", dateExpVignette: "" },
+      { numero: "7812", plaque: "FHM9730", modele: "transit", dateExpVignette: "" },
+      { numero: "7809", plaque: "FHM9718", modele: "transit", dateExpVignette: "" },
+      { numero: "7806", plaque: "FPZ1008", modele: "transit", dateExpVignette: "" },
+      { numero: "7804", plaque: "FPH4987", modele: "transit", dateExpVignette: "" },
+      { numero: "7792", plaque: "FHM9813", modele: "transit", dateExpVignette: "" },
+      { numero: "7791", plaque: "FPZ1007", modele: "transit", dateExpVignette: "" },
+      { numero: "7785", plaque: "FHM9825", modele: "transit", dateExpVignette: "" },
+      { numero: "7757", plaque: "FHM9849", modele: "transit", dateExpVignette: "" },
+      { numero: "7305", plaque: "FHW2219", modele: "transit", dateExpVignette: "" },
+      { numero: "7304", plaque: "FHW2220", modele: "transit", dateExpVignette: "" },
+      { numero: "7303", plaque: "FHW2221", modele: "transit", dateExpVignette: "" },
+      { numero: "7302", plaque: "FHW2223", modele: "transit", dateExpVignette: "" },
+      { numero: "7301", plaque: "FHW2224", modele: "transit", dateExpVignette: "" },
+      { numero: "7300", plaque: "FHW2225", modele: "transit", dateExpVignette: "" },
+      { numero: "7299", plaque: "FHW2226", modele: "transit", dateExpVignette: "" },
+      { numero: "7298", plaque: "FHW2227", modele: "transit", dateExpVignette: "" },
+      { numero: "7297", plaque: "FHW2228", modele: "transit", dateExpVignette: "" },
+      { numero: "7296", plaque: "FTZ6853", modele: "transit", dateExpVignette: "" },
+      { numero: "7295", plaque: "FHW2230", modele: "transit", dateExpVignette: "" },
+      { numero: "7293", plaque: "FHW2232", modele: "transit", dateExpVignette: "" },
+      { numero: "7292", plaque: "FHW2233", modele: "transit", dateExpVignette: "" },
+      { numero: "7291", plaque: "FHW2234", modele: "transit", dateExpVignette: "" },
+      { numero: "7290", plaque: "FHW2235", modele: "transit", dateExpVignette: "" },
+      { numero: "7289", plaque: "FHW2236", modele: "transit", dateExpVignette: "" },
+      { numero: "7288", plaque: "FHW2237", modele: "transit", dateExpVignette: "" },
+      { numero: "7287", plaque: "FHW2238", modele: "transit", dateExpVignette: "" },
+      { numero: "7285", plaque: "FHW2240", modele: "transit", dateExpVignette: "" },
+      { numero: "7284", plaque: "FHW2241", modele: "transit", dateExpVignette: "" },
+      { numero: "7283", plaque: "FHW2242", modele: "transit", dateExpVignette: "" },
+      { numero: "7281", plaque: "FHW2244", modele: "transit", dateExpVignette: "" },
+      { numero: "7279", plaque: "FHE2246", modele: "transit", dateExpVignette: "" },
+      { numero: "7278", plaque: "FHW2247", modele: "transit", dateExpVignette: "" },
+      { numero: "7275", plaque: "FHW2250", modele: "transit", dateExpVignette: "" },
+      { numero: "7272", plaque: "FHW2253", modele: "transit", dateExpVignette: "" },
+      { numero: "7271", plaque: "FPH6634", modele: "transit", dateExpVignette: "" },
+      { numero: "7270", plaque: "FHW2255", modele: "transit", dateExpVignette: "" },
+      { numero: "7268", plaque: "FHW2257", modele: "transit", dateExpVignette: "" },
+      { numero: "7267", plaque: "FTD4832", modele: "transit", dateExpVignette: "" },
+      { numero: "7266", plaque: "FHW2259", modele: "transit", dateExpVignette: "" },
+      { numero: "7265", plaque: "FHW2260", modele: "transit", dateExpVignette: "" },
+      { numero: "7264", plaque: "FHW2261", modele: "transit", dateExpVignette: "" },
+      { numero: "7263", plaque: "FHW2262", modele: "transit", dateExpVignette: "" },
+      { numero: "7260", plaque: "FHW2265", modele: "transit", dateExpVignette: "" },
+      { numero: "7259", plaque: "FHW2266", modele: "transit", dateExpVignette: "" },
+      { numero: "7258", plaque: "FHW2267", modele: "transit", dateExpVignette: "" },
+      { numero: "7256", plaque: "FHW2269", modele: "transit", dateExpVignette: "" },
+      { numero: "7255", plaque: "FHW2270", modele: "transit", dateExpVignette: "" },
+      { numero: "7254", plaque: "FHW2271", modele: "transit", dateExpVignette: "" },
+      { numero: "7253", plaque: "FHW2272", modele: "transit", dateExpVignette: "" },
+      { numero: "7251", plaque: "FHW2274", modele: "transit", dateExpVignette: "" },
+      { numero: "7250", plaque: "FHW2275", modele: "transit", dateExpVignette: "" },
+      { numero: "7249", plaque: "FHW2276", modele: "transit", dateExpVignette: "" },
+      { numero: "7246", plaque: "FHW2279", modele: "transit", dateExpVignette: "" },
+      { numero: "7245", plaque: "FHW2280", modele: "transit", dateExpVignette: "" },
+      { numero: "7244", plaque: "FHW2281", modele: "transit", dateExpVignette: "" },
+      { numero: "7243", plaque: "FHW2282", modele: "transit", dateExpVignette: "" },
+      { numero: "7240", plaque: "FHW2285", modele: "transit", dateExpVignette: "" },
+      { numero: "7239", plaque: "FHW2286", modele: "transit", dateExpVignette: "" },
+      { numero: "7238", plaque: "FHW2287", modele: "transit", dateExpVignette: "" },
+      { numero: "7237", plaque: "FHW2288", modele: "transit", dateExpVignette: "" },
+      { numero: "7236", plaque: "FHW2289", modele: "transit", dateExpVignette: "" },
+      { numero: "7234", plaque: "FHW2291", modele: "transit", dateExpVignette: "" },
+      { numero: "7232", plaque: "FHW2293", modele: "transit", dateExpVignette: "" },
+      { numero: "7231", plaque: "FHW2294", modele: "transit", dateExpVignette: "" },
+      { numero: "7230", plaque: "FHW2295", modele: "transit", dateExpVignette: "" },
+      { numero: "7229", plaque: "FHW2296", modele: "transit", dateExpVignette: "" },
+      { numero: "7228", plaque: "FHW2297", modele: "transit", dateExpVignette: "" },
+      { numero: "7227", plaque: "FHW2298", modele: "transit", dateExpVignette: "" },
+      { numero: "7225", plaque: "FHE2300", modele: "transit", dateExpVignette: "" },
+      { numero: "6938", plaque: "FRD7679", modele: "transit", dateExpVignette: "" },
+      { numero: "6609", plaque: "FPZ7293", modele: "transit", dateExpVignette: "" },
+      { numero: "6429", plaque: "FGW6684", modele: "transit", dateExpVignette: "" },
+      { numero: "6418", plaque: "FGW6695", modele: "transit", dateExpVignette: "" },
+      { numero: "6389", plaque: "FPZ7158", modele: "transit", dateExpVignette: "" },
+      { numero: "220392", plaque: "FPZ4265", modele: "XL", dateExpVignette: "" },
+      { numero: "210388", plaque: "FRM4269", modele: "XL", dateExpVignette: "" },
+      { numero: "200394", plaque: "FPA2091", modele: "XL", dateExpVignette: "" },
+      { numero: "1930108", plaque: "FNP7579", modele: "XL", dateExpVignette: "" },
+      { numero: "1830569", plaque: "FMC9984", modele: "XL", dateExpVignette: "" },
+      { numero: "1830565", plaque: "FMC9826", modele: "XL", dateExpVignette: "" },
+      { numero: "1830555", plaque: "FMK5140", modele: "XL", dateExpVignette: "" },
+      { numero: "1830554", plaque: "FKG8281", modele: "XL", dateExpVignette: "" },
+      { numero: "1830553", plaque: "FKG8282", modele: "XL", dateExpVignette: "" },
+      { numero: "1830552", plaque: "FKG8283", modele: "XL", dateExpVignette: "" },
+      { numero: "1830551", plaque: "FKZ3470", modele: "XL", dateExpVignette: "" },
+      { numero: "1830550", plaque: "FKZ3471", modele: "XL", dateExpVignette: "" },
+      { numero: "1830084", plaque: "FKG8248", modele: "XL", dateExpVignette: "" },
+      { numero: "1720399", plaque: "FMR5851", modele: "XL", dateExpVignette: "" },
+      { numero: "1720398", plaque: "FLD4966", modele: "XL", dateExpVignette: "" },
+      { numero: "1720397", plaque: "FLD4963", modele: "XL", dateExpVignette: "" },
+      { numero: "1530491", plaque: "FKZ7895", modele: "XL", dateExpVignette: "" },
+      { numero: "1530490", plaque: "FKZ7876", modele: "XL", dateExpVignette: "" },
+      { numero: "1530211", plaque: "FKZ3310", modele: "XL", dateExpVignette: "" },
+      { numero: "1530201", plaque: "FKZ3321", modele: "XL", dateExpVignette: "" },
+      { numero: "1530200", plaque: "FKS3936", modele: "XL", dateExpVignette: "" },
+      { numero: "1530199", plaque: "FKS3937", modele: "XL", dateExpVignette: "" },
+      { numero: "1530198", plaque: "FKS3938", modele: "XL", dateExpVignette: "" },
+      { numero: "220209", plaque: "L933008", modele: "Grunman", dateExpVignette: "" },
+      { numero: "220193", plaque: "L991768", modele: "Grunman", dateExpVignette: "" },
+      { numero: "210737", plaque: "FSB7907", modele: "Grunman", dateExpVignette: "" },
+      { numero: "210736", plaque: "FSB8056", modele: "Grunman", dateExpVignette: "" },
+      { numero: "200067", plaque: "L771456", modele: "Grunman", dateExpVignette: "" },
+      { numero: "63477", plaque: "L312056", modele: "Grunman", dateExpVignette: "" },
+      { numero: "43083", plaque: "L210357", modele: "Grunman", dateExpVignette: "" },
+      { numero: "43070", plaque: "L299484", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33617", plaque: "L210334", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33613", plaque: "L210338", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33611", plaque: "L210326", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33601", plaque: "L269064", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33593", plaque: "L210320", modele: "Grunman", dateExpVignette: "" },
+      { numero: "33583", plaque: "L210384", modele: "Grunman", dateExpVignette: "" },
+      { numero: "260397", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260338", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260403", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260324", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260394", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260345", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260343", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260366", plaque: "", modele: "", dateExpVignette: "" },
+      { numero: "260334", plaque: "", modele: "", dateExpVignette: "" }
+    ];
+
+    const cachedCasierData = [
+      { Route: "1" }, { Route: "2" }, { Route: "3" }, { Route: "4" }, { Route: "5" },
+      { Route: "6" }, { Route: "7" }, { Route: "8" }, { Route: "9" }, { Route: "10" },
+      { Route: "11" }, { Route: "12" }, { Route: "13" }, { Route: "14" }, { Route: "15" },
+      { Route: "16" }, { Route: "17" }, { Route: "18" }, { Route: "19" }, { Route: "20" },
+      { Route: "21" }, { Route: "22" }, { Route: "23" }, { Route: "24" }, { Route: "25" },
+      { Route: "26" }, { Route: "27" }, { Route: "28" }, { Route: "29" }, { Route: "30" },
+      { Route: "31" }, { Route: "32" }, { Route: "33" }, { Route: "34" }, { Route: "35" },
+      { Route: "36" }, { Route: "37" }, { Route: "38" }, { Route: "40" }, { Route: "42" },
+      { Route: "44" }, { Route: "46" }, { Route: "48" }, { Route: "50" }, { Route: "52" },
+      { Route: "54" }, { Route: "56" }, { Route: "58" }, { Route: "60" }, { Route: "62" },
+      { Route: "64" }, { Route: "66" }, { Route: "68" }, { Route: "70" }, { Route: "72" },
+      { Route: "74" }, { Route: "76" }, { Route: "78" }, { Route: "80" }, { Route: "82" },
+      { Route: "84" }, { Route: "88" }, { Route: "94" }, { Route: "201" }, { Route: "202" },
+      { Route: "203" }, { Route: "204" }, { Route: "205" }, { Route: "206" }, { Route: "207" },
+      { Route: "208" }, { Route: "209" }, { Route: "210" }, { Route: "211" }, { Route: "212" },
+      { Route: "213" }, { Route: "214" }, { Route: "215" }, { Route: "216" }, { Route: "217" },
+      { Route: "218" }, { Route: "219" }, { Route: "220" }, { Route: "221" }, { Route: "222" },
+      { Route: "223" }, { Route: "224" }, { Route: "225" }, { Route: "226" }, { Route: "227" },
+      { Route: "228" }, { Route: "230" }, { Route: "232" }, { Route: "234" }, { Route: "236" },
+      { Route: "238" }, { Route: "240" }, { Route: "242" }, { Route: "244" }, { Route: "246" },
+      { Route: "248" }, { Route: "250" }, { Route: "252" }, { Route: "254" }, { Route: "256" },
+      { Route: "258" }, { Route: "260" }, { Route: "262" }, { Route: "264" }, { Route: "266" },
+      { Route: "268" }, { Route: "270" }, { Route: "272" }, { Route: "274" }, { Route: "278" },
+      { Route: "282" }, { Route: "286" }, { Route: "290" }, { Route: "302tp" }, { Route: "306tp" },
+      { Route: "310tp" }, { Route: "90tp" }, { Route: "96tp" }
+    ];
+
+    /* ---------------- ÉTAT GLOBAL ---------------- */
+    let flotteDepot = [];
+    let SET_CAMIONS_ACTIFS = new Set(INVENTAIRE_BASE_CAMIONS.map(c => c.numero.replace(/^0+/, "").toLowerCase()));
+    let tousLesDossiers = [];
+    let derniersFiltresHistorique = [];
+    let currentDocId = null;
+    let html5QrCode = null;
+    let dossierRetourEnCours = null;
+    let dernierRapportGenere = null;
+
+    /* ---------------- UTILITAIRES & TOAST / CONFIRM MODAL ---------------- */
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").innerText = message;
+      toast.className = `toast no-print ${isError ? "error" : ""}`;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 4500);
+    }
+
+    function demanderConfirmation(message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("modalConfirm");
+        document.getElementById("modalConfirmMsg").textContent = message;
+        modal.classList.remove("hidden");
+        const cleanup = () => {
+          modal.classList.add("hidden");
+          document.getElementById("btnConfirmOk").onclick = null;
+          document.getElementById("btnConfirmCancel").onclick = null;
+        };
+        document.getElementById("btnConfirmOk").onclick = () => { cleanup(); resolve(true); };
+        document.getElementById("btnConfirmCancel").onclick = () => { cleanup(); resolve(false); };
+      });
+    }
+
+    function maintenantLocalISO() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      return now.toISOString().slice(0, 16);
+    }
+    function obtenirDateJourLocale() { return maintenantLocalISO().slice(0, 10); }
+    function normaliserCamion(val) { return String(val ?? "").replace(/\s+/g, "").trim().toLowerCase(); }
+    function normaliserTexte(val) { return String(val ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+    function reconstituerSetCamionsActifs() {
+      SET_CAMIONS_ACTIFS = new Set(flotteDepot.map(c => String(c.numero || "").replace(/\s+/g, "").replace(/^0+/, "").toLowerCase()).filter(Boolean));
+      const badgeEl = document.getElementById("badgeCountFlotte");
+      if (badgeEl) badgeEl.textContent = flotteDepot.length;
+    }
+    function estCamionDansListe(numCamion) {
+      const propre = normaliserCamion(numCamion).replace(/^0+/, "");
+      return !propre || SET_CAMIONS_ACTIFS.has(propre);
+    }
+    function estCamionSpare(d) {
+      const num = d?.numVehicule ?? "";
+      return !!normaliserCamion(num) && !estCamionDansListe(num);
+    }
+    function formaterCamionAvecSpare(numCamion) {
+      const propre = (numCamion || "N/A").trim();
+      if (!propre || propre === "N/A") return "N/A";
+      return estCamionDansListe(propre) ? `#${propre}` : `#${propre} (SPARE)`;
+    }
+    function badgeCamionHTML(numCamion) {
+      const propre = (numCamion || "N/A").trim();
+      if (!propre || propre === "N/A") return "<strong>N/A</strong>";
+      return `<strong>#${propre}</strong>${!estCamionDansListe(propre) ? `<span class="badge badge-spare">SPARE</span>` : ""}`;
+    }
+    function extraireNumeroCamion(texte) {
+      const propre = (texte || "").trim();
+      try {
+        if (propre.startsWith("http")) {
+          const p = new URL(propre).searchParams.get("camion");
+          if (p) return p.trim();
+        }
+      } catch (_) {}
+      const match = propre.match(/camion=([A-Za-z0-9_-]+)/i);
+      return match ? match[1] : propre;
+    }
+    function obtenirDateEnregistrementInitial(d) {
+      if (d.dateEnregistrementInitial && String(d.dateEnregistrementInitial).trim() !== "") return String(d.dateEnregistrementInitial).trim().replace("T", " ");
+      if (d.creeLe?.seconds) {
+        const dt = new Date(d.creeLe.seconds * 1000);
+        dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+        return dt.toISOString().slice(0, 16).replace("T", " ");
+      }
+      if (d.dateDemande) return String(d.dateDemande).trim();
+      if (d.dateDepart) return String(d.dateDepart).trim().replace("T", " ");
+      if (d.driverDate) return String(d.driverDate).trim();
+      return "—";
+    }
+    function obtenirDateInitialeSeule(d) {
+      const match = obtenirDateEnregistrementInitial(d).match(/(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+      if (d.dateDemande) return String(d.dateDemande).trim().slice(0, 10);
+      if (d.driverDate) return String(d.driverDate).trim().slice(0, 10);
+      return "";
+    }
+    function obtenirDateEnregistrementSuperviseur(d) {
+      return (d.supervisorDate && String(d.supervisorDate).trim() !== "") ? String(d.supervisorDate).trim().replace("T", " ") : obtenirDateEnregistrementInitial(d);
+    }
+    function estInspectionDoc(d) { return normaliserTexte(d.descriptionDefaut).includes("inspection"); }
+    function determinerCategorieDoc(d) {
+      const cat = (d.categorieAnomalie || "").toLowerCase();
+      if (d.anomalieMajeure || cat === "majeur") return "majeur";
+      if (d.anomalieMineure || cat === "mineur") return "mineur";
+      return "non_classe";
+    }
+    function estDossierRegle(d) { return !!d.anomalieReglee || !!(d.dateRetour && d.dateRetour.trim() !== ""); }
+    function determinerStatutCamion(d) {
+      if (estDossierRegle(d)) return { code: "regle", label: "RÉGLÉ", badgeClass: "badge-retour" };
+      if (estInspectionDoc(d)) return { code: "inspection", label: "INSPECTION", badgeClass: "badge-inspection" };
+      if (d.dateDepart && String(d.dateDepart).trim() !== "") return { code: "au_garage", label: "AU GARAGE", badgeClass: "badge-garage" };
+      if (determinerCategorieDoc(d) === "majeur") return { code: "immobilise", label: "IMMOBILISÉ", badgeClass: "badge-immobilise" };
+      return { code: "surveillance", label: "SURVEILLANCE", badgeClass: "badge-surveillance" };
+    }
+    function calculerDureeHeures(dateDebutStr, dateFinStr = null) {
+      if (!dateDebutStr) return null;
+      const d1 = new Date(dateDebutStr), d2 = dateFinStr ? new Date(dateFinStr) : new Date();
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+      return Math.max(0, d2 - d1) / (1000 * 60 * 60);
+    }
+    function formaterDuree(heures) {
+      if (heures === null || isNaN(heures)) return "—";
+      if (heures < 1) return `${Math.round(heures * 60)} min`;
+      if (heures < 24) return `${heures.toFixed(1)} h`;
+      return `${Math.floor(heures / 24)}j ${Math.round(heures % 24)}h`;
+    }
+    function obtenirTimestampDoc(d) { return d.modifieLe?.seconds || d.creeLe?.seconds || 0; }
+
+    /* ---------------- NAVIGATION ONGLETS ---------------- */
+    function activerOnglet(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      ["tab-scan", "tab-dvdr", "tab-perf", "tab-historique", "tab-flotte", "tab-pdt"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== tabId);
+      });
+      if (tabId === "tab-perf") calculerPerformanceGarage();
+      if (tabId === "tab-historique") rendreTableauHistorique();
+      if (tabId === "tab-flotte") rendreTableauFlotteDepot();
+    }
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => activerOnglet(btn.dataset.tab)));
+
+    /* ---------------- SUPPRESSION DOSSIER GARAGE ---------------- */
+    async function supprimerDossierFirebase(docId, numCamion) {
+      if (!docId) return false;
+      const label = formaterCamionAvecSpare(numCamion);
+      const ok = await demanderConfirmation(`Supprimer définitivement le rapport DVDR du véhicule ${label} ?`);
+      if (!ok) return false;
+      try {
+        await deleteDoc(doc(db, "camion", docId));
+        if (currentDocId === docId) reinitialiserFormulaireDVDR();
+        showToast(`Dossier DVDR ${label} supprimé.`);
+        await chargerToutesLesDonnees();
+        return true;
+      } catch (err) {
+        showToast("Erreur lors de la suppression : " + err.message, true);
+        return false;
+      }
+    }
+
+    /* ---------------- FLOTTE DÉPÔT (FIREBASE: flotte_depot) ---------------- */
+    async function initialiserInventaireBaseSiVide(forcerFusion = false) {
+      const snap = await getDocs(collection(db, "flotte_depot"));
+      const existants = new Map();
+      snap.forEach(d => {
+        const key = normaliserCamion(d.data().numero || d.id).replace(/^0+/, "");
+        if (key) existants.set(key, { id: d.id, ...d.data() });
+      });
+      if (existants.size === 0 || forcerFusion) {
+        let ajoutes = 0;
+        for (const item of INVENTAIRE_BASE_CAMIONS) {
+          const key = normaliserCamion(item.numero).replace(/^0+/, "");
+          if (!existants.has(key)) {
+            const docId = item.numero.trim();
+            await setDoc(doc(db, "flotte_depot", docId), {
+              numero: docId, plaque: item.plaque || "", modele: item.modele || "",
+              dateExpVignette: item.dateExpVignette || "", creeLe: serverTimestamp()
+            });
+            ajoutes++;
+          }
+        }
+        return ajoutes;
+      }
+      return 0;
+    }
+
+    async function chargerFlotteDepot() {
+      try {
+        await initialiserInventaireBaseSiVide(false);
+        const snap = await getDocs(collection(db, "flotte_depot"));
+        flotteDepot = [];
+        snap.forEach(d => {
+          const data = d.data();
+          flotteDepot.push({
+            id: d.id, numero: String(data.numero || d.id).trim(),
+            plaque: String(data.plaque || "").trim(), modele: String(data.modele || "").trim(),
+            dateExpVignette: String(data.dateExpVignette || "").trim()
+          });
+        });
+        flotteDepot.sort((a, b) => {
+          const na = parseInt(a.numero, 10), nb = parseInt(b.numero, 10);
+          return (!isNaN(na) && !isNaN(nb)) ? na - nb : a.numero.localeCompare(b.numero);
+        });
+        reconstituerSetCamionsActifs();
+        rendreTableauFlotteDepot();
+      } catch (err) {
+        if (flotteDepot.length === 0) {
+          flotteDepot = INVENTAIRE_BASE_CAMIONS.map(c => ({ id: c.numero, ...c }));
+          reconstituerSetCamionsActifs();
+          rendreTableauFlotteDepot();
+        }
+      }
+    }
+
+    function rendreTableauFlotteDepot() {
+      const conteneur = document.getElementById("flotteTableContainer");
+      const resumeEl = document.getElementById("flotteResume");
+      if (!conteneur) return;
+      const filtreTexte = normaliserCamion(document.getElementById("flotteSearch")?.value || "");
+      const filtreModele = document.getElementById("flotteFilterModele")?.value || "tous";
+
+      const listeFiltree = flotteDepot.filter(c => {
+        if (filtreModele === "non_defini" && c.modele !== "") return false;
+        if (filtreModele !== "tous" && filtreModele !== "non_defini" && c.modele !== filtreModele) return false;
+        if (filtreTexte && !normaliserCamion(c.numero).includes(filtreTexte) && !normaliserCamion(c.plaque).includes(filtreTexte)) return false;
+        return true;
+      });
+
+      const nbTransit = flotteDepot.filter(c => c.modele === "transit").length;
+      const nbXL = flotteDepot.filter(c => c.modele === "XL").length;
+      const nbGrunman = flotteDepot.filter(c => c.modele === "Grunman").length;
+      const nb450 = flotteDepot.filter(c => c.modele === "450").length;
+      if (resumeEl) {
+        resumeEl.innerHTML = `Total : <strong>${flotteDepot.length}</strong> camions (Affichés : <strong>${listeFiltree.length}</strong>) — transit : <strong>${nbTransit}</strong> | XL : <strong>${nbXL}</strong> | Grunman : <strong>${nbGrunman}</strong> | 450 : <strong>${nb450}</strong>`;
+      }
+      if (listeFiltree.length === 0) {
+        conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px; padding:12px;">Aucun camion trouvé pour ces critères.</p>`;
+        return;
+      }
+
+      const modelesOptions = ["transit", "XL", "Grunman", "450"];
+      let html = `<table class="dark-table"><thead><tr><th style="width:110px;">N° Camion</th><th style="width:130px;">N° Plaque</th><th>Modèle &amp; Vignette (450)</th><th style="width:95px;">Action</th></tr></thead><tbody>`;
+      for (const cam of listeFiltree) {
+        const checksHtml = modelesOptions.map(m => `<label class="model-chk-label ${cam.modele === m ? "checked" : ""}"><input type="checkbox" class="flotte-row-modele" data-id="${cam.id}" value="${m}" ${cam.modele === m ? "checked" : ""}><span>${m}</span></label>`).join("");
+        const vignetteHtml = `<span class="vignette-wrap ${cam.modele === "450" ? "" : "hidden"}" id="vig-wrap-${cam.id}"><label for="vig-date-${cam.id}"><i class="fa-solid fa-calendar-check"></i> Date exp :</label><input type="date" id="vig-date-${cam.id}" class="vignette-input flotte-row-vignette" data-id="${cam.id}" value="${cam.dateExpVignette || ""}"></span>`;
+        html += `<tr>
+          <td><strong>#${cam.numero}</strong></td>
+          <td><input type="text" class="plate-input flotte-row-plaque" data-id="${cam.id}" value="${(cam.plaque || "").replace(/"/g, "&quot;")}" placeholder="Plaque"></td>
+          <td><div class="model-checks">${checksHtml}${vignetteHtml}</div></td>
+          <td><button type="button" class="btn btn-red btn-retirer-flotte" data-id="${cam.id}" data-numero="${cam.numero}" style="padding:5px 8px; font-size:11px;"><i class="fa-solid fa-trash"></i> Retirer</button></td>
+        </tr>`;
+      }
+      conteneur.innerHTML = html + `</tbody></table>`;
+
+      conteneur.querySelectorAll(".flotte-row-plaque").forEach(inp => {
+        inp.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id, nouvellePlaque = e.target.value.trim().toUpperCase();
+          e.target.value = nouvellePlaque;
+          const item = flotteDepot.find(x => x.id === id);
+          if (item) item.plaque = nouvellePlaque;
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), { plaque: nouvellePlaque, modifieLe: serverTimestamp() });
+            showToast(`Plaque enregistrée pour #${item?.numero || id}.`);
+          } catch (err) { showToast("Erreur sauvegarde plaque : " + err.message, true); }
+        });
+      });
+
+      conteneur.querySelectorAll(".flotte-row-modele").forEach(chk => {
+        chk.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id, val = e.target.value, checked = e.target.checked;
+          const rowCheckboxes = conteneur.querySelectorAll(`.flotte-row-modele[data-id="${id}"]`);
+          let nouveauModele = checked ? val : "";
+          rowCheckboxes.forEach(other => {
+            const isSelf = checked && other === e.target;
+            other.checked = isSelf;
+            other.closest(".model-chk-label")?.classList.toggle("checked", isSelf);
+          });
+          document.getElementById(`vig-wrap-${id}`)?.classList.toggle("hidden", nouveauModele !== "450");
+          const item = flotteDepot.find(x => x.id === id);
+          const nouvelleDateVig = nouveauModele === "450" ? (item?.dateExpVignette || "") : "";
+          if (item) { item.modele = nouveauModele; if (nouveauModele !== "450") item.dateExpVignette = ""; }
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), { modele: nouveauModele, dateExpVignette: nouvelleDateVig, modifieLe: serverTimestamp() });
+            rendreTableauFlotteDepot();
+            showToast(`Modèle mis à jour pour #${item?.numero || id}.`);
+          } catch (err) { showToast("Erreur sauvegarde modèle : " + err.message, true); }
+        });
+      });
+
+      conteneur.querySelectorAll(".flotte-row-vignette").forEach(inp => {
+        inp.addEventListener("change", async (e) => {
+          const id = e.target.dataset.id, dateVig = e.target.value;
+          const item = flotteDepot.find(x => x.id === id);
+          if (item) item.dateExpVignette = dateVig;
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), { dateExpVignette: dateVig, modifieLe: serverTimestamp() });
+            showToast(`Date exp vignette enregistrée pour #${item?.numero || id}.`);
+          } catch (err) { showToast("Erreur sauvegarde date vignette : " + err.message, true); }
+        });
+      });
+
+      conteneur.querySelectorAll(".btn-retirer-flotte").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id, numero = btn.dataset.numero;
+          if (!(await demanderConfirmation(`Retirer le camion #${numero} de la flotte attribuée au dépôt ?`))) return;
+          try {
+            await deleteDoc(doc(db, "flotte_depot", id));
+            flotteDepot = flotteDepot.filter(x => x.id !== id);
+            reconstituerSetCamionsActifs();
+            rendreTableauFlotteDepot(); rendreListeEnCours(); rendreTableauHistorique();
+            showToast(`Camion #${numero} retiré du dépôt.`);
+          } catch (err) { showToast("Erreur lors du retrait : " + err.message, true); }
+        });
+      });
+    }
+
+    document.querySelectorAll(".new-flotte-modele").forEach(chk => {
+      chk.addEventListener("change", (e) => {
+        const checked = e.target.checked, val = e.target.value;
+        document.querySelectorAll(".new-flotte-modele").forEach(other => {
+          const isSelf = checked && other === e.target;
+          other.checked = isSelf;
+          other.closest(".model-chk-label")?.classList.toggle("checked", isSelf);
+        });
+        document.getElementById("newFlotteVignetteBox")?.classList.toggle("hidden", !(checked && val === "450"));
+      });
+    });
+
+    document.getElementById("btnAjouterCamionFlotte").addEventListener("click", async () => {
+      const numPropre = document.getElementById("newFlotteNum").value.trim().replace(/^0+/, "");
+      if (!numPropre) return showToast("Veuillez entrer un numéro de camion valide.", true);
+      if (SET_CAMIONS_ACTIFS.has(normaliserCamion(numPropre).replace(/^0+/, ""))) return showToast(`Le camion #${numPropre} est déjà dans la liste du dépôt.`, true);
+      const plaque = document.getElementById("newFlottePlaque").value.trim().toUpperCase();
+      const chkActif = Array.from(document.querySelectorAll(".new-flotte-modele")).find(c => c.checked);
+      const modele = chkActif ? chkActif.value : "";
+      const dateExpVignette = modele === "450" ? (document.getElementById("newFlotteDateVignette").value || "") : "";
+      const btn = document.getElementById("btnAjouterCamionFlotte");
+      btn.disabled = true;
+      try {
+        await setDoc(doc(db, "flotte_depot", numPropre), { numero: numPropre, plaque, modele, dateExpVignette, creeLe: serverTimestamp() });
+        document.getElementById("newFlotteNum").value = "";
+        document.getElementById("newFlottePlaque").value = "";
+        document.getElementById("newFlotteDateVignette").value = "";
+        document.querySelectorAll(".new-flotte-modele").forEach(c => { c.checked = false; c.closest(".model-chk-label")?.classList.remove("checked"); });
+        document.getElementById("newFlotteVignetteBox")?.classList.add("hidden");
+        await chargerFlotteDepot(); rendreListeEnCours(); rendreTableauHistorique();
+        showToast(`Camion #${numPropre} ajouté au dépôt !`);
+      } catch (err) { showToast("Erreur ajout camion : " + err.message, true); }
+      finally { btn.disabled = false; }
+    });
+
+    document.getElementById("btnReinitInventaireBase").addEventListener("click", async () => {
+      if (!(await demanderConfirmation("Synchroniser les véhicules manquants depuis l'inventaire de base sans écraser vos modifications ?"))) return;
+      try {
+        const ajoutes = await initialiserInventaireBaseSiVide(true);
+        await chargerFlotteDepot(); rendreListeEnCours(); rendreTableauHistorique();
+        showToast(`${ajoutes} véhicule(s) ajouté(s) depuis l'inventaire de base.`);
+      } catch (err) { showToast("Erreur synchronisation inventaire : " + err.message, true); }
+    });
+    document.getElementById("flotteSearch").addEventListener("input", rendreTableauFlotteDepot);
+    document.getElementById("flotteFilterModele").addEventListener("change", rendreTableauFlotteDepot);
+    document.getElementById("btnPrintFlotte").addEventListener("click", () => {
+      const filtreTexte = normaliserCamion(document.getElementById("flotteSearch")?.value || "");
+      const filtreModeleVal = document.getElementById("flotteFilterModele")?.value || "tous";
+      const filtreModeleTxt = document.getElementById("flotteFilterModele")?.selectedOptions[0]?.text || "Tous";
+      const liste = flotteDepot.filter(c => {
+        if (filtreModeleVal === "non_defini" && c.modele !== "") return false;
+        if (filtreModeleVal !== "tous" && filtreModeleVal !== "non_defini" && c.modele !== filtreModeleVal) return false;
+        if (filtreTexte && !normaliserCamion(c.numero).includes(filtreTexte) && !normaliserCamion(c.plaque).includes(filtreTexte)) return false;
+        return true;
+      });
+      const rows = liste.map(c => `<tr><td><strong>#${c.numero}</strong></td><td>${c.plaque || "—"}</td><td>${c.modele || "Non défini"}</td><td>${c.modele === "450" ? (c.dateExpVignette || "Non précisée") : "—"}</td></tr>`).join("") || `<tr><td colspan="4" style="text-align:center;">Aucun camion.</td></tr>`;
+      const fen = window.open("", "_blank", "width=880,height=720");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Liste Flotte Dépôt</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;font-size:11px;color:#000;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #475569;padding:5px 7px;text-align:left;}th{background:#f1f5f9;}</style></head><body><h2>Postes Canada — Liste des camions du dépôt (${obtenirDateJourLocale()})</h2><div>Modèle : ${filtreModeleTxt} | Total : ${liste.length}</div><table><thead><tr><th>N° Camion</th><th>Plaque</th><th>Modèle</th><th>Vignette (450)</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+      fen.document.close(); fen.focus(); fen.print();
+    });
+
+    /* ---------------- CHARGEMENT CENTRAL GARAGE (FIREBASE: camion) ---------------- */
+    async function chargerToutesLesDonnees() {
+      await chargerFlotteDepot();
+      try {
+        const snap = await getDocs(collection(db, "camion"));
+        tousLesDossiers = [];
+        snap.forEach(d => tousLesDossiers.push({ id: d.id, ...d.data() }));
+        tousLesDossiers.sort((a, b) => obtenirDateEnregistrementInitial(b).localeCompare(obtenirDateEnregistrementInitial(a)) || (obtenirTimestampDoc(b) - obtenirTimestampDoc(a)));
+        rendreListeEnCours();
+        calculerPerformanceGarage();
+        rendreTableauHistorique();
+      } catch (err) { showToast("Erreur Firebase : " + err.message, true); }
+    }
+    document.getElementById("btnGlobalRefresh").addEventListener("click", async () => {
+      await chargerToutesLesDonnees();
+      showToast("Données synchronisées avec Firebase.");
+    });
+
+    /* ---------------- ONGLET 1 : SCAN & MOUVEMENTS ---------------- */
+    function rendreListeEnCours() {
+      const conteneur = document.getElementById("listeEnCours");
+      const enCours = tousLesDossiers.filter(d => d.dateDepart && !estDossierRegle(d));
+      document.getElementById("badgeCountGarage").textContent = enCours.length;
+      if (enCours.length === 0) { conteneur.innerHTML = `<p style="color:var(--muted); font-size:12px; padding:12px;">Aucun véhicule actuellement immobilisé au garage.</p>`; return; }
+      let html = `<table class="dark-table"><thead><tr><th>Camion</th><th>Gravité</th><th>Enregistré le</th><th>Entrée Garage</th><th>Durée écoulée</th><th>Défaut signalé</th><th>Actions</th></tr></thead><tbody>`;
+      for (const item of enCours) {
+        const num = (item.numVehicule || "N/A").trim(), cat = determinerCategorieDoc(item);
+        const badgeCat = cat === "majeur" ? `<span class="badge badge-majeur">MAJEUR</span>` : cat === "mineur" ? `<span class="badge badge-mineur">MINEUR</span>` : estInspectionDoc(item) ? `<span class="badge badge-inspection">INSPECTION</span>` : `<span class="badge badge-nc">Non classé</span>`;
+        const dureeH = calculerDureeHeures(item.dateDepart);
+        html += `<tr>
+          <td>${badgeCamionHTML(num)}</td><td>${badgeCat}</td>
+          <td style="white-space:nowrap;">${obtenirDateEnregistrementInitial(item)}</td>
+          <td style="white-space:nowrap;">${(item.dateDepart || "").replace("T", " ")}</td>
+          <td ${dureeH > 48 ? 'style="color:#fca5a5; font-weight:700;"' : ""}>${formaterDuree(dureeH)}</td>
+          <td>${(item.descriptionDefaut || "À compléter dans DVDR").slice(0, 38)}</td>
+          <td><div class="row" style="gap:5px; flex-wrap:nowrap;">
+            <button type="button" class="btn btn-blue btn-ouvrir-dvdr" data-id="${item.id}" style="padding:5px 8px; font-size:11px;"><i class="fa-solid fa-file-pen"></i> DVDR</button>
+            <button type="button" class="btn btn-green btn-retour-manuel" data-id="${item.id}" data-camion="${num}" data-depart="${item.dateDepart || ""}" style="padding:5px 8px; font-size:11px;"><i class="fa-solid fa-check"></i> Retour</button>
+            <button type="button" class="btn btn-red btn-supprimer-doc" data-id="${item.id}" data-camion="${num}" style="padding:5px 8px; font-size:11px;"><i class="fa-solid fa-trash"></i></button>
+          </div></td>
+        </tr>`;
+      }
+      conteneur.innerHTML = html + `</tbody></table>`;
+      conteneur.querySelectorAll(".btn-ouvrir-dvdr").forEach(b => b.addEventListener("click", () => {
+        const d = tousLesDossiers.find(x => x.id === b.dataset.id);
+        if (d) { remplirFormulaireDVDR(d.id, d); activerOnglet("tab-dvdr"); }
+      }));
+      conteneur.querySelectorAll(".btn-retour-manuel").forEach(b => b.addEventListener("click", () => {
+        dossierRetourEnCours = { docId: b.dataset.id, numCamion: b.dataset.camion, dateDepart: b.dataset.depart };
+        document.getElementById("modalRetourInfo").textContent = `Camion ${formaterCamionAvecSpare(b.dataset.camion)} — Entrée le ${(b.dataset.depart || "").replace("T", " ")}`;
+        document.getElementById("inputDateRetourManuel").value = maintenantLocalISO();
+        document.getElementById("modalRetourManuel").classList.remove("hidden");
+      }));
+      conteneur.querySelectorAll(".btn-supprimer-doc").forEach(b => b.addEventListener("click", () => supprimerDossierFirebase(b.dataset.id, b.dataset.camion)));
+    }
+
+    async function enregistrerSortieDossier(docId, numCamion, dateDepartStr, horodatageRetour) {
+      await updateDoc(doc(db, "camion", docId), { dateRetour: horodatageRetour, anomalieReglee: true, statutGarage: "retourne", modifieLe: serverTimestamp() });
+      const box = document.getElementById("scanResult");
+      box.classList.remove("hidden", "status-in", "status-out");
+      box.classList.add("status-out");
+      box.innerHTML = `<div style="font-size:14px; font-weight:700; color:var(--green); margin-bottom:4px;"><i class="fa-solid fa-circle-check"></i> SORTIE / RETOUR ENREGISTRÉ — Camion ${formaterCamionAvecSpare(numCamion)}</div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Entrée : ${(dateDepartStr || "").replace("T", " ")} &rarr; Sortie : <strong>${horodatageRetour.replace("T", " ")}</strong></div>
+        <button type="button" id="btnVoirDVDRPostScan" class="btn btn-blue"><i class="fa-solid fa-file-pen"></i> Compléter / Imprimer le rapport DVDR</button>`;
+      await chargerToutesLesDonnees();
+      document.getElementById("btnVoirDVDRPostScan")?.addEventListener("click", () => {
+        const d = tousLesDossiers.find(x => x.id === docId);
+        if (d) { remplirFormulaireDVDR(d.id, d); activerOnglet("tab-dvdr"); }
+      });
+    }
+
+    async function traiterScanCamion(rawTexte) {
+      const numCamion = extraireNumeroCamion(rawTexte);
+      if (!numCamion) return;
+      const box = document.getElementById("scanResult");
+      box.classList.remove("hidden", "status-in", "status-out");
+      box.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement du véhicule <strong>${formaterCamionAvecSpare(numCamion)}</strong>...`;
+      try {
+        const norm = normaliserCamion(numCamion);
+        const ficheOuverte = tousLesDossiers.find(d => normaliserCamion(d.numVehicule) === norm && d.dateDepart && !estDossierRegle(d));
+        const horodatage = maintenantLocalISO(), dateJour = horodatage.slice(0, 10), spareFlag = !estCamionDansListe(numCamion);
+        if (ficheOuverte) {
+          await enregistrerSortieDossier(ficheOuverte.id, ficheOuverte.numVehicule || numCamion, ficheOuverte.dateDepart, horodatage);
+        } else {
+          const ficheEnAttente = tousLesDossiers.find(d => normaliserCamion(d.numVehicule) === norm && !d.dateDepart && !estDossierRegle(d));
+          let docIdCible = null;
+          if (ficheEnAttente) {
+            await updateDoc(doc(db, "camion", ficheEnAttente.id), { dateDepart: horodatage, estSpare: spareFlag, statutGarage: "en_cours", modifieLe: serverTimestamp() });
+            docIdCible = ficheEnAttente.id;
+          } else {
+            const docRef = await addDoc(collection(db, "camion"), {
+              numVehicule: numCamion, estSpare: spareFlag, depotChauffeur: "aeroport", odometerReading: "",
+              descriptionDefaut: "", reparationEffectuee: "", certifieCorrection: false,
+              driverName: "Martin Lefebvre", driverTime: horodatage.slice(11, 16), driverDate: dateJour,
+              mechanicName: "", mechanicTime: "", mechanicDate: "",
+              supervisorName: "Martin Lefebvre", supervisorTime: "", supervisorDate: dateJour,
+              returnFormDate: "", dateDemande: dateJour, dateEnregistrementInitial: horodatage,
+              formulaireRetourne: false, dateDepart: horodatage, dateRetour: "",
+              anomalieMineure: false, anomalieMajeure: false, categorieAnomalie: "non_classe",
+              anomalieReglee: false, statutGarage: "en_cours", creeLe: serverTimestamp()
+            });
+            docIdCible = docRef.id;
+          }
+          await chargerToutesLesDonnees();
+          box.classList.add("status-in");
+          box.innerHTML = `<div style="font-size:14px; font-weight:700; color:var(--gold); margin-bottom:4px;"><i class="fa-solid fa-truck-arrow-right"></i> ENTRÉE GARAGE ENREGISTRÉE — Camion ${formaterCamionAvecSpare(numCamion)}</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Entrée : <strong>${horodatage.replace("T", " ")}</strong> — Statut : <strong>Au garage</strong>${spareFlag ? " (SPARE)" : ""}.</div>
+            <button type="button" id="btnOuvrirDVDRCreation" class="btn btn-gold"><i class="fa-solid fa-wrench"></i> Ouvrir le rapport DVDR</button>`;
+          document.getElementById("btnOuvrirDVDRCreation")?.addEventListener("click", () => {
+            const d = tousLesDossiers.find(x => x.id === docIdCible);
+            if (d) { remplirFormulaireDVDR(d.id, d); activerOnglet("tab-dvdr"); }
+          });
+        }
+        document.getElementById("manualCamion").value = "";
+      } catch (err) { box.innerHTML = `<span style="color:var(--red);">Erreur : ${err.message}</span>`; }
+    }
+
+    document.getElementById("btnManualGo").addEventListener("click", () => { const v = document.getElementById("manualCamion").value; if (v) traiterScanCamion(v); });
+    document.getElementById("manualCamion").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value) traiterScanCamion(e.target.value); });
+    document.getElementById("btnAnnulerRetour").addEventListener("click", () => { dossierRetourEnCours = null; document.getElementById("modalRetourManuel").classList.add("hidden"); });
+    document.getElementById("btnConfirmerRetour").addEventListener("click", async () => {
+      if (!dossierRetourEnCours) return;
+      const dateRetourChoisie = document.getElementById("inputDateRetourManuel").value;
+      if (!dateRetourChoisie) return showToast("Veuillez choisir une date/heure.", true);
+      const { docId, numCamion, dateDepart } = dossierRetourEnCours;
+      document.getElementById("modalRetourManuel").classList.add("hidden");
+      dossierRetourEnCours = null;
+      await enregistrerSortieDossier(docId, numCamion, dateDepart, dateRetourChoisie);
+      showToast(`Retour enregistré pour ${formaterCamionAvecSpare(numCamion)}.`);
+    });
+
+    document.getElementById("btnStartScan").addEventListener("click", async () => {
+      const readerEl = document.getElementById("reader");
+      readerEl.classList.remove("hidden");
+      document.getElementById("btnStartScan").classList.add("hidden");
+      document.getElementById("btnStopScan").classList.remove("hidden");
+      html5QrCode = new Html5Qrcode("reader");
+      try {
+        await html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 230, height: 230 } }, async (decodedText) => {
+          await html5QrCode.stop();
+          readerEl.classList.add("hidden");
+          document.getElementById("btnStartScan").classList.remove("hidden");
+          document.getElementById("btnStopScan").classList.add("hidden");
+          await traiterScanCamion(decodedText);
+        });
+      } catch (err) { showToast("Erreur caméra : " + err, true); }
+    });
+    document.getElementById("btnStopScan").addEventListener("click", async () => {
+      if (html5QrCode) await html5QrCode.stop();
+      document.getElementById("reader").classList.add("hidden");
+      document.getElementById("btnStartScan").classList.remove("hidden");
+      document.getElementById("btnStopScan").classList.add("hidden");
+    });
+
+    /* ---------------- ONGLET 2 : DVDR ---------------- */
+    function mettreAJourQRService() {
+      const num = (document.getElementById("numVehicule").value || "").trim();
+      const container = document.getElementById("qrServiceContainer");
+      const label = document.getElementById("qrCamionLabel");
+      const section = document.getElementById("qrFooterSection");
+      container.innerHTML = "";
+      document.getElementById("dvdrSpareBadge")?.classList.toggle("hidden", !(!!normaliserCamion(num) && !estCamionDansListe(num)));
+      if (!num) { label.textContent = "Véhicule : —"; section.style.opacity = "0.35"; return; }
+      section.style.opacity = "1";
+      label.textContent = `Véhicule ${formaterCamionAvecSpare(num)}`;
+      new QRCode(container, { text: `${window.location.href.split("?")[0]}?camion=${encodeURIComponent(num)}`, width: 56, height: 56, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    }
+    function majBoutonsDVDR() { document.getElementById("btnSupprimerDVDR")?.classList.toggle("hidden", !currentDocId); }
+    function remplirFormulaireDVDR(docId, d) {
+      currentDocId = docId; majBoutonsDVDR();
+      const dateEnregInitial = obtenirDateEnregistrementInitial(d), dateInitialeSeule = obtenirDateInitialeSeule(d);
+      document.getElementById("badgeDossierActif").textContent = docId ? `Dossier lié : ${docId}` : "Nouveau dossier";
+      document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${dateEnregInitial}`;
+      document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${dateEnregInitial}`;
+      document.getElementById("numVehicule").value = d.numVehicule || "";
+      document.getElementById("depotChauffeur").value = d.depotChauffeur || "aeroport";
+      document.getElementById("odometerReading").value = d.odometerReading || "";
+      document.getElementById("descriptionDefaut").value = d.descriptionDefaut || "";
+      document.getElementById("reparationEffectuee").value = d.reparationEffectuee || "";
+      document.getElementById("certify").checked = d.certifieCorrection !== undefined ? !!d.certifieCorrection : true;
+      document.getElementById("driverSignature").value = d.driverSignature || "";
+      document.getElementById("driverName").value = d.driverName || "";
+      document.getElementById("driverTime").value = d.driverTime || "";
+      document.getElementById("driverDate").value = d.driverDate || "";
+      document.getElementById("mechanicSignature").value = d.mechanicSignature || "";
+      document.getElementById("mechanicName").value = d.mechanicName || "";
+      document.getElementById("mechanicTime").value = d.mechanicTime || "";
+      document.getElementById("mechanicDate").value = d.mechanicDate || "";
+      document.getElementById("supervisorSignature").value = d.supervisorSignature || "";
+      document.getElementById("supervisorName").value = d.supervisorName || "Martin Lefebvre";
+      document.getElementById("supervisorTime").value = d.supervisorTime || "";
+      document.getElementById("supervisorDate").value = d.supervisorDate ? String(d.supervisorDate).trim() : dateInitialeSeule;
+      document.getElementById("returnFormDate").value = d.returnFormDate || (d.dateRetour ? d.dateRetour.slice(0, 10) : "");
+      document.getElementById("returned").checked = d.formulaireRetourne !== undefined ? !!d.formulaireRetourne : true;
+      document.getElementById("dateDepart").value = d.dateDepart || "";
+      document.getElementById("dateRetour").value = d.dateRetour || "";
+      const cat = determinerCategorieDoc(d);
+      document.getElementById("chkMineur").checked = cat === "mineur";
+      document.getElementById("chkMajeur").checked = cat === "majeur";
+      document.getElementById("chkRegle").checked = estDossierRegle(d);
+      document.getElementById("dateDemandeRapport").textContent = `Date demande : ${d.dateDemande || (d.dateDepart ? d.dateDepart.slice(0, 10) : "") || d.driverDate || dateInitialeSeule || "—"}`;
+      mettreAJourQRService();
+    }
+    function reinitialiserFormulaireDVDR() {
+      currentDocId = null; majBoutonsDVDR();
+      document.getElementById("badgeDossierActif").textContent = "Nouveau dossier";
+      document.getElementById("infoEnregistrementInitial").textContent = "Enregistrement initial : —";
+      document.getElementById("dateEnregistrementRapport").textContent = "Enregistré le : —";
+      ["numVehicule","odometerReading","descriptionDefaut","reparationEffectuee","driverSignature","driverTime","driverDate","mechanicSignature","mechanicTime","mechanicDate","supervisorSignature","supervisorTime","returnFormDate","dateDepart","dateRetour","driverName","mechanicName"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("depotChauffeur").value = "aeroport";
+      document.getElementById("supervisorName").value = "Martin Lefebvre";
+      document.getElementById("supervisorDate").value = obtenirDateJourLocale();
+      document.getElementById("certify").checked = true; document.getElementById("returned").checked = true;
+      document.getElementById("chkMineur").checked = false; document.getElementById("chkMajeur").checked = false; document.getElementById("chkRegle").checked = false;
+      document.getElementById("dateDemandeRapport").textContent = `Date demande : ${obtenirDateJourLocale()}`;
+      mettreAJourQRService();
+    }
+
+    document.getElementById("btnNouveau").addEventListener("click", () => { reinitialiserFormulaireDVDR(); showToast("Formulaire DVDR réinitialisé."); });
+    document.getElementById("btnSupprimerDVDR").addEventListener("click", () => { if (currentDocId) supprimerDossierFirebase(currentDocId, document.getElementById("numVehicule").value.trim()); });
+    document.getElementById("numVehicule").addEventListener("input", mettreAJourQRService);
+    document.getElementById("chkMineur").addEventListener("change", e => { if (e.target.checked) document.getElementById("chkMajeur").checked = false; });
+    document.getElementById("chkMajeur").addEventListener("change", e => { if (e.target.checked) document.getElementById("chkMineur").checked = false; });
+    document.getElementById("dateRetour").addEventListener("change", e => { if (e.target.value) { document.getElementById("chkRegle").checked = true; if (!document.getElementById("returnFormDate").value) document.getElementById("returnFormDate").value = e.target.value.slice(0, 10); } });
+
+    document.getElementById("btnPrintDVDR").addEventListener("click", () => {
+      document.body.classList.remove("print-mode-rapport2");
+      window.print();
+    });
+
+    document.getElementById("btnEnregistrer").addEventListener("click", async () => {
+      const numVeh = document.getElementById("numVehicule").value.trim();
+      if (!numVeh) return showToast("Veuillez indiquer le numéro du véhicule.", true);
+      const btn = document.getElementById("btnEnregistrer"); btn.disabled = true;
+      try {
+        const dateDepartVal = document.getElementById("dateDepart").value.trim();
+        const dateRetourVal = document.getElementById("dateRetour").value.trim();
+        const estMineur = document.getElementById("chkMineur").checked;
+        const estMajeur = document.getElementById("chkMajeur").checked;
+        const estRegle = document.getElementById("chkRegle").checked || dateRetourVal !== "";
+        document.getElementById("chkRegle").checked = estRegle;
+        const payload = {
+          numVehicule: numVeh, estSpare: !estCamionDansListe(numVeh),
+          depotChauffeur: document.getElementById("depotChauffeur").value, odometerReading: document.getElementById("odometerReading").value,
+          descriptionDefaut: document.getElementById("descriptionDefaut").value, reparationEffectuee: document.getElementById("reparationEffectuee").value,
+          certifieCorrection: document.getElementById("certify").checked,
+          driverSignature: document.getElementById("driverSignature").value, driverName: document.getElementById("driverName").value,
+          driverTime: document.getElementById("driverTime").value, driverDate: document.getElementById("driverDate").value,
+          mechanicSignature: document.getElementById("mechanicSignature").value, mechanicName: document.getElementById("mechanicName").value,
+          mechanicTime: document.getElementById("mechanicTime").value, mechanicDate: document.getElementById("mechanicDate").value,
+          supervisorSignature: document.getElementById("supervisorSignature").value, supervisorName: document.getElementById("supervisorName").value,
+          supervisorTime: document.getElementById("supervisorTime").value, supervisorDate: document.getElementById("supervisorDate").value,
+          returnFormDate: document.getElementById("returnFormDate").value, formulaireRetourne: document.getElementById("returned").checked,
+          dateDepart: dateDepartVal, dateRetour: dateRetourVal,
+          anomalieMineure: estMineur, anomalieMajeure: estMajeur,
+          categorieAnomalie: estMajeur ? "majeur" : (estMineur ? "mineur" : "non_classe"),
+          anomalieReglee: estRegle, statutGarage: estRegle ? "retourne" : (dateDepartVal ? "en_cours" : "en_attente"),
+          modifieLe: serverTimestamp()
+        };
+        if (currentDocId) {
+          await updateDoc(doc(db, "camion", currentDocId), payload);
+          showToast(`Dossier ${formaterCamionAvecSpare(numVeh)} mis à jour !`);
+        } else {
+          const maintenant = maintenantLocalISO();
+          payload.dateDemande = obtenirDateJourLocale(); payload.dateEnregistrementInitial = maintenant; payload.creeLe = serverTimestamp();
+          const ref = await addDoc(collection(db, "camion"), payload);
+          currentDocId = ref.id; majBoutonsDVDR();
+          document.getElementById("badgeDossierActif").textContent = `Dossier lié : ${currentDocId}`;
+          document.getElementById("infoEnregistrementInitial").textContent = `Enregistré initialement : ${maintenant.replace("T", " ")}`;
+          document.getElementById("dateEnregistrementRapport").textContent = `Enregistré le : ${maintenant.replace("T", " ")}`;
+          showToast(`Nouveau rapport DVDR créé pour ${formaterCamionAvecSpare(numVeh)} !`);
+        }
+        await chargerToutesLesDonnees();
+      } catch (err) { showToast("Erreur Firebase : " + err.message, true); }
+      finally { btn.disabled = false; }
+    });
+
+    document.getElementById("btnExpedier").addEventListener("click", async () => {
+      const element = document.getElementById("formulaireContent"), numCamion = document.getElementById("numVehicule").value || "7299", supervisor = document.getElementById("supervisorName").value;
+      const btnExp = document.getElementById("btnExpedier"); btnExp.disabled = true;
+      try {
+        await html2pdf().set({ margin: 2, filename: `Rapport_Defaut_Vehicule_${numCamion}.pdf`, image: { type: "jpeg", quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: "#ffffff" }, jsPDF: { unit: "mm", format: "letter", orientation: "portrait" } }).from(element).save();
+        const sujet = encodeURIComponent(`Rapport de défaut de véhicule - Véhicule ${formaterCamionAvecSpare(numCamion)}`);
+        const corps = encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport de défaut concernant le véhicule ${formaterCamionAvecSpare(numCamion)}.\nSuperviseur assigné : ${supervisor}\n\nCordialement,\nM. Lefebvre`);
+        window.location.href = `mailto:Garage.Prefontaine@canadapost.postescanada.ca?subject=${sujet}&body=${corps}`;
+        showToast("PDF généré et courriel prêt à être expédié.");
+      } catch (err) { showToast("Erreur PDF : " + err.message, true); }
+      finally { btnExp.disabled = false; }
+    });
+
+    /* ---------------- ONGLET 3 : PERFORMANCE GARAGE ---------------- */
+    function calculerPerformanceGarage() {
+      const joursFiltre = document.getElementById("perfPeriode").value;
+      let limiteDate = null;
+      if (joursFiltre !== "all") { limiteDate = new Date(); limiteDate.setDate(limiteDate.getDate() - parseInt(joursFiltre, 10)); }
+      const dataset = tousLesDossiers.filter(d => !limiteDate || !d.dateEnregistrementInitial || new Date(d.dateEnregistrementInitial || d.dateDepart || d.driverDate || d.dateDemande) >= limiteDate);
+      const total = dataset.length, ouverts = dataset.filter(d => !estDossierRegle(d)), fermes = dataset.filter(d => estDossierRegle(d));
+      const tauxResolution = total > 0 ? Math.round((fermes.length / total) * 100) : 0;
+      let sommeHeuresFermes = 0, nbAvecDuree = 0;
+      const dureesParCat = { majeur: [], mineur: [], inspection: [] };
+      fermes.forEach(d => {
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour);
+        if (h !== null && h > 0) {
+          sommeHeuresFermes += h; nbAvecDuree++;
+          if (estInspectionDoc(d)) dureesParCat.inspection.push(h);
+          else { const cat = determinerCategorieDoc(d); if (cat === "majeur") dureesParCat.majeur.push(h); if (cat === "mineur") dureesParCat.mineur.push(h); }
+        }
+      });
+      const mttr = nbAvecDuree > 0 ? sommeHeuresFermes / nbAvecDuree : null;
+      document.getElementById("kpiContainer").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Interventions</div><div class="kpi-val">${total}</div><div class="kpi-sub">${fermes.length} réglées / ${ouverts.length} en cours</div></div>
+        <div class="kpi-card"><div class="kpi-label">Temps Moyen Garage (MTTR)</div><div class="kpi-val" style="color:var(--gold);">${formaterDuree(mttr)}</div><div class="kpi-sub">Basé sur ${nbAvecDuree} cycles complets</div></div>
+        <div class="kpi-card"><div class="kpi-label">Taux de Résolution</div><div class="kpi-val" style="color:var(--green);">${tauxResolution}%</div><div class="kpi-sub">Véhicules retournés en service</div></div>
+        <div class="kpi-card"><div class="kpi-label">Immobilisés &gt; 48h</div><div class="kpi-val" style="color:var(--red);">${ouverts.filter(d => (calculerDureeHeures(d.dateDepart) || 0) > 48).length}</div><div class="kpi-sub">Au garage depuis plus de 48h</div></div>`;
+      const nbMaj = dataset.filter(d => !estInspectionDoc(d) && determinerCategorieDoc(d) === "majeur").length;
+      const nbMin = dataset.filter(d => !estInspectionDoc(d) && determinerCategorieDoc(d) === "mineur").length;
+      const nbInsp = dataset.filter(d => estInspectionDoc(d)).length;
+      const pct = n => total > 0 ? Math.round((n / total) * 100) : 0;
+      document.getElementById("perfGraviteBars").innerHTML = `
+        <div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:11px;"><span>Majeur</span><strong>${nbMaj} (${pct(nbMaj)}%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct(nbMaj)}%;background:var(--red);"></div></div></div>
+        <div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:11px;"><span>Mineur</span><strong>${nbMin} (${pct(nbMin)}%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct(nbMin)}%;background:var(--gold);"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:11px;"><span>Inspection</span><strong>${nbInsp} (${pct(nbInsp)}%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct(nbInsp)}%;background:var(--purple);"></div></div></div>`;
+      const avg = arr => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+      document.getElementById("perfDelaisCat").innerHTML = `
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>Anomalies Majeures (${dureesParCat.majeur.length})</span><strong style="color:#fca5a5;">${formaterDuree(avg(dureesParCat.majeur))}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>Anomalies Mineures (${dureesParCat.mineur.length})</span><strong style="color:#fcd34d;">${formaterDuree(avg(dureesParCat.mineur))}</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:12px;"><span>Inspections (${dureesParCat.inspection.length})</span><strong style="color:#d8b4fe;">${formaterDuree(avg(dureesParCat.inspection))}</strong></div>`;
+      const statsCamions = new Map();
+      dataset.forEach(d => {
+        const num = (d.numVehicule || "Inconnu").trim().toUpperCase();
+        if (!statsCamions.has(num)) statsCamions.set(num, { num, total: 0, majeurs: 0, heures: 0, dernierDefaut: "" });
+        const st = statsCamions.get(num); st.total++;
+        if (determinerCategorieDoc(d) === "majeur") st.majeurs++;
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour || null);
+        if (h) st.heures += h;
+        if (!st.dernierDefaut && d.descriptionDefaut) st.dernierDefaut = d.descriptionDefaut;
+      });
+      const topListe = Array.from(statsCamions.values()).sort((a, b) => b.total - a.total || b.heures - a.heures).slice(0, 10);
+      document.getElementById("perfTopVehicules").innerHTML = topListe.length === 0 ? `<p style="color:var(--muted);font-size:12px;padding:12px;">Aucune donnée disponible.</p>` : `<table class="dark-table"><thead><tr><th>Véhicule</th><th>Nb Passages</th><th>Dont Majeurs</th><th>Immobilisation cumulée</th><th>Dernier problème connu</th></tr></thead><tbody>${topListe.map(c => `<tr><td>${badgeCamionHTML(c.num)}</td><td><span class="badge badge-garage">${c.total} fois</span></td><td>${c.majeurs > 0 ? `<span class="badge badge-majeur">${c.majeurs}</span>` : "0"}</td><td>${formaterDuree(c.heures)}</td><td>${(c.dernierDefaut || "—").slice(0, 55)}</td></tr>`).join("")}</tbody></table>`;
+    }
+    document.getElementById("perfPeriode").addEventListener("change", calculerPerformanceGarage);
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      const headers = ["Vehicule","Type_Flotte","Statut","Categorie","Enregistrement_Initial","Entree_Garage","Sortie_Garage","Duree_Heures","Defaut","Reparation","Superviseur"];
+      const lignes = tousLesDossiers.map(d => {
+        const h = calculerDureeHeures(d.dateDepart, d.dateRetour || null);
+        return [d.numVehicule || "", estCamionSpare(d) ? "SPARE" : "ACTIF", determinerStatutCamion(d).label, estInspectionDoc(d) ? "inspection" : determinerCategorieDoc(d), `"${obtenirDateEnregistrementInitial(d)}"`, d.dateDepart || "", d.dateRetour || "", h ? h.toFixed(2) : "", `"${(d.descriptionDefaut || "").replace(/"/g, '""')}"`, `"${(d.reparationEffectuee || "").replace(/"/g, '""')}"`, d.supervisorName || ""].join(",");
+      });
+      const blob = new Blob(["\uFEFF" + [headers.join(","), ...lignes].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Performance_Garage_Aeroport_${obtenirDateJourLocale()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    });
+    document.getElementById("btnPrintPerf").addEventListener("click", () => {
+      const fen = window.open("", "_blank", "width=900,height=700");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Performance Garage</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;color:#000;}.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;}.kpi-card{border:1px solid #000;padding:8px;}.kpi-val{font-size:18px;font-weight:bold;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #94a3b8;padding:5px;text-align:left;font-size:11px;}</style></head><body><h2>Postes Canada — Rapport de Performance du Garage (${obtenirDateJourLocale()})</h2><div class="kpi-grid">${document.getElementById("kpiContainer").innerHTML}</div><h3>Top Véhicules Récurrents</h3>${document.getElementById("perfTopVehicules").innerHTML}</body></html>`);
+      fen.document.close(); fen.focus(); fen.print();
+    });
+
+    /* ---------------- ONGLET 4 : ANOMALIES & HISTORIQUE ---------------- */
+    function rendreTableauHistorique() {
+      const camFiltre = normaliserCamion(document.getElementById("histCamion").value);
+      const dateFiltre = document.getElementById("histDate").value;
+      const statutFiltre = document.getElementById("histStatut").value;
+      const gravFiltre = document.getElementById("histGravite").value;
+      const flotteFiltre = document.getElementById("histFlotte").value;
+      const resultats = tousLesDossiers.filter(d => {
+        const st = determinerStatutCamion(d), regle = st.code === "regle";
+        if (statutFiltre === "ouvert" && regle) return false;
+        if (statutFiltre === "regle" && !regle) return false;
+        if (["au_garage","immobilise","surveillance","inspection"].includes(statutFiltre) && st.code !== statutFiltre) return false;
+        if (gravFiltre === "inspection" && !estInspectionDoc(d)) return false;
+        if (gravFiltre !== "toutes" && gravFiltre !== "inspection" && determinerCategorieDoc(d) !== gravFiltre) return false;
+        if (flotteFiltre === "spare" && !estCamionSpare(d)) return false;
+        if (flotteFiltre === "actif" && estCamionSpare(d)) return false;
+        if (camFiltre && !normaliserCamion(d.numVehicule).includes(camFiltre)) return false;
+        if (dateFiltre && ![obtenirDateEnregistrementSuperviseur(d), obtenirDateEnregistrementInitial(d), d.dateDepart || "", d.dateRetour || "", d.driverDate || "", d.supervisorDate || "", d.dateDemande || ""].some(dt => dt.startsWith(dateFiltre))) return false;
+        return true;
+      });
+      derniersFiltresHistorique = resultats;
+      document.getElementById("histResume").textContent = `${resultats.length} dossier(s) affiché(s) sur ${tousLesDossiers.length} au total.`;
+      const conteneur = document.getElementById("histTableContainer");
+      if (resultats.length === 0) { conteneur.innerHTML = `<p style="color:var(--muted);font-size:12px;padding:12px;">Aucun dossier ne correspond à ces filtres.</p>`; return; }
+      let html = `<table class="dark-table"><thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré le</th><th>Entrée</th><th>Sortie</th><th>Exposé du problème</th><th>Actions</th></tr></thead><tbody>`;
+      for (const d of resultats) {
+        const st = determinerStatutCamion(d), cat = determinerCategorieDoc(d);
+        const badgeGrav = cat === "majeur" ? `<span class="badge badge-majeur">MAJEUR</span>` : cat === "mineur" ? `<span class="badge badge-mineur">MINEUR</span>` : `<span class="badge badge-nc">Non classé</span>`;
+        html += `<tr><td>${badgeCamionHTML(d.numVehicule || "N/A")}</td><td><span class="badge ${st.badgeClass}">${st.label}</span></td><td>${badgeGrav}</td><td style="white-space:nowrap;">${obtenirDateEnregistrementSuperviseur(d)}</td><td style="white-space:nowrap;">${(d.dateDepart || "—").replace("T"," ")}</td><td style="white-space:nowrap;">${(d.dateRetour || "—").replace("T"," ")}</td><td>${(d.descriptionDefaut || "—").slice(0,44)}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap;"><button type="button" class="btn btn-blue btn-hist-ouvrir" data-id="${d.id}" style="padding:4px 7px;font-size:11px;">DVDR</button>${st.code !== "regle" ? `<button type="button" class="btn btn-green btn-hist-regler" data-id="${d.id}" data-camion="${d.numVehicule || ""}" style="padding:4px 7px;font-size:11px;">Régler</button>` : ""}<button type="button" class="btn btn-red btn-hist-supprimer" data-id="${d.id}" data-camion="${d.numVehicule || ""}" style="padding:4px 7px;font-size:11px;"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
+      }
+      conteneur.innerHTML = html + `</tbody></table>`;
+      conteneur.querySelectorAll(".btn-hist-ouvrir").forEach(b => b.addEventListener("click", () => { const item = tousLesDossiers.find(x => x.id === b.dataset.id); if (item) { remplirFormulaireDVDR(item.id, item); activerOnglet("tab-dvdr"); } }));
+      conteneur.querySelectorAll(".btn-hist-regler").forEach(b => b.addEventListener("click", async () => {
+        const item = tousLesDossiers.find(x => x.id === b.dataset.id);
+        const upd = { anomalieReglee: true, statutGarage: "retourne", modifieLe: serverTimestamp() };
+        if (item && item.dateDepart && !item.dateRetour) upd.dateRetour = maintenantLocalISO();
+        await updateDoc(doc(db, "camion", b.dataset.id), upd);
+        showToast(`Dossier ${formaterCamionAvecSpare(b.dataset.camion)} clôturé.`);
+        await chargerToutesLesDonnees();
+      }));
+      conteneur.querySelectorAll(".btn-hist-supprimer").forEach(b => b.addEventListener("click", () => supprimerDossierFirebase(b.dataset.id, b.dataset.camion)));
+    }
+    ["histCamion","histDate","histStatut","histGravite","histFlotte"].forEach(id => {
+      document.getElementById(id).addEventListener("input", rendreTableauHistorique);
+      document.getElementById(id).addEventListener("change", rendreTableauHistorique);
+    });
+    document.getElementById("btnHistReset").addEventListener("click", () => {
+      document.getElementById("histCamion").value = ""; document.getElementById("histDate").value = "";
+      document.getElementById("histStatut").value = "ouvert"; document.getElementById("histGravite").value = "toutes"; document.getElementById("histFlotte").value = "tous";
+      rendreTableauHistorique();
+    });
+    document.getElementById("btnImprimerHistorique").addEventListener("click", () => {
+      const rows = derniersFiltresHistorique.map(d => `<tr><td>${formaterCamionAvecSpare(d.numVehicule || "N/A")}</td><td>${determinerStatutCamion(d).label}</td><td>${determinerCategorieDoc(d).toUpperCase()}</td><td>${obtenirDateEnregistrementSuperviseur(d)}</td><td>${(d.dateDepart || "—").replace("T"," ")}</td><td>${(d.dateRetour || "—").replace("T"," ")}</td><td>${(d.descriptionDefaut || "—").replace(/</g,"&lt;")}</td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;">Aucun dossier.</td></tr>`;
+      const fen = window.open("", "_blank", "width=880,height=720");
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Anomalies & Historique</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;font-size:10.5px;color:#000;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #475569;padding:5px;text-align:left;vertical-align:top;}th{background:#f1f5f9;}</style></head><body><h2>Postes Canada — Anomalies &amp; Historique (${obtenirDateJourLocale()})</h2><div>Total : ${derniersFiltresHistorique.length} dossier(s)</div><table><thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré</th><th>Entrée</th><th>Sortie</th><th>Problème</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+      fen.document.close(); fen.focus(); fen.print();
+    });
+
+    /* ---------------- ONGLET 6 : RAPPORTS PDT & CASIER (FIREBASE: asscamion) ---------------- */
+    function trierRoutesCroissant(liste) { return [...liste].sort((a, b) => String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" })); }
+    function nettoyerPin(rawPin) {
+      if (!rawPin) return "";
+      let d = String(rawPin).trim().replace(/[a-zA-Z]/g, "");
+      if (d.length > 1) d = d.substring(0, d.length - 1);
+      return d.replace(/^0+/, "");
+    }
+    function nettoyerRoute(rawRoute) {
+      if (!rawRoute) return "";
+      let s = String(rawRoute).trim(), cleaned = s.replace(/[a-zA-Z]/g, "");
+      return /^\d+$/.test(cleaned) ? String(parseInt(cleaned, 10)) : (cleaned || s);
+    }
+    function lireFichierExcel(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: false });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            let headerIndex = 0;
+            for (let i = 0; i < rows.length; i++) {
+              if (rows[i].map(c => String(c).toLowerCase().trim()).some(c => c === "route name" || c === "route" || c.includes("route name"))) { headerIndex = i; break; }
+            }
+            resolve(XLSX.utils.sheet_to_json(ws, { range: headerIndex, defval: "" }));
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+    function rendreLignesRapport1(liste) {
+      return liste.map(item => `<tr><td style="font-weight:700;">${item.route}</td><td style="font-family:monospace;color:var(--muted);">${item.pin}</td><td style="font-family:monospace;color:var(--muted);">${item.odometre}</td></tr>`).join("");
+    }
+    function afficherRapportsUI(data) {
+      document.getElementById("tbodyRapport1").innerHTML = rendreLignesRapport1(data.rapport1 || []);
+      document.getElementById("countRapport1").innerText = `${(data.rapport1 || []).length} entrées`;
+      const routesTriees = trierRoutesCroissant(data.rapport2 || []);
+      document.getElementById("tbodyRapport2").innerHTML = routesTriees.map(r => `<tr><td style="font-weight:700;color:#fca5a5;">${r}</td></tr>`).join("");
+      document.getElementById("countRapport2").innerText = `${routesTriees.length} routes`;
+      document.getElementById("resultsSection").classList.remove("hidden");
+    }
+
+    document.getElementById("btnGenererRapports").addEventListener("click", async () => {
+      const f1 = document.getElementById("filePdt1").files[0], f2 = document.getElementById("filePdt2").files[0];
+      if (!f1 || !f2) return showToast("Veuillez sélectionner les 2 fichiers PDT.", true);
+      const btn = document.getElementById("btnGenererRapports"); btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement en cours...`;
+      try {
+        const [d1, d2] = await Promise.all([lireFichierExcel(f1), lireFichierExcel(f2)]);
+        const mapRoutesPdt = new Map(), listeRapport1 = [];
+        for (const row of [...d1, ...d2]) {
+          const keys = Object.keys(row);
+          const rk = keys.find(k => ["route name","route"].includes(k.trim().toLowerCase()));
+          const pk = keys.find(k => k.trim().toLowerCase() === "pin");
+          const ok = keys.find(k => ["odometer","odometre"].includes(k.trim().toLowerCase()));
+          const rRaw = rk ? row[rk] : "";
+          if (String(rRaw).trim() !== "") {
+            const cr = nettoyerRoute(rRaw), cp = nettoyerPin(pk ? row[pk] : "");
+            listeRapport1.push({ route: cr, pin: cp, odometre: ok ? row[ok] : "" });
+            mapRoutesPdt.set(cr, true);
+          }
+        }
+        const routesCasierSet = new Set(cachedCasierData.map(x => nettoyerRoute(x.Route)).filter(Boolean));
+        const routesSansCamion = [];
+        routesCasierSet.forEach(r => { if (!mapRoutesPdt.has(r)) routesSansCamion.push(r); });
+        dernierRapportGenere = { date: new Date().toLocaleString("fr-CA"), timestamp: new Date(), rapport1: listeRapport1, rapport2: trierRoutesCroissant(routesSansCamion) };
+        document.getElementById("dateEnregistrementRapportPdt").value = obtenirDateJourLocale();
+        document.getElementById("inputRechercheActuel").value = "";
+        afficherRapportsUI(dernierRapportGenere);
+        showToast("Rapports PDT & Casier générés avec succès.");
+      } catch (err) { showToast("Erreur lecture Excel : " + err.message, true); }
+      finally { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-gears"></i> Générer les Rapports PDT &amp; Casier`; }
+    });
+
+    document.getElementById("inputRechercheActuel").addEventListener("input", () => {
+      if (!dernierRapportGenere) return;
+      const t = document.getElementById("inputRechercheActuel").value.toLowerCase().trim();
+      const f = dernierRapportGenere.rapport1.filter(i => String(i.route).toLowerCase().includes(t) || String(i.pin).toLowerCase().includes(t));
+      document.getElementById("tbodyRapport1").innerHTML = rendreLignesRapport1(f);
+      document.getElementById("countRapport1").innerText = `${f.length} entrées (filtré)`;
+    });
+
+    document.getElementById("btnSauvegarderPdt").addEventListener("click", async () => {
+      if (!dernierRapportGenere) return showToast("Aucun rapport à sauvegarder.", true);
+      const val = document.getElementById("dateEnregistrementRapportPdt").value;
+      let dateStr = dernierRapportGenere.date, ts = new Date();
+      if (val) { const [a, m, j] = val.split("-"); ts = new Date(a, m - 1, j); dateStr = `${j}/${m}/${a} à ${new Date().toLocaleTimeString("fr-CA")}`; }
+      try {
+        await addDoc(collection(db, "asscamion"), { date: dateStr, timestamp: ts, rapport1: dernierRapportGenere.rapport1, rapport2: trierRoutesCroissant(dernierRapportGenere.rapport2) });
+        showToast(`Rapports enregistrés dans Firebase (${val || "aujourd'hui"}) !`);
+      } catch (err) { showToast("Erreur sauvegarde Firebase : " + err.message, true); }
+    });
+
+    async function imprimerDernierRapport2() {
+      try {
+        const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc"), limit(1)));
+        const cible = !snap.empty ? snap.docs[0].data() : dernierRapportGenere;
+        if (!cible || !Array.isArray(cible.rapport2)) return showToast("Aucun Rapport 2 disponible à imprimer.", true);
+        const routes = trierRoutesCroissant(cible.rapport2);
+        document.getElementById("zoneImpressionRapport2").innerHTML = `
+          <div style="border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:15px;display:flex;justify-content:space-between;align-items:flex-end;">
+            <div><h1 style="font-size:18pt;margin:0;color:#000;">Postes Canada • Dépôt Aéroport</h1><h2 style="font-size:13pt;margin:4px 0 0 0;color:#000;">Rapport 2 : Routes du Casier sans Camion assigné</h2></div>
+            <div style="text-align:right;font-size:10pt;color:#000;"><div><strong>Date :</strong> ${cible.date || obtenirDateJourLocale()}</div><div><strong>Total :</strong> ${routes.length} route(s)</div></div>
+          </div>
+          <div class="grille-routes-print">${routes.map(r => `<div class="item-route-print">${r}</div>`).join("")}</div>`;
+        document.body.classList.add("print-mode-rapport2");
+        window.print();
+        setTimeout(() => document.body.classList.remove("print-mode-rapport2"), 500);
+      } catch (err) { showToast("Erreur préparation impression : " + err.message, true); }
+    }
+    document.getElementById("btnImprimerRapport2").addEventListener("click", imprimerDernierRapport2);
+    document.getElementById("btnPdtPrintHeader").addEventListener("click", imprimerDernierRapport2);
+
+    document.getElementById("btnPdtRecuperation").addEventListener("click", async () => {
+      const modal = document.getElementById("modalRecuperation"), container = document.getElementById("listeSauvegardes");
+      container.innerHTML = `<p style="color:var(--muted);text-align:center;padding:16px;">Chargement...</p>`;
+      modal.classList.remove("hidden");
+      try {
+        const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc")));
+        if (snap.empty) { container.innerHTML = `<p style="color:var(--muted);text-align:center;padding:16px;">Aucune sauvegarde trouvée.</p>`; return; }
+        const items = [];
+        snap.forEach(d => {
+          const data = d.data();
+          items.push(`<div class="saved-item"><div><div style="font-weight:700;color:var(--text);">Rapport du ${data.date}</div><div style="font-size:11px;color:var(--muted);">${(data.rapport1 || []).length} entrées | ${(data.rapport2 || []).length} routes sans camion</div></div><button type="button" class="btn btn-blue btn-charger-pdt" data-id="${d.id}">Charger</button></div>`);
+        });
+        container.innerHTML = items.join("");
+        container.querySelectorAll(".btn-charger-pdt").forEach(b => b.addEventListener("click", async () => {
+          const ds = await getDoc(doc(db, "asscamion", b.dataset.id));
+          if (ds.exists()) {
+            dernierRapportGenere = ds.data();
+            document.getElementById("inputRechercheActuel").value = "";
+            afficherRapportsUI(dernierRapportGenere);
+            modal.classList.add("hidden");
+            showToast("Rapport chargé avec succès !");
+          } else { showToast("Ce rapport n'existe plus.", true); }
+        }));
+      } catch (err) { container.innerHTML = `<p style="color:var(--red);text-align:center;padding:16px;">Erreur chargement.</p>`; }
+    });
+    document.getElementById("btnFermerModalRecup").addEventListener("click", () => document.getElementById("modalRecuperation").classList.add("hidden"));
+    document.getElementById("btnCloseRecupBottom").addEventListener("click", () => document.getElementById("modalRecuperation").classList.add("hidden"));
+
+    document.getElementById("btnRechercheHistPdt").addEventListener("click", async () => {
+      const terme = document.getElementById("inputRechercheHistorique").value.toLowerCase().trim();
+      const d1 = document.getElementById("dateDebutHistorique").value, d2 = document.getElementById("dateFinHistorique").value;
+      const tbody = document.getElementById("tbodyHistorique");
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Recherche en cours...</td></tr>`;
+      document.getElementById("historiqueSection").classList.remove("hidden");
+      try {
+        const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc")));
+        const limite = new Date(); limite.setDate(limite.getDate() - 14);
+        const res = [];
+        snap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (data.timestamp?.toDate) {
+            const dt = data.timestamp.toDate();
+            const ds = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+            if (d1 && d2) { if (ds < d1 || ds > d2) return; }
+            else if (d1) { if (ds !== d1) return; }
+            else if (dt < limite) return;
+          } else if (d1) return;
+          (data.rapport1 || []).forEach(i => {
+            if (!terme || String(i.route).toLowerCase().includes(terme) || String(i.pin).toLowerCase().includes(terme)) {
+              res.push({ date: data.date || "—", route: i.route, pin: i.pin, odometre: i.odometre });
+            }
+          });
+        });
+        tbody.innerHTML = res.length === 0 ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Aucun historique trouvé.</td></tr>` : res.map(r => `<tr><td style="color:var(--blue);font-weight:700;">${r.date}</td><td>${r.route}</td><td style="font-family:monospace;">${r.pin}</td><td style="font-family:monospace;">${r.odometre}</td></tr>`).join("");
+      } catch (err) { tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--red);padding:16px;">Erreur recherche.</td></tr>`; }
+    });
+    document.getElementById("btnFermerHistPdt").addEventListener("click", () => document.getElementById("historiqueSection").classList.add("hidden"));
+
+    document.getElementById("btnRapportTendance").addEventListener("click", async () => {
+      const tbody = document.getElementById("tbodyTendance");
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Analyse des 30 derniers jours...</td></tr>`;
+      document.getElementById("tendanceSection").classList.remove("hidden");
+      try {
+        const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc")));
+        const limite = new Date(); limite.setDate(limite.getDate() - 30);
+        const compteur = {}, jours = new Set();
+        snap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (!data.timestamp?.toDate) return;
+          const dt = data.timestamp.toDate();
+          if (dt < limite) return;
+          jours.add(`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`);
+          (data.rapport2 || []).forEach(r => { const k = String(r).trim(); compteur[k] = (compteur[k] || 0) + 1; });
+        });
+        const nbJours = jours.size || 1;
+        const classement = Object.entries(compteur).map(([route, j]) => ({ route, jours: j, pct: ((j / nbJours) * 100).toFixed(1) })).sort((a, b) => b.jours - a.jours);
+        tbody.innerHTML = classement.length === 0 ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Aucun historique disponible.</td></tr>` : classement.map((it, idx) => {
+          const col = it.jours >= 20 ? "color:#fca5a5;font-weight:700;" : it.jours >= 10 ? "color:#fcd34d;font-weight:700;" : "";
+          return `<tr><td>${idx+1}</td><td style="${col}">${it.route}</td><td style="${col}">${it.jours}</td><td>${it.pct}%</td></tr>`;
+        }).join("");
+      } catch (err) { tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--red);padding:16px;">Erreur analyse.</td></tr>`; }
+    });
+    document.getElementById("btnFermerTendance").addEventListener("click", () => document.getElementById("tendanceSection").classList.add("hidden"));
+
+    /* ---------------- INITIALISATION ---------------- */
+    document.addEventListener("DOMContentLoaded", async () => {
+      reinitialiserFormulaireDVDR();
+      await chargerToutesLesDonnees();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("docId")) {
+        const d = tousLesDossiers.find(x => x.id === params.get("docId").trim());
+        if (d) { remplirFormulaireDVDR(d.id, d); activerOnglet("tab-dvdr"); }
+      } else if (params.get("camion")) {
+        await traiterScanCamion(params.get("camion"));
+      }
+    });
+  </script>
+
+  <!-- DICTÉE VOCALE WEB SPEECH API (fr-CA) -->
+  <script>
+    function activerDictee(idElement, bouton) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        document.getElementById("toast-msg").innerText = "Dictée vocale non supportée sur ce navigateur (utilisez Chrome).";
+        const t = document.getElementById("toast"); t.className = "toast error no-print"; t.classList.remove("hidden");
+        setTimeout(() => t.classList.add("hidden"), 4000);
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "fr-CA"; recognition.interimResults = false;
+      const champ = document.getElementById(idElement);
+      recognition.onstart = () => { bouton.style.color = "#dc2626"; };
+      recognition.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        champ.value = champ.value.trim() === "" ? txt : `${champ.value} ${txt}`;
+        champ.dispatchEvent(new Event("input"));
+      };
+      recognition.onend = () => { bouton.style.color = ""; };
+      recognition.start();
+    }
+  </script>
+</body>
+</html>
