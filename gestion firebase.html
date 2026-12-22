@@ -3,10 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PostesST - Gestionnaire & Purge Firebase</title>
-  
-  <!-- Feuille de style personnalisée -->
-  <link rel="stylesheet" href="style5.css">
+  <title>Postes & PosteSST - Gestionnaire & Purge Firebase</title>
 
   <!-- Google Fonts & Font Awesome Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,16 +12,16 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <style>
-    /* Styles complémentaires pour mise en page fluide */
     :root {
       --bg-dark: #0B0F17;
-      --card-bg: rgba(17, 24, 39, 0.85);
-      --border-color: rgba(255, 255, 255, 0.08);
+      --card-bg: rgba(17, 24, 39, 0.88);
+      --border-color: rgba(255, 255, 255, 0.09);
       --rose-primary: #e11d48;
       --rose-hover: #f43f5e;
       --emerald-accent: #10b981;
       --amber-accent: #f59e0b;
       --sky-accent: #0284c7;
+      --violet-accent: #8b5cf6;
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
     }
@@ -40,7 +37,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       width: 100%;
     }
@@ -138,13 +135,13 @@
       backdrop-filter: blur(12px);
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
       margin-bottom: 20px;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .form-label {
@@ -181,11 +178,11 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin: 20px 0;
+      margin: 18px 0;
     }
 
     .metric-card {
-      background: rgba(3, 7, 18, 0.6);
+      background: rgba(3, 7, 18, 0.65);
       border: 1px solid var(--border-color);
       padding: 12px;
       border-radius: 10px;
@@ -205,7 +202,7 @@
 
     .btn {
       width: 100%;
-      padding: 12px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: none;
       font-weight: 600;
@@ -246,19 +243,29 @@
     }
 
     .btn-emerald {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+      border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
     .btn-emerald:hover {
-      background: rgba(16, 185, 129, 0.25);
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-sky {
+      background: rgba(2, 132, 199, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(2, 132, 199, 0.38);
+    }
+
+    .btn-sky:hover {
+      background: rgba(2, 132, 199, 0.3);
     }
 
     .doc-list {
-      max-height: 220px;
+      max-height: 260px;
       overflow-y: auto;
-      background: rgba(3, 7, 18, 0.6);
+      background: rgba(3, 7, 18, 0.65);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 8px;
@@ -267,13 +274,62 @@
     .doc-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
       background: #111827;
       border: 1px solid var(--border-color);
       border-radius: 8px;
       margin-bottom: 6px;
       font-size: 12px;
+    }
+
+    .doc-fields-preview {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .field-pill {
+      font-size: 10px;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #d1d5db;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .custom-field-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.3fr 0.8fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .btn-icon-remove {
+      background: rgba(225, 29, 72, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(225, 29, 72, 0.3);
+      border-radius: 8px;
+      padding: 9px 11px;
+      cursor: pointer;
+    }
+
+    .btn-icon-remove:hover {
+      background: rgba(225, 29, 72, 0.3);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      margin-bottom: 12px;
     }
 
     .terminal-console {
@@ -303,10 +359,10 @@
       background: #111827;
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      max-width: 420px;
+      max-width: 440px;
       width: 100%;
       padding: 24px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
     }
 
     .hidden {
@@ -325,9 +381,9 @@
         </div>
         <div>
           <h1 style="margin: 0; font-size: 20px; font-weight: 700;">
-            PostesST <span class="brand-badge">Firebase Manager</span>
+            Postes & PosteSST <span class="brand-badge">Firebase Manager</span>
           </h1>
-          <span style="font-size: 12px; color: var(--text-muted);">Purge & Gestion des Collections Firestore</span>
+          <span style="font-size: 12px; color: var(--text-muted);">Gestionnaire, Superviseurs, Champs Dynamiques & Purge</span>
         </div>
       </div>
 
@@ -337,8 +393,8 @@
           <i class="fa-solid fa-database" style="color: var(--rose-primary); margin-right: 6px;"></i>
           <span style="color: var(--text-muted);">Projet:</span>
           <select id="projectSelect" style="background: transparent; color: #fff; border: none; font-weight: 600; cursor: pointer;">
-            <option value="postesst" style="background: #111827;">postesst</option>
-            <option value="postes-26884" style="background: #111827;">postes-26884 (postes)</option>
+            <option value="postesst" style="background: #111827;">PosteSST (postesst)</option>
+            <option value="postes-26884" style="background: #111827;">Postes (postes-26884)</option>
           </select>
         </div>
 
@@ -363,10 +419,10 @@
 
     <!-- Grille Principale -->
     <main class="grid-layout">
-      
-      <!-- Colonne Gauche : Filtres & Actions -->
+
+      <!-- Colonne Gauche : Filtres, Superviseurs & Actions -->
       <section>
-        
+
         <div class="glass-panel">
           <h2 style="font-size: 16px; margin-top: 0; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-filter" style="color: var(--rose-primary);"></i>
@@ -377,9 +433,7 @@
             <label class="form-label" for="collectionSelect">
               <i class="fa-solid fa-layer-group" style="margin-right: 4px;"></i> 1. Choisir la Collection Firestore
             </label>
-            <select id="collectionSelect" class="form-select">
-              <!-- Rempli dynamiquement selon la base de données sélectionnée -->
-            </select>
+            <select id="collectionSelect" class="form-select"></select>
             <input type="text" id="customCollectionInput" class="form-input hidden" placeholder="Nom exact de la collection..." style="margin-top: 8px;">
           </div>
 
@@ -392,7 +446,6 @@
             </select>
           </div>
 
-          <!-- Plage de Dates (Masqué par défaut) -->
           <div id="dateRangeContainer" class="form-group hidden">
             <div class="flex-row-gap">
               <div style="flex: 1;">
@@ -406,13 +459,11 @@
             </div>
           </div>
 
-          <!-- Mot-clé -->
           <div class="form-group">
             <label class="form-label">3. Mot-clé dans la fiche</label>
-            <input type="text" id="keywordInput" class="form-input" placeholder="Ex: urgent, technicien, inspection, 205...">
+            <input type="text" id="keywordInput" class="form-input" placeholder="Ex: courriel, Aero 2, urgent, 205...">
           </div>
 
-          <!-- Statistiques -->
           <div class="metrics-grid">
             <div class="metric-card">
               <span class="metric-title">Fiches en base</span>
@@ -424,7 +475,6 @@
             </div>
           </div>
 
-          <!-- Boutons d'action -->
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <button id="btnScan" class="btn btn-secondary">
               <i class="fa-solid fa-rotate" style="color: var(--sky-accent);"></i>
@@ -438,44 +488,123 @@
           </div>
         </div>
 
-        <!-- Simulation -->
+        <!-- Outil Ajout Superviseur -->
         <div class="glass-panel">
-          <h3 style="font-size: 14px; margin-top: 0; margin-bottom: 8px;">
-            <i class="fa-solid fa-vial" style="color: var(--amber-accent); margin-right: 6px;"></i>
-            Outil de Simulation
+          <h3 style="font-size: 15px; margin-top: 0; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-user-plus" style="color: var(--sky-accent);"></i>
+            Ajouter un Superviseur
           </h3>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
-            Injecte des données de test dans la collection active pour tester vos critères de filtre.
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 0; margin-bottom: 14px;">
+            Enregistre un superviseur dans la collection <code id="supervisorTargetColLabel">superviseurs</code> du projet actif.
           </p>
-          <button id="btnCreateTest" class="btn btn-emerald">
-            <i class="fa-solid fa-plus"></i>
-            <span>Injecter des fiches de test</span>
-          </button>
+
+          <form id="formAddSupervisor">
+            <div class="form-group">
+              <label class="form-label" for="supEmail">Adresse courriel *</label>
+              <input type="email" id="supEmail" required class="form-input" placeholder="prenom.nom@canadapost.ca">
+            </div>
+
+            <div class="flex-row-gap form-group">
+              <div style="flex: 1;">
+                <label class="form-label" for="supName">Nom complet</label>
+                <input type="text" id="supName" class="form-input" placeholder="Ex: Martin Lefebvre">
+              </div>
+              <div style="flex: 1;">
+                <label class="form-label" for="supModule">Module / Rôle</label>
+                <input type="text" id="supModule" class="form-input" placeholder="Ex: Facteur Aero 2">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="supTargetCollection">Collection cible</label>
+              <select id="supTargetCollection" class="form-select">
+                <option value="superviseurs">superviseurs (Recommandé)</option>
+                <option value="employes">employes</option>
+                <option value="__active__">Collection active sélectionnée</option>
+              </select>
+            </div>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="supAuthorizeSession" checked>
+              <span>Autoriser ce courriel dans la session active (PosteSST)</span>
+            </label>
+
+            <!-- Nouveaux champs dynamiques pour le superviseur -->
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span class="form-label" style="margin: 0;">Nouveaux champs personnalisés</span>
+                <button type="button" id="btnAddSupField" class="btn btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11px;">
+                  <i class="fa-solid fa-plus"></i> Champ
+                </button>
+              </div>
+              <div id="supExtraFieldsContainer"></div>
+            </div>
+
+            <button type="submit" id="btnSaveSupervisor" class="btn btn-sky">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Enregistrer le superviseur</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Outil Ajout Fiche / Champs Dynamiques dans la Collection Active -->
+        <div class="glass-panel">
+          <h3 style="font-size: 15px; margin-top: 0; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-table-cells-large" style="color: var(--emerald-accent);"></i>
+            Ajouter une Fiche & Nouveaux Champs
+          </h3>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 0; margin-bottom: 12px;">
+            Insère un document dans la collection active avec vos champs personnalisés (texte, nombre, booléen, date).
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="docTitleInput">Titre / Identifiant (optionnel)</label>
+            <input type="text" id="docTitleInput" class="form-input" placeholder="Ex: Observation SST #12">
+          </div>
+
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span class="form-label" style="margin: 0;">Champs dynamiques</span>
+              <button type="button" id="btnAddDocField" class="btn btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11px;">
+                <i class="fa-solid fa-plus"></i> Ajouter un champ
+              </button>
+            </div>
+            <div id="docExtraFieldsContainer"></div>
+          </div>
+
+          <div class="flex-row-gap">
+            <button type="button" id="btnCreateCustomDoc" class="btn btn-emerald">
+              <i class="fa-solid fa-file-circle-plus"></i>
+              <span>Créer la fiche</span>
+            </button>
+            <button type="button" id="btnCreateTest" class="btn btn-secondary" style="width: auto;">
+              <i class="fa-solid fa-vial" style="color: var(--amber-accent);"></i>
+              <span>Seed test</span>
+            </button>
+          </div>
         </div>
 
       </section>
 
       <!-- Colonne Droite : Aperçu & Terminal -->
       <section>
-        
-        <!-- Liste de prévisualisation -->
+
         <div class="glass-panel">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 style="font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
               <i class="fa-solid fa-list-check" style="color: var(--sky-accent);"></i>
               Fiches ciblées
             </h2>
-            <span id="previewBadge" style="font-size: 11px; font-family: monospace; padding: 2px 8px; background: #1f2937; border-radius: 12px;">0 élément(s)</span>
+            <span id="previewBadge" style="font-size: 11px; font-family: monospace; padding: 2px 8px; background: #1f2937; border-radius: 12px;">0 fiche(s)</span>
           </div>
 
           <div id="docListContainer" class="doc-list">
             <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; font-style: italic;">
-              Cliquez sur "Analyser la collection" pour faire la recherche.
+              Cliquez sur "Analyser la collection" pour lancer la recherche.
             </div>
           </div>
         </div>
 
-        <!-- Console Terminal -->
         <div class="glass-panel">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <span style="font-size: 12px; font-family: monospace; color: var(--text-muted);">
@@ -486,19 +615,18 @@
             </button>
           </div>
 
-          <div id="logConsole" class="terminal-console">
-          </div>
+          <div id="logConsole" class="terminal-console"></div>
         </div>
 
       </section>
     </main>
   </div>
 
-  <!-- Modal de Connexion Superviseur (pour postesst) -->
+  <!-- Modal Connexion PosteSST -->
   <div id="loginModal" class="modal-overlay">
     <div class="modal-card">
       <div style="text-align: center; margin-bottom: 20px;">
-        <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(2, 132, 199, 0.1); border: 1px solid rgba(2, 132, 199, 0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
+        <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(2, 132, 199, 0.12); border: 1px solid rgba(2, 132, 199, 0.35); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
           <i class="fa-solid fa-user-shield" style="font-size: 20px; color: var(--sky-accent);"></i>
         </div>
         <h3 style="margin: 0; font-size: 18px; color: #fff;">Connexion Superviseur</h3>
@@ -515,7 +643,7 @@
           <input type="password" id="passwordConnexion" required placeholder="••••••••" class="form-input">
         </div>
 
-        <div id="loginErrorMsg" class="hidden" style="background: rgba(225, 29, 72, 0.1); border: 1px solid rgba(225, 29, 72, 0.2); color: #fda4af; padding: 8px; border-radius: 8px; font-size: 12px; text-align: center; margin-bottom: 12px;">
+        <div id="loginErrorMsg" class="hidden" style="background: rgba(225, 29, 72, 0.1); border: 1px solid rgba(225, 29, 72, 0.25); color: #fda4af; padding: 8px; border-radius: 8px; font-size: 12px; text-align: center; margin-bottom: 12px;">
           Identifiants incorrects ou accès non autorisé.
         </div>
 
@@ -527,7 +655,7 @@
     </div>
   </div>
 
-  <!-- Modal de Confirmation de Suppression -->
+  <!-- Modal Confirmation Suppression -->
   <div id="confirmModal" class="modal-overlay">
     <div class="modal-card">
       <div style="text-align: center; margin-bottom: 16px;">
@@ -553,27 +681,25 @@
     </div>
   </div>
 
-  <!-- Firebase JavaScript Module -->
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { 
-      getFirestore, 
-      collection, 
-      getDocs, 
-      deleteDoc, 
-      doc, 
-      addDoc, 
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      addDoc,
       Timestamp,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import { 
-      getAuth, 
+    import {
+      getAuth,
       signInWithEmailAndPassword,
       signOut,
-      onAuthStateChanged 
+      onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-    // Firebase Configurations pour les 2 projets
+    // Configurations Firebase (PosteSST & Postes)
     const configs = {
       "postesst": {
         apiKey: "AIzaSyBksqM25AZOEPLmaOcbOHjORx78sGyGicc",
@@ -594,28 +720,31 @@
       }
     };
 
-    // Dictionnaire complet des collections par base de données
+    // Collections par projet
     const collectionsParProjet = {
       "postesst": [
         { value: "interventions", label: "interventions (Fiches Interventions SST)" },
-        { value: "employes", label: "employes (Gestion de la liste du personnel SST)" },
-        { value: "rapports", label: "rapports (Anomalies, Problèmes & Secourisme)" },
-        { value: "incidents", label: "incidents (Fiches d'incidents / Prévention)" },
-        { value: "audits", label: "audits (Audits de sécurité dépôt)" },
+        { value: "superviseurs", label: "superviseurs (Liste & courriels superviseurs)" },
+        { value: "employes", label: "employes (Personnel SST)" },
+        { value: "rapports", label: "rapports (Anomalies & Secourisme)" },
+        { value: "incidents", label: "incidents (Incidents / Prévention)" },
+        { value: "audits", label: "audits (Audits de sécurité)" },
         { value: "custom", label: "+ Saisir une collection personnalisée..." }
       ],
       "postes-26884": [
-        { value: "roulement", label: "roulement (Plan de roulement & Consignation)" },
-        { value: "vehicules", label: "vehicules (Assignation & Flotte camions)" },
-        { value: "anomalies", label: "anomalies (Suivi des anomalies de livraison)" },
-        { value: "tournees", label: "tournees (Double utilisation & Parcours)" },
-        { value: "superviseurs", label: "superviseurs (Planning & Gardes de supervision)" },
-        { value: "declarations", label: "declarations (Déclarations de temps / activités)" },
+        { value: "superviseurs", label: "superviseurs (Superviseurs & courriels)" },
+        { value: "roulement", label: "roulement (Plan de roulement)" },
+        { value: "vehicules", label: "vehicules (Flotte camions)" },
+        { value: "anomalies", label: "anomalies (Suivi anomalies)" },
+        { value: "tournees", label: "tournees (Parcours & utilisation)" },
+        { value: "declarations", label: "declarations (Déclarations temps)" },
+        { value: "directoires", label: "directoires (Répertoires / LC)" },
+        { value: "tachesup", label: "tachesup (Tâches supervision)" },
         { value: "custom", label: "+ Saisir une collection personnalisée..." }
       ]
     };
 
-    // Liste des courriels autorisés pour le projet 'postesst'
+    // Courriels autorisés pour PosteSST (modifiable dynamiquement via l'outil superviseur)
     const utilisateursAutorises = [
       "sandra.dostie@canadapost.ca",
       "caroline.gauthier@canadapost.ca",
@@ -628,8 +757,10 @@
     let currentProjectKey = "postesst";
     let currentUser = null;
     let unsubscribeAuth = null;
+    let targetDocs = [];
+    let allCollectionDocs = [];
 
-    // Éléments DOM
+    // DOM
     const projectSelect = document.getElementById('projectSelect');
     const collectionSelect = document.getElementById('collectionSelect');
     const customCollectionInput = document.getElementById('customCollectionInput');
@@ -643,8 +774,8 @@
     const statusText = document.getElementById('statusText');
     const btnAuthToggle = document.getElementById('btnAuthToggle');
     const userEmailDisplay = document.getElementById('userEmailDisplay');
-
     const currentDateDisplay = document.getElementById('currentDateDisplay');
+
     const totalDocsCount = document.getElementById('totalDocsCount');
     const targetDocsCount = document.getElementById('targetDocsCount');
     const btnScan = document.getElementById('btnScan');
@@ -654,6 +785,23 @@
     const logConsole = document.getElementById('logConsole');
     const docListContainer = document.getElementById('docListContainer');
     const previewBadge = document.getElementById('previewBadge');
+
+    // Superviseur DOM
+    const formAddSupervisor = document.getElementById('formAddSupervisor');
+    const supEmail = document.getElementById('supEmail');
+    const supName = document.getElementById('supName');
+    const supModule = document.getElementById('supModule');
+    const supTargetCollection = document.getElementById('supTargetCollection');
+    const supAuthorizeSession = document.getElementById('supAuthorizeSession');
+    const supervisorTargetColLabel = document.getElementById('supervisorTargetColLabel');
+    const btnAddSupField = document.getElementById('btnAddSupField');
+    const supExtraFieldsContainer = document.getElementById('supExtraFieldsContainer');
+
+    // Fiche dynamique DOM
+    const docTitleInput = document.getElementById('docTitleInput');
+    const btnAddDocField = document.getElementById('btnAddDocField');
+    const docExtraFieldsContainer = document.getElementById('docExtraFieldsContainer');
+    const btnCreateCustomDoc = document.getElementById('btnCreateCustomDoc');
 
     // Modals
     const loginModal = document.getElementById('loginModal');
@@ -672,87 +820,103 @@
     const btnCancelModal = document.getElementById('btnCancelModal');
     const btnConfirmDelete = document.getElementById('btnConfirmDelete');
 
-    let targetDocs = [];
-    let allCollectionDocs = [];
-
     const todayObj = new Date();
     const todayISO = todayObj.toISOString().split('T')[0];
-    
     startDateInput.value = todayISO;
     endDateInput.value = todayISO;
+    currentDateDisplay.textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(todayObj);
 
-    const dateFormatter = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' });
-    currentDateDisplay.textContent = dateFormatter.format(todayObj);
+    function escapeHTML(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-    // Mise à jour dynamique du menu déroulant des collections selon le projet
+    function log(message, type = 'info') {
+      const timeStr = new Date().toLocaleTimeString('fr-FR');
+      const icons = {
+        success: ['fa-circle-check', '#34d399'],
+        warn: ['fa-triangle-exclamation', '#fbbf24'],
+        error: ['fa-circle-xmark', '#f87171'],
+        action: ['fa-bolt', '#c084fc'],
+        info: ['fa-info-circle', '#38bdf8']
+      };
+      const [icon, color] = icons[type] || icons.info;
+      const line = document.createElement('div');
+      line.style.marginBottom = '4px';
+      line.innerHTML = `<span style="color:#6b7280;">[${timeStr}]</span> <i class="fa-solid ${icon}" style="color:${color}; margin:0 4px;"></i> <span>${escapeHTML(message)}</span>`;
+      logConsole.appendChild(line);
+      logConsole.scrollTop = logConsole.scrollHeight;
+    }
+
+    function getActiveCollectionName() {
+      if (collectionSelect.value === 'custom') {
+        return customCollectionInput.value.trim() || 'superviseurs';
+      }
+      return collectionSelect.value;
+    }
+
     function updateCollectionDropdown(projectKey) {
-      const list = collectionsParProjet[projectKey] || collectionsParProjet["postesst"];
+      const list = collectionsParProjet[projectKey] || collectionsParProjet.postesst;
       collectionSelect.innerHTML = '';
-      
       list.forEach(item => {
         const opt = document.createElement('option');
         opt.value = item.value;
         opt.textContent = item.label;
         collectionSelect.appendChild(opt);
       });
-
-      if (collectionSelect.value === 'custom') {
-        customCollectionInput.classList.remove('hidden');
-      } else {
-        customCollectionInput.classList.add('hidden');
-      }
+      customCollectionInput.classList.toggle('hidden', collectionSelect.value !== 'custom');
+      syncSupervisorTargetLabel();
     }
 
-    // Récupération du nom actif de la collection
-    function getActiveCollectionName() {
-      if (collectionSelect.value === 'custom') {
-        return customCollectionInput.value.trim() || 'interventions';
-      }
-      return collectionSelect.value;
+    function syncSupervisorTargetLabel() {
+      const val = supTargetCollection.value;
+      supervisorTargetColLabel.textContent = val === '__active__' ? getActiveCollectionName() : val;
     }
 
-    // Logger
-    function log(message, type = 'info') {
-      const timeStr = new Date().toLocaleTimeString('fr-FR');
-      let icon = 'fa-info-circle';
-      let color = '#38bdf8';
-      
-      if (type === 'success') { icon = 'fa-circle-check'; color = '#34d399'; }
-      if (type === 'warn') { icon = 'fa-triangle-exclamation'; color = '#fbbf24'; }
-      if (type === 'error') { icon = 'fa-circle-xmark'; color = '#f87171'; }
-      if (type === 'action') { icon = 'fa-bolt'; color = '#c084fc'; }
-
-      const logLine = document.createElement('div');
-      logLine.style.marginBottom = '4px';
-      logLine.innerHTML = `<span style="color:#6b7280;">[${timeStr}]</span> <i class="fa-solid ${icon}" style="color:${color}; margin:0 4px;"></i> <span>${message}</span>`;
-
-      logConsole.appendChild(logLine);
-      logConsole.scrollTop = logConsole.scrollHeight;
+    function addDynamicFieldRow(container, defaultKey = '', defaultType = 'string') {
+      const row = document.createElement('div');
+      row.className = 'custom-field-row';
+      row.innerHTML = `
+        <input type="text" class="form-input field-key" placeholder="Nom du champ" value="${escapeHTML(defaultKey)}">
+        <input type="text" class="form-input field-val" placeholder="Valeur">
+        <select class="form-select field-type">
+          <option value="string" ${defaultType === 'string' ? 'selected' : ''}>Texte</option>
+          <option value="number" ${defaultType === 'number' ? 'selected' : ''}>Nombre</option>
+          <option value="boolean" ${defaultType === 'boolean' ? 'selected' : ''}>Booléen</option>
+          <option value="timestamp" ${defaultType === 'timestamp' ? 'selected' : ''}>Date (Now)</option>
+        </select>
+        <button type="button" class="btn-icon-remove" title="Retirer ce champ">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      `;
+      row.querySelector('.btn-icon-remove').addEventListener('click', () => row.remove());
+      container.appendChild(row);
     }
 
-    collectionSelect.addEventListener('change', () => {
-      if (collectionSelect.value === 'custom') {
-        customCollectionInput.classList.remove('hidden');
-        customCollectionInput.focus();
-      } else {
-        customCollectionInput.classList.add('hidden');
-        scanCollection();
-      }
-    });
+    function collectDynamicFields(container) {
+      const extra = {};
+      container.querySelectorAll('.custom-field-row').forEach(row => {
+        const key = row.querySelector('.field-key').value.trim();
+        const rawVal = row.querySelector('.field-val').value;
+        const type = row.querySelector('.field-type').value;
+        if (!key) return;
 
-    customCollectionInput.addEventListener('change', () => {
-      if (collectionSelect.value === 'custom') {
-        scanCollection();
-      }
-    });
-
-    dateModeSelect.addEventListener('change', () => {
-      if (dateModeSelect.value === 'range') {
-        dateRangeContainer.classList.remove('hidden');
-      } else {
-        dateRangeContainer.classList.add('hidden');
-      }
-    });
+        if (type === 'number') {
+          const num = Number(rawVal);
+          extra[key] = Number.isNaN(num) ? rawVal : num;
+        } else if (type === 'boolean') {
+          extra[key] = rawVal.trim().toLowerCase() === 'true' || rawVal.trim() === '1';
+        } else if (type === 'timestamp') {
+          extra[key] = Timestamp.now();
+        } else {
+          extra[key] = rawVal;
+        }
+      });
+      return extra;
+    }
 
     function openLoginModal() {
       loginErrorMsg.classList.add('hidden');
@@ -763,117 +927,78 @@
       loginModal.style.display = 'none';
     }
 
-    // Initialisation Firebase (postesst / postes-26884)
+    function isAuthorizedForCurrentProject() {
+      if (currentProjectKey === 'postes-26884') return true;
+      return Boolean(
+        currentUser &&
+        currentUser.email &&
+        utilisateursAutorises.includes(currentUser.email.toLowerCase().trim())
+      );
+    }
+
     async function initFirebase(projectKey) {
       currentProjectKey = projectKey;
       updateCollectionDropdown(projectKey);
-
-      log(`Initialisation du projet [${projectKey}]...`, "action");
+      log(`Initialisation du projet [${projectKey}]...`, 'action');
 
       if (unsubscribeAuth) {
         unsubscribeAuth();
         unsubscribeAuth = null;
       }
 
-      statusBadge.className = "status-badge status-disconnected";
-      statusText.textContent = "Connexion...";
+      statusBadge.className = 'status-badge status-disconnected';
+      statusText.textContent = 'Connexion...';
 
       try {
-        const existingApps = getApps();
-        const activeApp = existingApps.find(a => a.name === projectKey);
-        
-        currentApp = activeApp || initializeApp(configs[projectKey], projectKey);
+        const existingApp = getApps().find(a => a.name === projectKey);
+        currentApp = existingApp || initializeApp(configs[projectKey], projectKey);
         db = getFirestore(currentApp);
 
-        // --- MODE ROULEMENT (postes-26884 / postes) : Accès direct sans authentification requise ---
-        if (projectKey === "postes-26884") {
-          statusBadge.className = "status-badge status-connected";
+        if (projectKey === 'postes-26884') {
+          statusBadge.className = 'status-badge status-connected';
           statusText.textContent = `Accès Direct: ${projectKey}`;
-          userEmailDisplay.textContent = "Mode Roulement";
-
-          log(`Accès direct à la base [${projectKey}] configuré (identique au fichier Roulement).`, "success");
+          userEmailDisplay.textContent = 'Mode Postes';
           closeLoginModal();
+          log(`Projet Postes (${projectKey}) prêt en accès direct.`, 'success');
           await scanCollection();
           return;
         }
 
-        // --- MODE POSTESST : Authentification stricte par courriel/mot de passe ---
         auth = getAuth(currentApp);
-
         unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
           currentUser = user;
-
-          if (user && user.email && utilisateursAutorises.includes(user.email.toLowerCase().trim())) {
-            statusBadge.className = "status-badge status-connected";
+          if (isAuthorizedForCurrentProject()) {
+            statusBadge.className = 'status-badge status-connected';
             statusText.textContent = `Connecté: ${projectKey}`;
             userEmailDisplay.textContent = user.email.split('@')[0];
-
-            log(`Session autorisée pour [${user.email}] sur ${projectKey}`, "success");
             closeLoginModal();
+            log(`Session autorisée pour [${user.email}] sur ${projectKey}.`, 'success');
             await scanCollection();
-
           } else {
-            statusBadge.className = "status-badge status-disconnected";
-            statusText.textContent = "Non autorisé";
-            userEmailDisplay.textContent = "Se connecter";
-            
-            if (user && user.email) {
-              log(`Accès refusé pour [${user.email}] sur ${projectKey} : utilisateur non autorisé.`, "error");
+            statusBadge.className = 'status-badge status-disconnected';
+            statusText.textContent = 'Non autorisé';
+            userEmailDisplay.textContent = 'Se connecter';
+            if (user?.email) {
+              log(`Accès refusé pour [${user.email}] sur ${projectKey}.`, 'error');
             } else {
-              log(`Connexion requise pour accéder à [${projectKey}].`, "warn");
+              log(`Connexion requise pour [${projectKey}].`, 'warn');
             }
             openLoginModal();
           }
         });
-
       } catch (err) {
-        log(`Erreur d'initialisation : ${err.message}`, "error");
+        log(`Erreur d'initialisation : ${err.message}`, 'error');
       }
     }
-
-    // Connexion manuelle pour le projet postesst
-    formConnexionModal.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      loginErrorMsg.classList.add('hidden');
-
-      const email = emailConnexion.value.trim();
-      const password = passwordConnexion.value;
-
-      try {
-        log(`Connexion en cours (${email})...`, "action");
-        await signInWithEmailAndPassword(auth, email, password);
-        formConnexionModal.reset();
-      } catch (err) {
-        log(`Erreur de connexion : ${err.message}`, "error");
-        loginErrorMsg.classList.remove('hidden');
-      }
-    });
-
-    btnAuthToggle.addEventListener('click', async () => {
-      if (currentProjectKey === "postes-26884") {
-        log("Le projet postes-26884 est configuré en accès direct (mode Roulement).", "info");
-        return;
-      }
-
-      if (currentUser) {
-        await signOut(auth);
-        log("Déconnexion effectuée.", "info");
-      } else {
-        openLoginModal();
-      }
-    });
-
-    btnCancelLoginModal.addEventListener('click', closeLoginModal);
 
     function extractDocISODate(docData) {
       const dateVal = docData.date || docData.createdAt || docData.timestamp || docData.dateIntervention || docData.created_at;
       if (!dateVal) return null;
-
       if (typeof dateVal.toDate === 'function') return dateVal.toDate().toISOString().split('T')[0];
       if (dateVal instanceof Date) return dateVal.toISOString().split('T')[0];
       if (typeof dateVal === 'string') {
-        const matched = dateVal.match(/\d{4}-\d{2}-\d{2}/);
-        return matched ? matched[0] : dateVal;
+        const match = dateVal.match(/\d{4}-\d{2}-\d{2}/);
+        return match ? match[0] : dateVal;
       }
       return null;
     }
@@ -886,11 +1011,11 @@
     }
 
     function matchesKeyword(docData, keyword) {
-      if (!keyword || keyword.trim() === '') return true;
-      const searchKey = keyword.trim().toLowerCase();
+      if (!keyword) return true;
+      const needle = keyword.toLowerCase();
       return Object.values(docData).some(val => {
-        if (typeof val === 'string') return val.toLowerCase().includes(searchKey);
-        if (typeof val === 'object' && val !== null) return JSON.stringify(val).toLowerCase().includes(searchKey);
+        if (typeof val === 'string') return val.toLowerCase().includes(needle);
+        if (typeof val === 'object' && val !== null) return JSON.stringify(val).toLowerCase().includes(needle);
         return false;
       });
     }
@@ -898,61 +1023,45 @@
     function matchesDateFilter(docData) {
       const mode = dateModeSelect.value;
       if (mode === 'all') return true;
-
       const docISO = extractDocISODate(docData);
       if (!docISO) return false;
-
       if (mode === 'today') return docISO === todayISO;
-      if (mode === 'range') {
-        return docISO >= startDateInput.value && docISO <= endDateInput.value;
-      }
+      if (mode === 'range') return docISO >= startDateInput.value && docISO <= endDateInput.value;
       return true;
     }
 
     async function scanCollection() {
-      // Pour postesst, vérifier l'authentification
-      if (currentProjectKey === "postesst") {
-        if (!currentUser || !currentUser.email || !utilisateursAutorises.includes(currentUser.email.toLowerCase().trim())) {
-          log("Accès refusé pour postesst : Veuillez vous connecter avec un compte autorisé.", "error");
-          openLoginModal();
-          return;
-        }
+      if (!isAuthorizedForCurrentProject()) {
+        openLoginModal();
+        return;
       }
 
       const colName = getActiveCollectionName();
       const keyword = keywordInput.value.trim();
-
-      log(`Lecture de la collection '${colName}' sur [${currentProjectKey}]...`, "action");
       btnScan.disabled = true;
+      log(`Lecture de '${colName}' sur [${currentProjectKey}]...`, 'action');
 
       try {
-        const querySnapshot = await getDocs(collection(db, colName));
-        allCollectionDocs = querySnapshot.docs;
+        const snap = await getDocs(collection(db, colName));
+        allCollectionDocs = snap.docs;
         targetDocs = [];
 
-        querySnapshot.forEach((docSnap) => {
+        snap.forEach(docSnap => {
           const data = docSnap.data();
           if (matchesDateFilter(data) && matchesKeyword(data, keyword)) {
-            targetDocs.push({ id: docSnap.id, data: data });
+            targetDocs.push({ id: docSnap.id, data });
           }
         });
 
         totalDocsCount.textContent = allCollectionDocs.length;
         targetDocsCount.textContent = targetDocs.length;
         previewBadge.textContent = `${targetDocs.length} fiche(s)`;
-
-        if (targetDocs.length > 0) {
-          btnDelete.disabled = false;
-          log(`Analyse terminée : ${targetDocs.length} fiche(s) ciblée(s) dans '${colName}'.`, "warn");
-        } else {
-          btnDelete.disabled = true;
-          log(`Analyse terminée : Aucune fiche correspondante dans '${colName}'.`, "info");
-        }
+        btnDelete.disabled = targetDocs.length === 0;
 
         renderPreviewList();
-
+        log(`Analyse terminée : ${targetDocs.length}/${allCollectionDocs.length} fiche(s) ciblée(s).`, targetDocs.length ? 'warn' : 'info');
       } catch (err) {
-        log(`Erreur lors de la lecture de '${colName}' : ${err.message}`, "error");
+        log(`Erreur de lecture : ${err.message}`, 'error');
       } finally {
         btnScan.disabled = false;
       }
@@ -960,118 +1069,217 @@
 
     function renderPreviewList() {
       docListContainer.innerHTML = '';
-
       if (targetDocs.length === 0) {
         docListContainer.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px; font-style:italic;">Aucune fiche trouvée.</div>`;
         return;
       }
 
-      targetDocs.forEach((item) => {
-        const card = document.createElement('div');
-        card.className = "doc-item";
-        
-        const title = item.data.titre || item.data.nom || item.data.technicien || item.data.description || item.data.idEmploye || 'Fiche sans titre';
-        const dateFormatted = extractReadableDate(item.data);
+      targetDocs.forEach(item => {
+        const d = item.data;
+        const title = d.titre || d.nom || d.email || d.courriel || d.technicien || d.description || 'Fiche sans titre';
+        const extraKeys = Object.entries(d)
+          .filter(([k]) => !['titre', 'nom', 'email', 'courriel', 'date', 'createdAt'].includes(k))
+          .slice(0, 5)
+          .map(([k, v]) => `<span class="field-pill">${escapeHTML(k)}: ${escapeHTML(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`)
+          .join('');
 
-        card.innerHTML = `
+        const row = document.createElement('div');
+        row.className = 'doc-item';
+        row.innerHTML = `
           <div>
-            <div style="font-weight:600; color:#fff;">${title}</div>
-            <div style="font-size:10px; color:var(--text-muted); font-family:monospace;">ID: ${item.id} &bull; ${dateFormatted}</div>
+            <div style="font-weight:600; color:#fff;">${escapeHTML(title)}</div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:monospace;">ID: ${escapeHTML(item.id)} &bull; ${escapeHTML(extractReadableDate(d))}</div>
+            ${extraKeys ? `<div class="doc-fields-preview">${extraKeys}</div>` : ''}
           </div>
-          <span style="font-size:10px; padding:2px 6px; background:rgba(225,29,72,0.1); color:#fda4af; border:1px solid rgba(225,29,72,0.2); border-radius:4px;">Cible</span>
+          <span style="font-size:10px; padding:2px 6px; background:rgba(225,29,72,0.12); color:#fda4af; border:1px solid rgba(225,29,72,0.25); border-radius:4px;">Cible</span>
         `;
-        docListContainer.appendChild(card);
+        docListContainer.appendChild(row);
       });
     }
 
-    function openModal() {
-      if (currentProjectKey === "postesst" && !currentUser) return openLoginModal();
+    // Ajout d'un superviseur avec courriel + nouveaux champs
+    formAddSupervisor.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAuthorizedForCurrentProject()) {
+        openLoginModal();
+        return;
+      }
 
+      const email = supEmail.value.trim().toLowerCase();
+      const name = supName.value.trim();
+      const moduleName = supModule.value.trim();
+      const targetCol = supTargetCollection.value === '__active__'
+        ? getActiveCollectionName()
+        : supTargetCollection.value;
+
+      const extraFields = collectDynamicFields(supExtraFieldsContainer);
+
+      const payload = {
+        email,
+        courriel: email,
+        nom: name || email.split('@')[0],
+        module: moduleName || 'Non spécifié',
+        role: 'superviseur',
+        actif: true,
+        projet: currentProjectKey,
+        createdAt: Timestamp.now(),
+        ...extraFields
+      };
+
+      try {
+        const ref = await addDoc(collection(db, targetCol), payload);
+        if (supAuthorizeSession.checked && !utilisateursAutorises.includes(email)) {
+          utilisateursAutorises.push(email);
+          log(`Courriel [${email}] ajouté à la liste des superviseurs autorisés de la session.`, 'info');
+        }
+        log(`Superviseur ajouté (${ref.id}) dans '${targetCol}' [${currentProjectKey}] : ${email}`, 'success');
+        formAddSupervisor.reset();
+        supExtraFieldsContainer.innerHTML = '';
+        await scanCollection();
+      } catch (err) {
+        log(`Erreur ajout superviseur : ${err.message}`, 'error');
+      }
+    });
+
+    // Création d'une fiche personnalisée avec nouveaux champs
+    btnCreateCustomDoc.addEventListener('click', async () => {
+      if (!isAuthorizedForCurrentProject()) {
+        openLoginModal();
+        return;
+      }
+
+      const colName = getActiveCollectionName();
+      const extraFields = collectDynamicFields(docExtraFieldsContainer);
+      const title = docTitleInput.value.trim();
+
+      const payload = {
+        ...(title ? { titre: title } : {}),
+        date: Timestamp.now(),
+        createdAt: Timestamp.now(),
+        projet: currentProjectKey,
+        ...extraFields
+      };
+
+      if (Object.keys(payload).length <= 3 && !title && Object.keys(extraFields).length === 0) {
+        log('Ajoutez un titre ou au moins un champ personnalisé avant de créer la fiche.', 'warn');
+        return;
+      }
+
+      try {
+        const ref = await addDoc(collection(db, colName), payload);
+        log(`Fiche créée (${ref.id}) dans '${colName}' avec ${Object.keys(extraFields).length} champ(s) personnalisé(s).`, 'success');
+        docTitleInput.value = '';
+        docExtraFieldsContainer.innerHTML = '';
+        await scanCollection();
+      } catch (err) {
+        log(`Erreur création fiche : ${err.message}`, 'error');
+      }
+    });
+
+    btnAddSupField.addEventListener('click', () => addDynamicFieldRow(supExtraFieldsContainer));
+    btnAddDocField.addEventListener('click', () => addDynamicFieldRow(docExtraFieldsContainer));
+    supTargetCollection.addEventListener('change', syncSupervisorTargetLabel);
+
+    projectSelect.addEventListener('change', (e) => initFirebase(e.target.value));
+    collectionSelect.addEventListener('change', () => {
+      customCollectionInput.classList.toggle('hidden', collectionSelect.value !== 'custom');
+      syncSupervisorTargetLabel();
+      if (collectionSelect.value !== 'custom') scanCollection();
+    });
+    customCollectionInput.addEventListener('change', () => {
+      syncSupervisorTargetLabel();
+      scanCollection();
+    });
+    dateModeSelect.addEventListener('change', () => {
+      dateRangeContainer.classList.toggle('hidden', dateModeSelect.value !== 'range');
+    });
+
+    formConnexionModal.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginErrorMsg.classList.add('hidden');
+      try {
+        await signInWithEmailAndPassword(auth, emailConnexion.value.trim(), passwordConnexion.value);
+        formConnexionModal.reset();
+      } catch (err) {
+        loginErrorMsg.classList.remove('hidden');
+        log(`Erreur de connexion : ${err.message}`, 'error');
+      }
+    });
+
+    btnAuthToggle.addEventListener('click', async () => {
+      if (currentProjectKey === 'postes-26884') {
+        log('Le projet Postes (postes-26884) est en accès direct.', 'info');
+        return;
+      }
+      if (currentUser) {
+        await signOut(auth);
+        log('Déconnexion effectuée.', 'info');
+      } else {
+        openLoginModal();
+      }
+    });
+
+    btnCancelLoginModal.addEventListener('click', closeLoginModal);
+
+    btnScan.addEventListener('click', scanCollection);
+    btnDelete.addEventListener('click', () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
       modalDocCount.textContent = `${targetDocs.length} fiche(s)`;
       modalProject.textContent = currentProjectKey;
       modalCollection.textContent = getActiveCollectionName();
       modalDateFilter.textContent = dateModeSelect.options[dateModeSelect.selectedIndex].text;
-      modalKeywordFilter.textContent = keywordInput.value.trim() || "Aucun";
-
+      modalKeywordFilter.textContent = keywordInput.value.trim() || 'Aucun';
       confirmModal.style.display = 'flex';
-    }
+    });
 
-    function closeModal() {
+    btnCancelModal.addEventListener('click', () => { confirmModal.style.display = 'none'; });
+
+    btnConfirmDelete.addEventListener('click', async () => {
       confirmModal.style.display = 'none';
-    }
-
-    async function executeBatchDelete() {
-      closeModal();
-      if (currentProjectKey === "postesst" && !currentUser) return openLoginModal();
-      if (targetDocs.length === 0) return;
+      if (!isAuthorizedForCurrentProject() || targetDocs.length === 0) return;
 
       const colName = getActiveCollectionName();
-      log(`Suppression de ${targetDocs.length} fiche(s) dans '${colName}' sur [${currentProjectKey}]...`, "action");
-
       btnDelete.disabled = true;
       btnScan.disabled = true;
 
-      const chunkSize = 500;
       let totalDeleted = 0;
-
-      for (let i = 0; i < targetDocs.length; i += chunkSize) {
-        const chunk = targetDocs.slice(i, i + chunkSize);
+      for (let i = 0; i < targetDocs.length; i += 500) {
+        const chunk = targetDocs.slice(i, i + 500);
         try {
           const batch = writeBatch(db);
-          chunk.forEach((item) => {
-            batch.delete(doc(db, colName, item.id));
-          });
+          chunk.forEach(item => batch.delete(doc(db, colName, item.id)));
           await batch.commit();
           totalDeleted += chunk.length;
-          log(`Lot (${totalDeleted}/${targetDocs.length}) supprimé.`, "success");
+          log(`Lot supprimé (${totalDeleted}/${targetDocs.length}).`, 'success');
         } catch (err) {
-          log(`Erreur de suppression : ${err.message}`, "error");
+          log(`Erreur suppression : ${err.message}`, 'error');
         }
       }
-
-      log(`SUCCÈS : ${totalDeleted} fiche(s) effacée(s) de '${colName}'.`, "success");
       await scanCollection();
-    }
+    });
 
-    async function createTestSeed() {
-      if (currentProjectKey === "postesst" && !currentUser) return openLoginModal();
-
+    btnCreateTest.addEventListener('click', async () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
       const colName = getActiveCollectionName();
       btnCreateTest.disabled = true;
-      log(`Injection de fiches de test dans '${colName}' sur [${currentProjectKey}]...`, "action");
-
-      const seedDocs = [
-        { titre: "Fiche Test 1", date: Timestamp.now(), notes: "Test aujourd'hui" },
-        { titre: "Fiche Test 2", date: Timestamp.now(), notes: "Urgent inspection" }
-      ];
-
       try {
-        for (const data of seedDocs) {
-          await addDoc(collection(db, colName), data);
-        }
-        log(`Injection réussie dans '${colName}'.`, "success");
+        await addDoc(collection(db, colName), { titre: 'Fiche Test 1', date: Timestamp.now(), notes: 'Test aujourd’hui' });
+        await addDoc(collection(db, colName), { titre: 'Fiche Test 2', date: Timestamp.now(), notes: 'Urgent inspection' });
+        log(`Fiches de test ajoutées dans '${colName}'.`, 'success');
         await scanCollection();
       } catch (err) {
-        log(`Erreur d'injection : ${err.message}`, "error");
+        log(`Erreur seed : ${err.message}`, 'error');
       } finally {
         btnCreateTest.disabled = false;
       }
-    }
-
-    // Événements
-    projectSelect.addEventListener('change', (e) => initFirebase(e.target.value));
-    btnScan.addEventListener('click', scanCollection);
-    btnDelete.addEventListener('click', openModal);
-    btnCancelModal.addEventListener('click', closeModal);
-    btnConfirmDelete.addEventListener('click', executeBatchDelete);
-    btnCreateTest.addEventListener('click', createTestSeed);
-    btnClearLog.addEventListener('click', () => {
-      logConsole.innerHTML = '';
-      log("Console effacée.", "info");
     });
 
-    // Démarrage initial de l'application
-    initFirebase("postesst");
+    btnClearLog.addEventListener('click', () => {
+      logConsole.innerHTML = '';
+      log('Console effacée.', 'info');
+    });
+
+    initFirebase('postesst');
   </script>
 </body>
 </html>
