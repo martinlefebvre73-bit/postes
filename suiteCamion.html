@@ -337,7 +337,7 @@
       </div>
       <div class="row">
         <button id="btnExpedier" type="button" class="btn btn-blue"><i class="fa-solid fa-envelope"></i> PDF + Courriel Garage</button>
-        <button type="button" id="btnPrintDVDR" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer (1 page)</button>
+        <button id="btnPrintDVDR" type="button" class="btn btn-gold"><i class="fa-solid fa-print"></i> Imprimer (1 page)</button>
       </div>
     </div>
 
@@ -996,6 +996,7 @@
     let tousLesDossiers = [];
     let derniersFiltresHistorique = [];
     let currentDocId = null;
+    let currentPdtDocId = null;
     let html5QrCode = null;
     let dossierRetourEnCours = null;
     let dernierRapportGenere = null;
@@ -1874,6 +1875,7 @@
         const routesCasierSet = new Set(cachedCasierData.map(x => nettoyerRoute(x.Route)).filter(Boolean));
         const routesSansCamion = [];
         routesCasierSet.forEach(r => { if (!mapRoutesPdt.has(r)) routesSansCamion.push(r); });
+        currentPdtDocId = null;
         dernierRapportGenere = {
           date: dateRapportStr,
           timestamp: timestampEvent,
@@ -1902,7 +1904,8 @@
       let dateStr = dernierRapportGenere.date, ts = new Date();
       if (val) { const [a, m, j] = val.split("-"); ts = new Date(a, m - 1, j); dateStr = `${j}/${m}/${a} à ${new Date().toLocaleTimeString("fr-CA")}`; }
       try {
-        await addDoc(collection(db, "asscamion"), { date: dateStr, timestamp: ts, rapport1: dernierRapportGenere.rapport1, rapport2: trierRoutesCroissant(dernierRapportGenere.rapport2) });
+        const ref = await addDoc(collection(db, "asscamion"), { date: dateStr, timestamp: ts, rapport1: dernierRapportGenere.rapport1, rapport2: trierRoutesCroissant(dernierRapportGenere.rapport2) });
+        currentPdtDocId = ref.id;
         showToast(`Rapports enregistrés dans Firebase (${val || "aujourd'hui"}) !`);
       } catch (err) { showToast("Erreur sauvegarde Firebase : " + err.message, true); }
     });
@@ -1931,26 +1934,74 @@
       const modal = document.getElementById("modalRecuperation"), container = document.getElementById("listeSauvegardes");
       container.innerHTML = `<p style="color:var(--muted);text-align:center;padding:16px;">Chargement...</p>`;
       modal.classList.remove("hidden");
-      try {
+
+      const chargerListeSauvegardes = async () => {
         const snap = await getDocs(query(collection(db, "asscamion"), orderBy("timestamp", "desc")));
-        if (snap.empty) { container.innerHTML = `<p style="color:var(--muted);text-align:center;padding:16px;">Aucune sauvegarde trouvée.</p>`; return; }
+        if (snap.empty) {
+          container.innerHTML = `<p style="color:var(--muted);text-align:center;padding:16px;">Aucune sauvegarde trouvée.</p>`;
+          return;
+        }
         const items = [];
         snap.forEach(d => {
           const data = d.data();
-          items.push(`<div class="saved-item"><div><div style="font-weight:700;color:var(--text);">Rapport du ${data.date}</div><div style="font-size:11px;color:var(--muted);">${(data.rapport1 || []).length} entrées | ${(data.rapport2 || []).length} routes sans camion</div></div><button type="button" class="btn btn-blue btn-charger-pdt" data-id="${d.id}">Charger</button></div>`);
+          const dateLabel = String(data.date || "Date inconnue").replace(/</g, "&lt;");
+          items.push(`
+            <div class="saved-item" data-row-id="${d.id}">
+              <div>
+                <div style="font-weight:700;color:var(--text);">Rapport du ${dateLabel}</div>
+                <div style="font-size:11px;color:var(--muted);">${(data.rapport1 || []).length} entrées | ${(data.rapport2 || []).length} routes sans camion</div>
+              </div>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="btn btn-blue btn-charger-pdt" data-id="${d.id}">Charger</button>
+                <button type="button" class="btn btn-red btn-supprimer-pdt" data-id="${d.id}" data-date="${dateLabel}" title="Effacer ce rapport">
+                  <i class="fa-solid fa-trash"></i> Effacer
+                </button>
+              </div>
+            </div>
+          `);
         });
         container.innerHTML = items.join("");
+
         container.querySelectorAll(".btn-charger-pdt").forEach(b => b.addEventListener("click", async () => {
           const ds = await getDoc(doc(db, "asscamion", b.dataset.id));
           if (ds.exists()) {
+            currentPdtDocId = ds.id;
             dernierRapportGenere = ds.data();
             document.getElementById("inputRechercheActuel").value = "";
             afficherRapportsUI(dernierRapportGenere);
             modal.classList.add("hidden");
             showToast("Rapport chargé avec succès !");
-          } else { showToast("Ce rapport n'existe plus.", true); }
+          } else {
+            showToast("Ce rapport n'existe plus.", true);
+          }
         }));
-      } catch (err) { container.innerHTML = `<p style="color:var(--red);text-align:center;padding:16px;">Erreur chargement.</p>`; }
+
+        container.querySelectorAll(".btn-supprimer-pdt").forEach(b => b.addEventListener("click", async () => {
+          const docId = b.dataset.id;
+          const dateLabel = b.dataset.date || docId;
+          const ok = await demanderConfirmation(`Effacer définitivement le rapport PDT du ${dateLabel} ?`);
+          if (!ok) return;
+
+          b.disabled = true;
+          try {
+            await deleteDoc(doc(db, "asscamion", docId));
+            if (currentPdtDocId === docId) {
+              currentPdtDocId = null;
+            }
+            showToast(`Rapport du ${dateLabel} effacé.`);
+            await chargerListeSauvegardes();
+          } catch (err) {
+            b.disabled = false;
+            showToast("Erreur lors de la suppression : " + err.message, true);
+          }
+        }));
+      };
+
+      try {
+        await chargerListeSauvegardes();
+      } catch (err) {
+        container.innerHTML = `<p style="color:var(--red);text-align:center;padding:16px;">Erreur chargement.</p>`;
+      }
     });
     document.getElementById("btnFermerModalRecup").addEventListener("click", () => document.getElementById("modalRecuperation").classList.add("hidden"));
     document.getElementById("btnCloseRecupBottom").addEventListener("click", () => document.getElementById("modalRecuperation").classList.add("hidden"));
