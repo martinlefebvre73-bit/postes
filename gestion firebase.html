@@ -37,7 +37,7 @@
     }
 
     .container {
-      max-width: 1320px;
+      max-width: 1360px;
       margin: 0 auto;
       width: 100%;
     }
@@ -176,7 +176,7 @@
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
       margin: 18px 0;
     }
@@ -215,13 +215,19 @@
       transition: all 0.2s;
     }
 
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
     .btn-secondary {
       background: #1f2937;
       color: #fff;
       border: 1px solid #374151;
     }
 
-    .btn-secondary:hover {
+    .btn-secondary:hover:not(:disabled) {
       background: #374151;
     }
 
@@ -231,15 +237,8 @@
       box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
     }
 
-    .btn-danger:hover {
+    .btn-danger:hover:not(:disabled) {
       background: var(--rose-hover);
-    }
-
-    .btn-danger:disabled {
-      background: rgba(225, 29, 72, 0.2);
-      color: #6b7280;
-      cursor: not-allowed;
-      box-shadow: none;
     }
 
     .btn-emerald {
@@ -248,7 +247,7 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
-    .btn-emerald:hover {
+    .btn-emerald:hover:not(:disabled) {
       background: rgba(16, 185, 129, 0.28);
     }
 
@@ -258,12 +257,47 @@
       border: 1px solid rgba(2, 132, 199, 0.38);
     }
 
-    .btn-sky:hover {
+    .btn-sky:hover:not(:disabled) {
       background: rgba(2, 132, 199, 0.3);
     }
 
+    .btn-violet {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    .btn-violet:hover:not(:disabled) {
+      background: rgba(139, 92, 246, 0.32);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    /* Barre de sélection au-dessus des fiches ciblées */
+    .selection-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(3, 7, 18, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
     .doc-list {
-      max-height: 260px;
+      max-height: 360px;
       overflow-y: auto;
       background: rgba(3, 7, 18, 0.65);
       border: 1px solid var(--border-color);
@@ -282,6 +316,34 @@
       border-radius: 8px;
       margin-bottom: 6px;
       font-size: 12px;
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+
+    .doc-item:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .doc-item.selected {
+      border-color: rgba(2, 132, 199, 0.65);
+      background: rgba(2, 132, 199, 0.08);
+    }
+
+    .doc-item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .doc-checkbox {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--sky-accent);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .doc-fields-preview {
@@ -332,6 +394,61 @@
       margin-bottom: 12px;
     }
 
+    /* Onglets d'administration Firestore */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: #030712;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .tab-btn.active {
+      background: rgba(139, 92, 246, 0.2);
+      color: #ddd6fe;
+      border-color: rgba(139, 92, 246, 0.5);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .info-callout {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
     .terminal-console {
       background: #030712;
       border: 1px solid var(--border-color);
@@ -339,7 +456,7 @@
       padding: 12px;
       font-family: monospace;
       font-size: 11px;
-      height: 200px;
+      height: 210px;
       overflow-y: auto;
     }
 
@@ -359,7 +476,7 @@
       background: #111827;
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      max-width: 440px;
+      max-width: 460px;
       width: 100%;
       padding: 24px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
@@ -383,7 +500,7 @@
           <h1 style="margin: 0; font-size: 20px; font-weight: 700;">
             Postes & PosteSST <span class="brand-badge">Firebase Manager</span>
           </h1>
-          <span style="font-size: 12px; color: var(--text-muted);">Gestionnaire, Superviseurs, Champs Dynamiques & Purge</span>
+          <span style="font-size: 12px; color: var(--text-muted);">Gestionnaire, Transferts, Renommage, Champs en Lot & Purge</span>
         </div>
       </div>
 
@@ -420,7 +537,7 @@
     <!-- Grille Principale -->
     <main class="grid-layout">
 
-      <!-- Colonne Gauche : Filtres, Superviseurs & Actions -->
+      <!-- Colonne Gauche : Filtres, Superviseurs & Ajout Fiche -->
       <section>
 
         <div class="glass-panel">
@@ -442,7 +559,7 @@
             <select id="dateModeSelect" class="form-select">
               <option value="today">Créées Aujourd'hui uniquement</option>
               <option value="range">Plage de dates (Du / Au)</option>
-              <option value="all">Toutes les dates (Ignorer la date)</option>
+              <option value="all" selected>Toutes les dates (Ignorer la date)</option>
             </select>
           </div>
 
@@ -471,7 +588,11 @@
             </div>
             <div class="metric-card">
               <span class="metric-title">Fiches ciblées</span>
-              <span id="targetDocsCount" class="metric-value" style="color: var(--rose-primary);">--</span>
+              <span id="targetDocsCount" class="metric-value" style="color: var(--sky-accent);">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-title">Sélectionnées</span>
+              <span id="selectedDocsCount" class="metric-value" style="color: var(--rose-primary);">0</span>
             </div>
           </div>
 
@@ -483,7 +604,7 @@
 
             <button id="btnDelete" disabled class="btn btn-danger">
               <i class="fa-solid fa-dumpster-fire"></i>
-              <span>Effacer le groupe ciblé</span>
+              <span>Effacer la sélection</span>
             </button>
           </div>
         </div>
@@ -546,7 +667,7 @@
           </form>
         </div>
 
-        <!-- Outil Ajout Fiche / Champs Dynamiques dans la Collection Active -->
+        <!-- Outil Ajout Fiche / Champs Dynamiques -->
         <div class="glass-panel">
           <h3 style="font-size: 15px; margin-top: 0; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-table-cells-large" style="color: var(--emerald-accent);"></i>
@@ -585,25 +706,163 @@
 
       </section>
 
-      <!-- Colonne Droite : Aperçu & Terminal -->
+      <!-- Colonne Droite : Fiches ciblées, Actions avancées Firestore & Terminal -->
       <section>
 
+        <!-- Fenêtre des Fiches ciblées avec sélection globale / individuelle -->
         <div class="glass-panel">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px;">
             <h2 style="font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
               <i class="fa-solid fa-list-check" style="color: var(--sky-accent);"></i>
               Fiches ciblées
             </h2>
-            <span id="previewBadge" style="font-size: 11px; font-family: monospace; padding: 2px 8px; background: #1f2937; border-radius: 12px;">0 fiche(s)</span>
+            <span id="previewBadge" style="font-size: 11px; font-family: monospace; padding: 3px 10px; background: #1f2937; border-radius: 12px;">0 sélectionnée(s) / 0</span>
+          </div>
+
+          <div class="selection-toolbar">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: #e5e7eb;">
+              <input type="checkbox" id="selectAllCheckbox" class="doc-checkbox" style="margin-top: 0;">
+              <span>Tout sélectionner / Désélectionner (Global)</span>
+            </label>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="btnSelectAll" class="btn btn-secondary" style="width: auto; padding: 5px 10px; font-size: 11px;">Tout cocher</button>
+              <button type="button" id="btnSelectNone" class="btn btn-secondary" style="width: auto; padding: 5px 10px; font-size: 11px;">Aucun</button>
+            </div>
           </div>
 
           <div id="docListContainer" class="doc-list">
-            <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; font-style: italic;">
+            <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 12px; font-style: italic;">
               Cliquez sur "Analyser la collection" pour lancer la recherche.
             </div>
           </div>
         </div>
 
+        <!-- NOUVEAU : Actions Avancées Firestore -->
+        <div class="glass-panel">
+          <h2 style="font-size: 16px; margin-top: 0; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-screwdriver-wrench" style="color: var(--violet-accent);"></i>
+            Modifications de Structure & Collections Firestore
+          </h2>
+
+          <div class="tabs-nav">
+            <button type="button" class="tab-btn active" data-tab="tab-transfer">
+              <i class="fa-solid fa-right-left"></i> Renommer / Transférer
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-cross-project">
+              <i class="fa-solid fa-arrows-turn-to-dots"></i> Entre Projets
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-bulk-fields">
+              <i class="fa-solid fa-plus-square"></i> Ajouter des Champs
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-delete-col">
+              <i class="fa-solid fa-trash-can"></i> Supprimer Collection
+            </button>
+          </div>
+
+          <!-- Onglet 1 : Renommer / Transférer dans le même projet -->
+          <div id="tab-transfer" class="tab-pane active">
+            <div class="info-callout">
+              Firestore ne permet pas de renommer une collection directement. Cette opération <strong>copie</strong> les documents vers la collection cible, puis supprime les originaux si vous cochez la case ci-dessous (renommage / déplacement complet).
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="transferTargetCol">Nom de la collection de destination (existante ou nouvelle)</label>
+              <input type="text" id="transferTargetCol" class="form-input" placeholder="Ex: superviseurs_v2 ou interventions_archive">
+            </div>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="transferUseSelectedOnly" checked>
+              <span>Appliquer uniquement aux <strong>fiches cochées</strong> (sinon toute la collection active)</span>
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="transferDeleteSource">
+              <span style="color: #fda4af;">Supprimer la source après transfert (renommage / déplacement)</span>
+            </label>
+
+            <button type="button" id="btnExecuteTransfer" class="btn btn-violet">
+              <i class="fa-solid fa-right-left"></i>
+              <span>Lancer le transfert / renommage</span>
+            </button>
+          </div>
+
+          <!-- Onglet 2 : Déplacer une collection entre projets -->
+          <div id="tab-cross-project" class="tab-pane">
+            <div class="info-callout">
+              Déplace ou copie des documents du projet actif (<strong id="crossSourceProjectLabel">postesst</strong>) vers l'autre projet Firebase.
+            </div>
+
+            <div class="flex-row-gap form-group">
+              <div style="flex: 1;">
+                <label class="form-label" for="crossTargetProject">Projet de destination</label>
+                <select id="crossTargetProject" class="form-select">
+                  <option value="postes-26884">Postes (postes-26884)</option>
+                  <option value="postesst">PosteSST (postesst)</option>
+                </select>
+              </div>
+              <div style="flex: 1;">
+                <label class="form-label" for="crossTargetCol">Collection de destination</label>
+                <input type="text" id="crossTargetCol" class="form-input" placeholder="Laisser vide = même nom">
+              </div>
+            </div>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="crossUseSelectedOnly" checked>
+              <span>Appliquer uniquement aux <strong>fiches cochées</strong> (sinon toute la collection active)</span>
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="crossDeleteSource">
+              <span style="color: #fda4af;">Supprimer du projet source après copie (déplacement)</span>
+            </label>
+
+            <button type="button" id="btnExecuteCrossProject" class="btn btn-sky">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Transférer vers l'autre projet</span>
+            </button>
+          </div>
+
+          <!-- Onglet 3 : Ajouter des champs en lot -->
+          <div id="tab-bulk-fields" class="tab-pane">
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 0; margin-bottom: 12px;">
+              Ajoute ou met à jour un ou plusieurs champs sur les fiches sélectionnées (ou toute la collection) sans effacer leurs champs existants.
+            </p>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span class="form-label" style="margin: 0;">Champs à ajouter / mettre à jour</span>
+                <button type="button" id="btnAddBulkField" class="btn btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11px;">
+                  <i class="fa-solid fa-plus"></i> Ajouter un champ
+                </button>
+              </div>
+              <div id="bulkExtraFieldsContainer"></div>
+            </div>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="bulkUseSelectedOnly" checked>
+              <span>Appliquer uniquement aux <strong>fiches cochées</strong> (sinon toute la collection active)</span>
+            </label>
+
+            <button type="button" id="btnExecuteBulkFields" class="btn btn-emerald">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>Ajouter ces champs aux fiches</span>
+            </button>
+          </div>
+
+          <!-- Onglet 4 : Supprimer la collection entière -->
+          <div id="tab-delete-col" class="tab-pane">
+            <div class="info-callout" style="background: rgba(225, 29, 72, 0.1); border-color: rgba(225, 29, 72, 0.35); color: #fecdd3;">
+              <strong>Action irréversible :</strong> supprime tous les documents de la collection <strong id="deleteColTargetLabel">--</strong> sur le projet actif (même ceux masqués par vos filtres de date ou mot-clé).
+            </div>
+
+            <button type="button" id="btnDeleteWholeCollection" class="btn btn-danger">
+              <i class="fa-solid fa-trash-can"></i>
+              <span>Supprimer toute la collection active</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Console d'exécution -->
         <div class="glass-panel">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <span style="font-size: 12px; font-family: monospace; color: var(--text-muted);">
@@ -654,12 +913,12 @@
     </div>
   </div>
 
-  <!-- Modal Confirmation Suppression -->
+  <!-- Modal Confirmation Suppression (Réutilisable) -->
   <div id="confirmModal" class="modal-overlay">
     <div class="modal-card">
       <div style="text-align: center; margin-bottom: 16px;">
         <i class="fa-solid fa-triangle-exclamation" style="font-size: 32px; color: var(--rose-primary);"></i>
-        <h3 style="margin: 10px 0 4px 0; font-size: 18px; color: #fff;">Confirmer la suppression</h3>
+        <h3 id="modalTitle" style="margin: 10px 0 4px 0; font-size: 18px; color: #fff;">Confirmer la suppression</h3>
       </div>
 
       <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 16px;">
@@ -669,7 +928,7 @@
       <div style="background: #030712; padding: 12px; border-radius: 8px; font-size: 11px; font-family: monospace; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6;">
         <div>Projet : <span id="modalProject" style="color: #fff;">--</span></div>
         <div>Collection : <span id="modalCollection" style="color: var(--sky-accent);">--</span></div>
-        <div>Filtre Date : <span id="modalDateFilter" style="color: var(--amber-accent);">--</span></div>
+        <div>Portée : <span id="modalScope" style="color: var(--amber-accent);">--</span></div>
         <div>Mot-clé : <span id="modalKeywordFilter" style="color: #fff;">--</span></div>
       </div>
 
@@ -688,6 +947,7 @@
       getDocs,
       doc,
       addDoc,
+      setDoc,
       Timestamp,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -698,7 +958,6 @@
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-    // Configurations Firebase (PosteSST & Postes)
     const configs = {
       "postesst": {
         apiKey: "AIzaSyBksqM25AZOEPLmaOcbOHjORx78sGyGicc",
@@ -719,7 +978,6 @@
       }
     };
 
-    // Collections par projet
     const collectionsParProjet = {
       "postesst": [
         { value: "TDP", label: "TDP" },
@@ -759,7 +1017,6 @@
       ]
     };
 
-    // Courriels autorisés pour PosteSST (modifiable dynamiquement via l'outil superviseur)
     const utilisateursAutorises = [
       "sandra.dostie@canadapost.ca",
       "caroline.gauthier@canadapost.ca",
@@ -772,8 +1029,11 @@
     let currentProjectKey = "postesst";
     let currentUser = null;
     let unsubscribeAuth = null;
-    let targetDocs = [];
+
     let allCollectionDocs = [];
+    let targetDocs = [];
+    let selectedDocIds = new Set();
+    let deleteWholeCollectionMode = false;
 
     // DOM
     const projectSelect = document.getElementById('projectSelect');
@@ -793,6 +1053,7 @@
 
     const totalDocsCount = document.getElementById('totalDocsCount');
     const targetDocsCount = document.getElementById('targetDocsCount');
+    const selectedDocsCount = document.getElementById('selectedDocsCount');
     const btnScan = document.getElementById('btnScan');
     const btnDelete = document.getElementById('btnDelete');
     const btnCreateTest = document.getElementById('btnCreateTest');
@@ -801,7 +1062,11 @@
     const docListContainer = document.getElementById('docListContainer');
     const previewBadge = document.getElementById('previewBadge');
 
-    // Superviseur DOM
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const btnSelectAll = document.getElementById('btnSelectAll');
+    const btnSelectNone = document.getElementById('btnSelectNone');
+
+    // Superviseur
     const formAddSupervisor = document.getElementById('formAddSupervisor');
     const supEmail = document.getElementById('supEmail');
     const supName = document.getElementById('supName');
@@ -812,11 +1077,32 @@
     const btnAddSupField = document.getElementById('btnAddSupField');
     const supExtraFieldsContainer = document.getElementById('supExtraFieldsContainer');
 
-    // Fiche dynamique DOM
+    // Fiche dynamique
     const docTitleInput = document.getElementById('docTitleInput');
     const btnAddDocField = document.getElementById('btnAddDocField');
     const docExtraFieldsContainer = document.getElementById('docExtraFieldsContainer');
     const btnCreateCustomDoc = document.getElementById('btnCreateCustomDoc');
+
+    // Actions avancées Firestore
+    const transferTargetCol = document.getElementById('transferTargetCol');
+    const transferUseSelectedOnly = document.getElementById('transferUseSelectedOnly');
+    const transferDeleteSource = document.getElementById('transferDeleteSource');
+    const btnExecuteTransfer = document.getElementById('btnExecuteTransfer');
+
+    const crossSourceProjectLabel = document.getElementById('crossSourceProjectLabel');
+    const crossTargetProject = document.getElementById('crossTargetProject');
+    const crossTargetCol = document.getElementById('crossTargetCol');
+    const crossUseSelectedOnly = document.getElementById('crossUseSelectedOnly');
+    const crossDeleteSource = document.getElementById('crossDeleteSource');
+    const btnExecuteCrossProject = document.getElementById('btnExecuteCrossProject');
+
+    const btnAddBulkField = document.getElementById('btnAddBulkField');
+    const bulkExtraFieldsContainer = document.getElementById('bulkExtraFieldsContainer');
+    const bulkUseSelectedOnly = document.getElementById('bulkUseSelectedOnly');
+    const btnExecuteBulkFields = document.getElementById('btnExecuteBulkFields');
+
+    const deleteColTargetLabel = document.getElementById('deleteColTargetLabel');
+    const btnDeleteWholeCollection = document.getElementById('btnDeleteWholeCollection');
 
     // Modals
     const loginModal = document.getElementById('loginModal');
@@ -827,10 +1113,11 @@
     const btnCancelLoginModal = document.getElementById('btnCancelLoginModal');
 
     const confirmModal = document.getElementById('confirmModal');
+    const modalTitle = document.getElementById('modalTitle');
     const modalDocCount = document.getElementById('modalDocCount');
     const modalProject = document.getElementById('modalProject');
     const modalCollection = document.getElementById('modalCollection');
-    const modalDateFilter = document.getElementById('modalDateFilter');
+    const modalScope = document.getElementById('modalScope');
     const modalKeywordFilter = document.getElementById('modalKeywordFilter');
     const btnCancelModal = document.getElementById('btnCancelModal');
     const btnConfirmDelete = document.getElementById('btnConfirmDelete');
@@ -873,6 +1160,21 @@
       return collectionSelect.value;
     }
 
+    function getFirestoreForProject(projectKey) {
+      const existingApp = getApps().find(a => a.name === projectKey);
+      const appInstance = existingApp || initializeApp(configs[projectKey], projectKey);
+      return getFirestore(appInstance);
+    }
+
+    function syncLabels() {
+      const colName = getActiveCollectionName();
+      const val = supTargetCollection.value;
+      supervisorTargetColLabel.textContent = val === '__active__' ? colName : val;
+      deleteColTargetLabel.textContent = colName;
+      crossSourceProjectLabel.textContent = currentProjectKey;
+      crossTargetProject.value = currentProjectKey === 'postesst' ? 'postes-26884' : 'postesst';
+    }
+
     function updateCollectionDropdown(projectKey) {
       const list = collectionsParProjet[projectKey] || collectionsParProjet.postesst;
       collectionSelect.innerHTML = '';
@@ -883,12 +1185,32 @@
         collectionSelect.appendChild(opt);
       });
       customCollectionInput.classList.toggle('hidden', collectionSelect.value !== 'custom');
-      syncSupervisorTargetLabel();
+      syncLabels();
     }
 
-    function syncSupervisorTargetLabel() {
-      const val = supTargetCollection.value;
-      supervisorTargetColLabel.textContent = val === '__active__' ? getActiveCollectionName() : val;
+    function updateSelectionUI() {
+      const selCount = selectedDocIds.size;
+      const totTarget = targetDocs.length;
+      selectedDocsCount.textContent = selCount;
+      previewBadge.textContent = `${selCount} sélectionnée(s) / ${totTarget}`;
+      btnDelete.disabled = selCount === 0;
+      selectAllCheckbox.checked = totTarget > 0 && selCount === totTarget;
+      selectAllCheckbox.indeterminate = selCount > 0 && selCount < totTarget;
+
+      docListContainer.querySelectorAll('.doc-item').forEach(row => {
+        const id = row.dataset.docId;
+        const checked = selectedDocIds.has(id);
+        row.classList.toggle('selected', checked);
+        const cb = row.querySelector('.doc-checkbox');
+        if (cb) cb.checked = checked;
+      });
+    }
+
+    function getWorkingDocs(useSelectedOnly) {
+      if (useSelectedOnly) {
+        return targetDocs.filter(item => selectedDocIds.has(item.id));
+      }
+      return allCollectionDocs.map(snap => ({ id: snap.id, data: snap.data() }));
     }
 
     function addDynamicFieldRow(container, defaultKey = '', defaultType = 'string') {
@@ -1054,26 +1376,28 @@
       const colName = getActiveCollectionName();
       const keyword = keywordInput.value.trim();
       btnScan.disabled = true;
+      syncLabels();
       log(`Lecture de '${colName}' sur [${currentProjectKey}]...`, 'action');
 
       try {
         const snap = await getDocs(collection(db, colName));
         allCollectionDocs = snap.docs;
         targetDocs = [];
+        selectedDocIds.clear();
 
         snap.forEach(docSnap => {
           const data = docSnap.data();
           if (matchesDateFilter(data) && matchesKeyword(data, keyword)) {
             targetDocs.push({ id: docSnap.id, data });
+            selectedDocIds.add(docSnap.id); // Tout coché par défaut, ajustable à la pièce
           }
         });
 
         totalDocsCount.textContent = allCollectionDocs.length;
         targetDocsCount.textContent = targetDocs.length;
-        previewBadge.textContent = `${targetDocs.length} fiche(s)`;
-        btnDelete.disabled = targetDocs.length === 0;
 
         renderPreviewList();
+        updateSelectionUI();
         log(`Analyse terminée : ${targetDocs.length}/${allCollectionDocs.length} fiche(s) ciblée(s).`, targetDocs.length ? 'warn' : 'info');
       } catch (err) {
         log(`Erreur de lecture : ${err.message}`, 'error');
@@ -1085,7 +1409,7 @@
     function renderPreviewList() {
       docListContainer.innerHTML = '';
       if (targetDocs.length === 0) {
-        docListContainer.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px; font-style:italic;">Aucune fiche trouvée.</div>`;
+        docListContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:12px; font-style:italic;">Aucune fiche trouvée.</div>`;
         return;
       }
 
@@ -1094,30 +1418,274 @@
         const title = d.titre || d.nom || d.email || d.courriel || d.technicien || d.description || 'Fiche sans titre';
         const extraKeys = Object.entries(d)
           .filter(([k]) => !['titre', 'nom', 'email', 'courriel', 'date', 'createdAt'].includes(k))
-          .slice(0, 5)
+          .slice(0, 6)
           .map(([k, v]) => `<span class="field-pill">${escapeHTML(k)}: ${escapeHTML(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`)
           .join('');
 
+        const isChecked = selectedDocIds.has(item.id);
         const row = document.createElement('div');
-        row.className = 'doc-item';
+        row.className = `doc-item${isChecked ? ' selected' : ''}`;
+        row.dataset.docId = item.id;
         row.innerHTML = `
-          <div>
-            <div style="font-weight:600; color:#fff;">${escapeHTML(title)}</div>
-            <div style="font-size:10px; color:var(--text-muted); font-family:monospace;">ID: ${escapeHTML(item.id)} &bull; ${escapeHTML(extractReadableDate(d))}</div>
-            ${extraKeys ? `<div class="doc-fields-preview">${extraKeys}</div>` : ''}
+          <div class="doc-item-left">
+            <input type="checkbox" class="doc-checkbox" ${isChecked ? 'checked' : ''}>
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight:600; color:#fff; word-break: break-word;">${escapeHTML(title)}</div>
+              <div style="font-size:10px; color:var(--text-muted); font-family:monospace;">ID: ${escapeHTML(item.id)} &bull; ${escapeHTML(extractReadableDate(d))}</div>
+              ${extraKeys ? `<div class="doc-fields-preview">${extraKeys}</div>` : ''}
+            </div>
           </div>
-          <span style="font-size:10px; padding:2px 6px; background:rgba(225,29,72,0.12); color:#fda4af; border:1px solid rgba(225,29,72,0.25); border-radius:4px;">Cible</span>
+          <span style="font-size:10px; padding:2px 6px; background:rgba(2,132,199,0.14); color:#7dd3fc; border:1px solid rgba(2,132,199,0.3); border-radius:4px; flex-shrink:0;">Cible</span>
         `;
+
+        const cb = row.querySelector('.doc-checkbox');
+        row.addEventListener('click', (e) => {
+          if (e.target !== cb) cb.checked = !cb.checked;
+          if (cb.checked) selectedDocIds.add(item.id);
+          else selectedDocIds.delete(item.id);
+          updateSelectionUI();
+        });
+
         docListContainer.appendChild(row);
       });
     }
 
-    formAddSupervisor.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!isAuthorizedForCurrentProject()) {
-        openLoginModal();
+    // Sélection globale / individuelle
+    selectAllCheckbox.addEventListener('change', () => {
+      if (selectAllCheckbox.checked) {
+        targetDocs.forEach(item => selectedDocIds.add(item.id));
+      } else {
+        selectedDocIds.clear();
+      }
+      updateSelectionUI();
+    });
+
+    btnSelectAll.addEventListener('click', () => {
+      targetDocs.forEach(item => selectedDocIds.add(item.id));
+      updateSelectionUI();
+    });
+
+    btnSelectNone.addEventListener('click', () => {
+      selectedDocIds.clear();
+      updateSelectionUI();
+    });
+
+    // Onglets
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Action 1 : Renommer / Transférer dans le même projet
+    btnExecuteTransfer.addEventListener('click', async () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
+      const sourceCol = getActiveCollectionName();
+      const destCol = transferTargetCol.value.trim();
+      if (!destCol) {
+        log('Indiquez un nom de collection de destination.', 'warn');
         return;
       }
+      if (destCol === sourceCol) {
+        log('La collection de destination doit être différente de la source.', 'warn');
+        return;
+      }
+
+      const docsToProcess = getWorkingDocs(transferUseSelectedOnly.checked);
+      if (docsToProcess.length === 0) {
+        log('Aucune fiche sélectionnée à transférer.', 'warn');
+        return;
+      }
+
+      btnExecuteTransfer.disabled = true;
+      const deleteSource = transferDeleteSource.checked;
+      log(`Transfert de ${docsToProcess.length} fiche(s) : '${sourceCol}' → '${destCol}' (${deleteSource ? 'déplacement/renommage' : 'copie'})...`, 'action');
+
+      try {
+        let count = 0;
+        for (let i = 0; i < docsToProcess.length; i += 250) {
+          const chunk = docsToProcess.slice(i, i + 250);
+          const batch = writeBatch(db);
+          chunk.forEach(item => {
+            batch.set(doc(db, destCol, item.id), item.data);
+            if (deleteSource) {
+              batch.delete(doc(db, sourceCol, item.id));
+            }
+          });
+          await batch.commit();
+          count += chunk.length;
+        }
+        log(`Opération terminée : ${count} fiche(s) ${deleteSource ? 'déplacée(s)' : 'copiée(s)'} vers '${destCol}'.`, 'success');
+        await scanCollection();
+      } catch (err) {
+        log(`Erreur transfert/renommage : ${err.message}`, 'error');
+      } finally {
+        btnExecuteTransfer.disabled = false;
+      }
+    });
+
+    // Action 2 : Déplacer / Copier entre projets
+    btnExecuteCrossProject.addEventListener('click', async () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
+      const sourceCol = getActiveCollectionName();
+      const targetProj = crossTargetProject.value;
+      const destCol = crossTargetCol.value.trim() || sourceCol;
+
+      if (targetProj === currentProjectKey) {
+        log('Sélectionnez un projet de destination différent du projet actif.', 'warn');
+        return;
+      }
+
+      const docsToProcess = getWorkingDocs(crossUseSelectedOnly.checked);
+      if (docsToProcess.length === 0) {
+        log('Aucune fiche sélectionnée pour le transfert inter-projets.', 'warn');
+        return;
+      }
+
+      btnExecuteCrossProject.disabled = true;
+      const deleteSource = crossDeleteSource.checked;
+      log(`Transfert inter-projets : ${docsToProcess.length} fiche(s) de [${currentProjectKey}/${sourceCol}] → [${targetProj}/${destCol}]...`, 'action');
+
+      try {
+        const destDb = getFirestoreForProject(targetProj);
+        let count = 0;
+        for (let i = 0; i < docsToProcess.length; i += 250) {
+          const chunk = docsToProcess.slice(i, i + 250);
+          const destBatch = writeBatch(destDb);
+          chunk.forEach(item => {
+            destBatch.set(doc(destDb, destCol, item.id), item.data);
+          });
+          await destBatch.commit();
+
+          if (deleteSource) {
+            const srcBatch = writeBatch(db);
+            chunk.forEach(item => srcBatch.delete(doc(db, sourceCol, item.id)));
+            await srcBatch.commit();
+          }
+          count += chunk.length;
+        }
+        log(`Transfert inter-projets réussi : ${count} fiche(s) ${deleteSource ? 'déplacée(s)' : 'copiée(s)'} vers [${targetProj}/${destCol}].`, 'success');
+        if (deleteSource) await scanCollection();
+      } catch (err) {
+        log(`Erreur transfert inter-projets : ${err.message}`, 'error');
+      } finally {
+        btnExecuteCrossProject.disabled = false;
+      }
+    });
+
+    // Action 3 : Ajouter des champs en lot
+    btnExecuteBulkFields.addEventListener('click', async () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
+      const extraFields = collectDynamicFields(bulkExtraFieldsContainer);
+      if (Object.keys(extraFields).length === 0) {
+        log('Ajoutez au moins un champ personnalisé avec un nom.', 'warn');
+        return;
+      }
+
+      const docsToProcess = getWorkingDocs(bulkUseSelectedOnly.checked);
+      if (docsToProcess.length === 0) {
+        log('Aucune fiche sélectionnée pour la mise à jour.', 'warn');
+        return;
+      }
+
+      const colName = getActiveCollectionName();
+      btnExecuteBulkFields.disabled = true;
+      log(`Ajout de ${Object.keys(extraFields).length} champ(s) sur ${docsToProcess.length} fiche(s) de '${colName}'...`, 'action');
+
+      try {
+        let count = 0;
+        for (let i = 0; i < docsToProcess.length; i += 400) {
+          const chunk = docsToProcess.slice(i, i + 400);
+          const batch = writeBatch(db);
+          chunk.forEach(item => {
+            batch.set(doc(db, colName, item.id), extraFields, { merge: true });
+          });
+          await batch.commit();
+          count += chunk.length;
+        }
+        log(`Champs ajoutés avec succès sur ${count} fiche(s).`, 'success');
+        bulkExtraFieldsContainer.innerHTML = '';
+        await scanCollection();
+      } catch (err) {
+        log(`Erreur ajout de champs en lot : ${err.message}`, 'error');
+      } finally {
+        btnExecuteBulkFields.disabled = false;
+      }
+    });
+
+    // Action 4 : Supprimer toute la collection active
+    btnDeleteWholeCollection.addEventListener('click', () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
+      if (allCollectionDocs.length === 0) {
+        log('La collection active est déjà vide (ou non analysée).', 'warn');
+        return;
+      }
+      deleteWholeCollectionMode = true;
+      modalTitle.textContent = 'Supprimer toute la collection ?';
+      modalDocCount.textContent = `${allCollectionDocs.length} fiche(s)`;
+      modalProject.textContent = currentProjectKey;
+      modalCollection.textContent = getActiveCollectionName();
+      modalScope.textContent = 'COLLECTION ENTIÈRE (ignore les filtres)';
+      modalKeywordFilter.textContent = 'Tous les documents';
+      confirmModal.style.display = 'flex';
+    });
+
+    // Suppression de la sélection ciblée
+    btnDelete.addEventListener('click', () => {
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
+      const selCount = selectedDocIds.size;
+      if (selCount === 0) return;
+      deleteWholeCollectionMode = false;
+      modalTitle.textContent = 'Confirmer la suppression';
+      modalDocCount.textContent = `${selCount} fiche(s)`;
+      modalProject.textContent = currentProjectKey;
+      modalCollection.textContent = getActiveCollectionName();
+      modalScope.textContent = 'Sélection cochée';
+      modalKeywordFilter.textContent = keywordInput.value.trim() || 'Aucun';
+      confirmModal.style.display = 'flex';
+    });
+
+    btnCancelModal.addEventListener('click', () => {
+      confirmModal.style.display = 'none';
+    });
+
+    btnConfirmDelete.addEventListener('click', async () => {
+      confirmModal.style.display = 'none';
+      if (!isAuthorizedForCurrentProject()) return;
+
+      const colName = getActiveCollectionName();
+      const docsToDelete = deleteWholeCollectionMode
+        ? allCollectionDocs.map(snap => ({ id: snap.id }))
+        : targetDocs.filter(item => selectedDocIds.has(item.id));
+
+      if (docsToDelete.length === 0) return;
+
+      btnDelete.disabled = true;
+      btnScan.disabled = true;
+
+      let totalDeleted = 0;
+      for (let i = 0; i < docsToDelete.length; i += 500) {
+        const chunk = docsToDelete.slice(i, i + 500);
+        try {
+          const batch = writeBatch(db);
+          chunk.forEach(item => batch.delete(doc(db, colName, item.id)));
+          await batch.commit();
+          totalDeleted += chunk.length;
+          log(`Lot supprimé (${totalDeleted}/${docsToDelete.length}).`, 'success');
+        } catch (err) {
+          log(`Erreur suppression : ${err.message}`, 'error');
+        }
+      }
+      await scanCollection();
+    });
+
+    // Superviseur
+    formAddSupervisor.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
 
       const email = supEmail.value.trim().toLowerCase();
       const name = supName.value.trim();
@@ -1155,11 +1723,9 @@
       }
     });
 
+    // Fiche dynamique
     btnCreateCustomDoc.addEventListener('click', async () => {
-      if (!isAuthorizedForCurrentProject()) {
-        openLoginModal();
-        return;
-      }
+      if (!isAuthorizedForCurrentProject()) return openLoginModal();
 
       const colName = getActiveCollectionName();
       const extraFields = collectDynamicFields(docExtraFieldsContainer);
@@ -1173,7 +1739,7 @@
         ...extraFields
       };
 
-      if (Object.keys(payload).length <= 3 && !title && Object.keys(extraFields).length === 0) {
+      if (!title && Object.keys(extraFields).length === 0) {
         log('Ajoutez un titre ou au moins un champ personnalisé avant de créer la fiche.', 'warn');
         return;
       }
@@ -1191,16 +1757,17 @@
 
     btnAddSupField.addEventListener('click', () => addDynamicFieldRow(supExtraFieldsContainer));
     btnAddDocField.addEventListener('click', () => addDynamicFieldRow(docExtraFieldsContainer));
-    supTargetCollection.addEventListener('change', syncSupervisorTargetLabel);
+    btnAddBulkField.addEventListener('click', () => addDynamicFieldRow(bulkExtraFieldsContainer));
+    supTargetCollection.addEventListener('change', syncLabels);
 
     projectSelect.addEventListener('change', (e) => initFirebase(e.target.value));
     collectionSelect.addEventListener('change', () => {
       customCollectionInput.classList.toggle('hidden', collectionSelect.value !== 'custom');
-      syncSupervisorTargetLabel();
+      syncLabels();
       if (collectionSelect.value !== 'custom') scanCollection();
     });
     customCollectionInput.addEventListener('change', () => {
-      syncSupervisorTargetLabel();
+      syncLabels();
       scanCollection();
     });
     dateModeSelect.addEventListener('change', () => {
@@ -1233,43 +1800,7 @@
     });
 
     btnCancelLoginModal.addEventListener('click', closeLoginModal);
-
     btnScan.addEventListener('click', scanCollection);
-    btnDelete.addEventListener('click', () => {
-      if (!isAuthorizedForCurrentProject()) return openLoginModal();
-      modalDocCount.textContent = `${targetDocs.length} fiche(s)`;
-      modalProject.textContent = currentProjectKey;
-      modalCollection.textContent = getActiveCollectionName();
-      modalDateFilter.textContent = dateModeSelect.options[dateModeSelect.selectedIndex].text;
-      modalKeywordFilter.textContent = keywordInput.value.trim() || 'Aucun';
-      confirmModal.style.display = 'flex';
-    });
-
-    btnCancelModal.addEventListener('click', () => { confirmModal.style.display = 'none'; });
-
-    btnConfirmDelete.addEventListener('click', async () => {
-      confirmModal.style.display = 'none';
-      if (!isAuthorizedForCurrentProject() || targetDocs.length === 0) return;
-
-      const colName = getActiveCollectionName();
-      btnDelete.disabled = true;
-      btnScan.disabled = true;
-
-      let totalDeleted = 0;
-      for (let i = 0; i < targetDocs.length; i += 500) {
-        const chunk = targetDocs.slice(i, i + 500);
-        try {
-          const batch = writeBatch(db);
-          chunk.forEach(item => batch.delete(doc(db, colName, item.id)));
-          await batch.commit();
-          totalDeleted += chunk.length;
-          log(`Lot supprimé (${totalDeleted}/${targetDocs.length}).`, 'success');
-        } catch (err) {
-          log(`Erreur suppression : ${err.message}`, 'error');
-        }
-      }
-      await scanCollection();
-    });
 
     btnCreateTest.addEventListener('click', async () => {
       if (!isAuthorizedForCurrentProject()) return openLoginModal();
@@ -1291,6 +1822,9 @@
       logConsole.innerHTML = '';
       log('Console effacée.', 'info');
     });
+
+    // Ajoute une ligne par défaut dans l'onglet "Ajouter des Champs"
+    addDynamicFieldRow(bulkExtraFieldsContainer);
 
     initFirebase('postesst');
   </script>
