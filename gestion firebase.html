@@ -529,7 +529,6 @@
               <span>Autoriser ce courriel dans la session active (PosteSST)</span>
             </label>
 
-            <!-- Nouveaux champs dynamiques pour le superviseur -->
             <div class="form-group">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <span class="form-label" style="margin: 0;">Nouveaux champs personnalisés</span>
@@ -723,23 +722,39 @@
     // Collections par projet
     const collectionsParProjet = {
       "postesst": [
-        { value: "interventions", label: "interventions (Fiches Interventions SST)" },
-        { value: "superviseurs", label: "superviseurs (Liste & courriels superviseurs)" },
-        { value: "employes", label: "employes (Personnel SST)" },
-        { value: "rapports", label: "rapports (Anomalies & Secourisme)" },
-        { value: "incidents", label: "incidents (Incidents / Prévention)" },
+        { value: "TDP", label: "TDP" },
+        { value: "achemineurs_combine", label: "achemineurs_combine" },
         { value: "audits", label: "audits (Audits de sécurité)" },
+        { value: "bench", label: "bench" },
+        { value: "employes", label: "employes (Personnel SST)" },
+        { value: "incidents", label: "incidents (Incidents / Prévention)" },
+        { value: "interventions", label: "interventions (Fiches Interventions SST)" },
+        { value: "meeting", label: "meeting" },
+        { value: "observations_cq", label: "observations_cq" },
+        { value: "po4", label: "po4" },
+        { value: "prets_cles", label: "prets_cles" },
+        { value: "rapports", label: "rapports (Anomalies & Secourisme)" },
+        { value: "superviseurs", label: "superviseurs (Liste & courriels superviseurs)" },
         { value: "custom", label: "+ Saisir une collection personnalisée..." }
       ],
       "postes-26884": [
+        { value: "Dany", label: "Dany" },
+        { value: "Martin", label: "Martin" },
+        { value: "Yves", label: "Yves" },
+        { value: "acceuilcq", label: "acceuilcq" },
+        { value: "achemineur", label: "achemineur" },
+        { value: "asscamion", label: "asscamion" },
+        { value: "camion", label: "camion" },
+        { value: "casiers", label: "casiers" },
+        { value: "directoires", label: "directoires" },
+        { value: "flotte_depot", label: "flotte_depot" },
+        { value: "quotidien", label: "quotidien" },
+        { value: "rapports_livraison", label: "rapports_livraison" },
+        { value: "restructuration", label: "restructuration" },
+        { value: "roulement", label: "roulement" },
         { value: "superviseurs", label: "superviseurs (Superviseurs & courriels)" },
-        { value: "roulement", label: "roulement (Plan de roulement)" },
-        { value: "vehicules", label: "vehicules (Flotte camions)" },
-        { value: "anomalies", label: "anomalies (Suivi anomalies)" },
-        { value: "tournees", label: "tournees (Parcours & utilisation)" },
-        { value: "declarations", label: "declarations (Déclarations temps)" },
-        { value: "directoires", label: "directoires (Répertoires / LC)" },
-        { value: "tachesup", label: "tachesup (Tâches supervision)" },
+        { value: "tachesup", label: "tachesup" },
+        { value: "volume", label: "volume" },
         { value: "custom", label: "+ Saisir une collection personnalisée..." }
       ]
     };
@@ -1097,7 +1112,6 @@
       });
     }
 
-    // Ajout d'un superviseur avec courriel + nouveaux champs
     formAddSupervisor.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isAuthorizedForCurrentProject()) {
@@ -1141,7 +1155,6 @@
       }
     });
 
-    // Création d'une fiche personnalisée avec nouveaux champs
     btnCreateCustomDoc.addEventListener('click', async () => {
       if (!isAuthorizedForCurrentProject()) {
         openLoginModal();
