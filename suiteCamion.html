@@ -351,7 +351,8 @@
           </div>
 
           <!-- Ligne 1 -->
-          <span id="dvdrSpareBadge" class="spare-tag-overlay hidden" style="top:163px; left:172px;">SPARE</span>
+          <span id="dvdrScrapBadge" class="hidden" style="position:absolute;top:105px;left:265px;z-index:6;background:#b91c1c;color:white;border:3px solid #7f1d1d;padding:8px 22px;font-size:30px;font-weight:900;letter-spacing:3px;">SCRAP</span>
+            <span id="dvdrSpareBadge" class="spare-tag-overlay hidden" style="top:163px; left:172px;">SPARE</span>
           <button type="button" onclick="activerDictee('numVehicule', this)" class="no-print html2canvas-ignore ov-mic-btn" style="top:162px; left:196px;" title="Dictée vocale"><i class="fa-solid fa-microphone"></i></button>
           <input type="text" id="numVehicule" class="ov-field" placeholder="Ex: 7299" style="top:180px; left:30px; width:185px; height:28px; font-size:16px;">
           <input type="text" id="odometerReading" class="ov-field" placeholder="Ex: 142850" style="top:183px; left:226px; width:160px; height:26px; font-size:15px;">
@@ -564,7 +565,8 @@
             <label class="model-chk-label"><input type="checkbox" class="new-flotte-modele" value="450"> 450</label>
           </div>
         </div>
-        <div id="newFlotteVignetteBox" class="hidden" style="min-width:165px;">
+        <label style="display:flex;align-items:center;gap:6px;color:#fca5a5;font-weight:800;font-size:12px;"><input type="checkbox" id="newFlotteScrap"> SCRAP</label>
+          <div id="newFlotteVignetteBox" class="hidden" style="min-width:165px;">
           <label style="display:block; font-size:10px; color:var(--gold); font-weight:700; text-transform:uppercase; margin-bottom:4px;">Date exp vignette *</label>
           <input type="date" id="newFlotteDateVignette" class="dark-input" style="width:100%; border-color:var(--gold);">
         </div>
@@ -1165,7 +1167,7 @@
             const docId = item.numero.trim();
             await setDoc(doc(db, "flotte_depot", docId), {
               numero: docId, plaque: item.plaque || "", modele: item.modele || "",
-              dateExpVignette: item.dateExpVignette || "", creeLe: serverTimestamp()
+              dateExpVignette: item.dateExpVignette || "", scrap: false, creeLe: serverTimestamp()
             });
             ajoutes++;
           }
@@ -1177,7 +1179,6 @@
 
     async function chargerFlotteDepot() {
       try {
-        await initialiserInventaireBaseSiVide(false);
         const snap = await getDocs(collection(db, "flotte_depot"));
         flotteDepot = [];
         snap.forEach(d => {
@@ -1185,7 +1186,7 @@
           flotteDepot.push({
             id: d.id, numero: String(data.numero || d.id).trim(),
             plaque: String(data.plaque || "").trim(), modele: String(data.modele || "").trim(),
-            dateExpVignette: String(data.dateExpVignette || "").trim()
+            dateExpVignette: String(data.dateExpVignette || "").trim(), scrap: data.scrap === true
           });
         });
         flotteDepot.sort((a, b) => {
@@ -1193,6 +1194,7 @@
           return (!isNaN(na) && !isNaN(nb)) ? na - nb : a.numero.localeCompare(b.numero);
         });
         reconstituerSetCamionsActifs();
+        mettreAJourMentionScrap();
         rendreTableauFlotteDepot();
       } catch (err) {
         if (flotteDepot.length === 0) {
@@ -1200,6 +1202,7 @@
           reconstituerSetCamionsActifs();
           rendreTableauFlotteDepot();
         }
+        throw err;
       }
     }
 
@@ -1230,7 +1233,7 @@
       }
 
       const modelesOptions = ["transit", "XL", "Grunman", "450"];
-      let html = `<table class="dark-table"><thead><tr><th style="width:110px;">N° Camion</th><th style="width:130px;">N° Plaque</th><th>Modèle &amp; Vignette (450)</th><th style="width:95px;">Action</th></tr></thead><tbody>`;
+      let html = `<table class="dark-table"><thead><tr><th style="width:110px;">N° Camion</th><th style="width:130px;">N° Plaque</th><th>Modèle &amp; Vignette (450)</th><th style="width:95px;">SCRAP</th><th style="width:95px;">Action</th></tr></thead><tbody>`;
       for (const cam of listeFiltree) {
         const checksHtml = modelesOptions.map(m => `<label class="model-chk-label ${cam.modele === m ? "checked" : ""}"><input type="checkbox" class="flotte-row-modele" data-id="${cam.id}" value="${m}" ${cam.modele === m ? "checked" : ""}><span>${m}</span></label>`).join("");
         const vignetteHtml = `<span class="vignette-wrap ${cam.modele === "450" ? "" : "hidden"}" id="vig-wrap-${cam.id}"><label for="vig-date-${cam.id}"><i class="fa-solid fa-calendar-check"></i> Date exp :</label><input type="date" id="vig-date-${cam.id}" class="vignette-input flotte-row-vignette" data-id="${cam.id}" value="${cam.dateExpVignette || ""}"></span>`;
@@ -1238,11 +1241,28 @@
           <td><strong>#${cam.numero}</strong></td>
           <td><input type="text" class="plate-input flotte-row-plaque" data-id="${cam.id}" value="${(cam.plaque || "").replace(/"/g, "&quot;")}" placeholder="Plaque"></td>
           <td><div class="model-checks">${checksHtml}${vignetteHtml}</div></td>
+          <td><label style="color:#fca5a5;font-weight:800;"><input type="checkbox" class="flotte-row-scrap" data-id="${cam.id}" ${cam.scrap ? "checked" : ""}> SCRAP</label></td>
           <td><button type="button" class="btn btn-red btn-retirer-flotte" data-id="${cam.id}" data-numero="${cam.numero}" style="padding:5px 8px; font-size:11px;"><i class="fa-solid fa-trash"></i> Retirer</button></td>
         </tr>`;
       }
       conteneur.innerHTML = html + `</tbody></table>`;
 
+      conteneur.querySelectorAll(".flotte-row-scrap").forEach(chk => {
+        chk.addEventListener("change", async e => {
+          const id = e.target.dataset.id, actif = e.target.checked;
+          e.target.disabled = true;
+          try {
+            await updateDoc(doc(db, "flotte_depot", id), { scrap: actif, modifieLe: serverTimestamp() });
+            const cam = flotteDepot.find(c => c.id === id);
+            if (cam) cam.scrap = actif;
+            mettreAJourMentionScrap();
+            showToast(`Mention SCRAP ${actif ? "ajoutée" : "retirée"} pour #${cam?.numero || id}.`);
+          } catch (err) {
+            e.target.checked = !actif;
+            showToast("Erreur sauvegarde SCRAP : " + err.message, true);
+          } finally { e.target.disabled = false; }
+        });
+      });
       conteneur.querySelectorAll(".flotte-row-plaque").forEach(inp => {
         inp.addEventListener("change", async (e) => {
           const id = e.target.dataset.id, nouvellePlaque = e.target.value.trim().toUpperCase();
@@ -1324,12 +1344,14 @@
       const plaque = document.getElementById("newFlottePlaque").value.trim().toUpperCase();
       const chkActif = Array.from(document.querySelectorAll(".new-flotte-modele")).find(c => c.checked);
       const modele = chkActif ? chkActif.value : "";
+      const scrap = document.getElementById("newFlotteScrap").checked;
       const dateExpVignette = modele === "450" ? (document.getElementById("newFlotteDateVignette").value || "") : "";
       const btn = document.getElementById("btnAjouterCamionFlotte");
       btn.disabled = true;
       try {
-        await setDoc(doc(db, "flotte_depot", numPropre), { numero: numPropre, plaque, modele, dateExpVignette, creeLe: serverTimestamp() });
+        await setDoc(doc(db, "flotte_depot", numPropre), { numero: numPropre, plaque, modele, dateExpVignette, scrap, creeLe: serverTimestamp() });
         document.getElementById("newFlotteNum").value = "";
+        document.getElementById("newFlotteScrap").checked = false;
         document.getElementById("newFlottePlaque").value = "";
         document.getElementById("newFlotteDateVignette").value = "";
         document.querySelectorAll(".new-flotte-modele").forEach(c => { c.checked = false; c.closest(".model-chk-label")?.classList.remove("checked"); });
@@ -1367,23 +1389,52 @@
     });
 
     /* ---------------- CHARGEMENT CENTRAL GARAGE (FIREBASE: camion) ---------------- */
+    let chargementEnCours = null;
+    function afficherEtatFirebase(texte, couleur = "#fcd34d") {
+      const el = document.getElementById("firebaseEtat");
+      if (el) { el.textContent = texte; el.style.color = couleur; }
+    }
+    function delaiChargement(p, ms, libelle) {
+      let timer;
+      return Promise.race([
+        p,
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(libelle + " : délai de " + (ms / 1000) + " secondes dépassé")), ms); })
+      ]).finally(() => clearTimeout(timer));
+    }
     async function chargerToutesLesDonnees() {
-      await chargerFlotteDepot();
-      try {
-        const snap = await getDocs(collection(db, "camion"));
-        tousLesDossiers = [];
-        snap.forEach(d => tousLesDossiers.push({ id: d.id, ...d.data() }));
-        tousLesDossiers.sort((a, b) => obtenirDateEnregistrementInitial(b).localeCompare(obtenirDateEnregistrementInitial(a)) || (obtenirTimestampDoc(b) - obtenirTimestampDoc(a)));
-        rendreListeEnCours();
-        calculerPerformanceGarage();
-        rendreTableauHistorique();
-      } catch (err) { showToast("Erreur Firebase : " + err.message, true); }
+      if (chargementEnCours) return chargementEnCours;
+      const bouton = document.getElementById("btnGlobalRefresh");
+      bouton.disabled = true;
+      afficherEtatFirebase("Synchronisation Firebase...");
+      chargementEnCours = (async () => {
+        // Les deux collections sont chargées indépendamment : la flotte ne bloque plus les DVDR.
+        const dossiers = delaiChargement(getDocs(collection(db, "camion")), 10000, "Dossiers DVDR")
+          .then(snap => {
+            tousLesDossiers = [];
+            snap.forEach(d => tousLesDossiers.push({ id: d.id, ...d.data() }));
+            tousLesDossiers.sort((a, b) => obtenirDateEnregistrementInitial(b).localeCompare(obtenirDateEnregistrementInitial(a)) || (obtenirTimestampDoc(b) - obtenirTimestampDoc(a)));
+            rendreListeEnCours(); calculerPerformanceGarage(); rendreTableauHistorique();
+            return true;
+          }).catch(err => {
+            document.getElementById("listeEnCours").innerHTML = `<div style="padding:12px;color:#fca5a5;">Dossiers indisponibles : ${err.message}. Cliquez sur Synchroniser pour réessayer.</div>`;
+            console.error("Chargement DVDR :", err);
+            return false;
+          });
+        const flotte = delaiChargement(chargerFlotteDepot(), 10000, "Flotte")
+          .then(() => { rendreListeEnCours(); rendreTableauHistorique(); return true; })
+          .catch(err => { console.error("Chargement flotte :", err); return false; });
+        const [okDossiers, okFlotte] = await Promise.all([dossiers, flotte]);
+        if (okDossiers && okFlotte) afficherEtatFirebase("Firebase connecté", "#6ee7b7");
+        else afficherEtatFirebase("Connexion partielle ou indisponible : réessayer", "#fca5a5");
+        return okDossiers;
+      })();
+      try { return await chargementEnCours; }
+      finally { chargementEnCours = null; bouton.disabled = false; }
     }
     document.getElementById("btnGlobalRefresh").addEventListener("click", async () => {
-      await chargerToutesLesDonnees();
-      showToast("Données synchronisées avec Firebase.");
+      const ok = await chargerToutesLesDonnees();
+      showToast(ok ? "Dossiers synchronisés avec Firebase." : "Connexion Firebase impossible. Réessayez.", !ok);
     });
-
     /* ---------------- ONGLET 1 : SCAN & MOUVEMENTS ---------------- */
     function rendreListeEnCours() {
       const conteneur = document.getElementById("listeEnCours");
@@ -1521,12 +1572,18 @@
     });
 
     /* ---------------- ONGLET 2 : DVDR ---------------- */
+    function mettreAJourMentionScrap() {
+      const num = normaliserCamion(document.getElementById("numVehicule").value).replace(/^0+/, "");
+      const cam = flotteDepot.find(c => normaliserCamion(c.numero).replace(/^0+/, "") === num);
+      document.getElementById("dvdrScrapBadge").classList.toggle("hidden", !(num && cam?.scrap));
+    }
     function mettreAJourQRService() {
       const num = (document.getElementById("numVehicule").value || "").trim();
       const container = document.getElementById("qrServiceContainer");
       const label = document.getElementById("qrCamionLabel");
       const section = document.getElementById("qrFooterSection");
       container.innerHTML = "";
+      mettreAJourMentionScrap();
       document.getElementById("dvdrSpareBadge")?.classList.toggle("hidden", !(!!normaliserCamion(num) && !estCamionDansListe(num)));
       if (!num) { label.textContent = "Véhicule : —"; section.style.opacity = "0.35"; return; }
       section.style.opacity = "1";
@@ -1774,9 +1831,20 @@
       rendreTableauHistorique();
     });
     document.getElementById("btnImprimerHistorique").addEventListener("click", () => {
-      const rows = derniersFiltresHistorique.map(d => `<tr><td>${formaterCamionAvecSpare(d.numVehicule || "N/A")}</td><td>${determinerStatutCamion(d).label}</td><td>${determinerCategorieDoc(d).toUpperCase()}</td><td>${obtenirDateEnregistrementSuperviseur(d)}</td><td>${(d.dateDepart || "—").replace("T"," ")}</td><td>${(d.dateRetour || "—").replace("T"," ")}</td><td>${(d.descriptionDefaut || "—").replace(/</g,"&lt;")}</td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;">Aucun dossier.</td></tr>`;
+        // Rouge : entrée garage sans sortie. Jaune : non réglé sans entrée garage.
+        const couleurRapport = d => {
+          const entree = !!String(d.dateDepart || "").trim();
+          const sortie = !!String(d.dateRetour || "").trim();
+          if (determinerCategorieDoc(d) === "majeur" && !estDossierRegle(d)) return "ligne-garage";
+          if (entree && !sortie) return "ligne-garage";
+          if (!entree && !estDossierRegle(d)) return "ligne-attente";
+          return "";
+        };
+        const echapperPrint = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+      const dossiersImpression = derniersFiltresHistorique.filter(d => !(estCamionSpare(d) && String(d.dateDepart || "").trim()));
+        const rows = dossiersImpression.map(d => `<tr class="${couleurRapport(d)}"><td>${echapperPrint(formaterCamionAvecSpare(d.numVehicule || "N/A"))}</td><td>${echapperPrint(determinerStatutCamion(d).label)}</td><td>${echapperPrint(determinerCategorieDoc(d).toUpperCase())}</td><td>${echapperPrint(obtenirDateEnregistrementSuperviseur(d))}</td><td>${echapperPrint((d.dateDepart || "—").replace("T"," "))}</td><td>${echapperPrint((d.dateRetour || "—").replace("T"," "))}</td><td>${echapperPrint(d.descriptionDefaut || "—")}</td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;">Aucun dossier.</td></tr>`;
       const fen = window.open("", "_blank", "width=880,height=720");
-      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Anomalies & Historique</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;font-size:10.5px;color:#000;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #475569;padding:5px;text-align:left;vertical-align:top;}th{background:#f1f5f9;}</style></head><body><h2>Postes Canada — Anomalies &amp; Historique (${obtenirDateJourLocale()})</h2><div>Total : ${derniersFiltresHistorique.length} dossier(s)</div><table><thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré</th><th>Entrée</th><th>Sortie</th><th>Problème</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+      fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Anomalies & Historique</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;font-size:10.5px;color:#000;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #475569;padding:5px;text-align:left;vertical-align:top;}th{background:#f1f5f9;}tr.ligne-garage td{background-color:#fecaca !important;color:#7f1d1d !important;}tr.ligne-attente td{background-color:#fef08a !important;color:#713f12 !important;}@media print{*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}}</style></head><body><h2>Postes Canada — Anomalies &amp; Historique (${obtenirDateJourLocale()})</h2><div>Total : ${dossiersImpression.length} dossier(s)</div><div style="margin:7px 0;"><span style="background:#fecaca;padding:3px 8px;border:1px solid #b91c1c;">Rouge : problème majeur non réglé ou au garage sans sortie</span> &nbsp; <span style="background:#fef08a;padding:3px 8px;border:1px solid #a16207;">Jaune : non réglé, pas encore entré au garage</span></div><table><thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré</th><th>Entrée</th><th>Sortie</th><th>Problème</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
       fen.document.close(); fen.focus(); fen.print();
     });
 
@@ -2101,4 +2169,5 @@
   </script>
 </body>
 </html>
+
 
