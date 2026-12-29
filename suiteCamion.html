@@ -1776,9 +1776,32 @@
     document.getElementById("btnImprimerHistorique").addEventListener("click", () => {
 
   // Déterminer la couleur selon les dates et le statut du camion
-  function couleurRapport(d) {
-    const entree = !!String(d.dateDepart || "").trim();
-    const sortie = !!String(d.dateRetour || "").trim();
+ function couleurRapport(d) {
+  const entree = !!String(d.dateDepart || "").trim();
+  const sortie = !!String(d.dateRetour || "").trim();
+  const regle = estDossierRegle(d);
+  const majeur = determinerCategorieDoc(d) === "majeur";
+
+  // ROUGE : problème majeur non réglé,
+  // même sans date d'entrée au garage
+  if (majeur && !regle) {
+    return "ligne-garage";
+  }
+
+  // ROUGE : camion entré au garage sans date de sortie
+  if (entree && !sortie) {
+    return "ligne-garage";
+  }
+
+  // JAUNE : problème non réglé, non majeur,
+  // et camion non entré au garage
+  if (!regle && !entree) {
+    return "ligne-attente";
+  }
+
+  // BLANC : autres dossiers
+  return "";
+}
 
     // ROUGE : entré au garage, mais aucune date de sortie
     if (entree && !sortie) {
