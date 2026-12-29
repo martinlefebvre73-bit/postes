@@ -1804,7 +1804,16 @@
   }
 
   // Générer les lignes du rapport
-  const rows = derniersFiltresHistorique.map(d => {
+  const dossiersImpression = derniersFiltresHistorique.filter(d => {
+  // Exclure les camions SPARE qui sont entrés au garage
+  const estSpare = estCamionSpare(d);
+  const estEntreGarage = !!String(d.dateDepart || "").trim();
+
+  return !(estSpare && estEntreGarage);
+});
+
+const rows = dossiersImpression.map(d => {
+
 
     const couleur = couleurRapport(d);
 
@@ -1922,7 +1931,7 @@
       </h2>
 
       <div>
-        Total : ${derniersFiltresHistorique.length} dossier(s)
+        Total : ${dossiersImpression.length} dossier(s)
       </div>
 
       <div class="legende">
