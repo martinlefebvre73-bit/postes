@@ -1841,7 +1841,20 @@
           return "";
         };
         const echapperPrint = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-      const dossiersImpression = derniersFiltresHistorique.filter(d => !(estCamionSpare(d) && String(d.dateDepart || "").trim()));
+      // Ordre d'impression : Transit, XL, 450, Grunman, puis SPARE.
+        // Dans chaque groupe, numéro de camion décroissant.
+        const ordreModeles = { transit: 0, xl: 1, "450": 2, grunman: 3 };
+        const modeleParCamion = new Map(flotteDepot.map(c => [normaliserCamion(c.numero).replace(/^0+/, ""), normaliserTexte(c.modele)]));
+        const rangCamion = d => {
+          if (estCamionSpare(d)) return 5;
+          const modele = modeleParCamion.get(normaliserCamion(d.numVehicule).replace(/^0+/, "")) || "";
+          return ordreModeles[modele] ?? 4;
+        };
+        const dossiersImpression = derniersFiltresHistorique
+          .filter(d => !(estCamionSpare(d) && String(d.dateDepart || "").trim()))
+          .slice()
+          .sort((a, b) => rangCamion(a) - rangCamion(b) ||
+            String(b.numVehicule || "").localeCompare(String(a.numVehicule || ""), "fr", { numeric: true, sensitivity: "base" }));
         const rows = dossiersImpression.map(d => `<tr class="${couleurRapport(d)}"><td>${echapperPrint(formaterCamionAvecSpare(d.numVehicule || "N/A"))}</td><td>${echapperPrint(determinerStatutCamion(d).label)}</td><td>${echapperPrint(determinerCategorieDoc(d).toUpperCase())}</td><td>${echapperPrint(obtenirDateEnregistrementSuperviseur(d))}</td><td>${echapperPrint((d.dateDepart || "—").replace("T"," "))}</td><td>${echapperPrint((d.dateRetour || "—").replace("T"," "))}</td><td>${echapperPrint(d.descriptionDefaut || "—")}</td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;">Aucun dossier.</td></tr>`;
       const fen = window.open("", "_blank", "width=880,height=720");
       fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Anomalies & Historique</title><style>@page{size:letter portrait;margin:0.4in;}body{font-family:Arial,sans-serif;font-size:10.5px;color:#000;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #475569;padding:5px;text-align:left;vertical-align:top;}th{background:#f1f5f9;}tr.ligne-garage td{background-color:#fecaca !important;color:#7f1d1d !important;}tr.ligne-attente td{background-color:#fef08a !important;color:#713f12 !important;}@media print{*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}}</style></head><body><h2>Postes Canada — Anomalies &amp; Historique (${obtenirDateJourLocale()})</h2><div>Total : ${dossiersImpression.length} dossier(s)</div><div style="margin:7px 0;"><span style="background:#fecaca;padding:3px 8px;border:1px solid #b91c1c;">Rouge : problème majeur non réglé ou au garage sans sortie</span> &nbsp; <span style="background:#fef08a;padding:3px 8px;border:1px solid #a16207;">Jaune : non réglé, pas encore entré au garage</span></div><table><thead><tr><th>Camion</th><th>Statut</th><th>Gravité</th><th>Enregistré</th><th>Entrée</th><th>Sortie</th><th>Problème</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
@@ -2169,5 +2182,8 @@
   </script>
 </body>
 </html>
+
+
+
 
 
